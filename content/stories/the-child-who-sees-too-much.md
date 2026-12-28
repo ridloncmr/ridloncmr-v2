@@ -2,10 +2,11 @@
 title: The Child Who Sees Too Much
 folder: GlitchVerse
 order: 3
+featured: true
 ---
 The first time Vera noticed something was wrong, her son stood by the window, staring.
 
-It was past midnight. She should have been asleep, but the bed felt too big, too cold without Jared beside her. The hush of the apartment pressed in, thick with something unseen. A static tension, like the air before a storm.
+It was past midnight. She should have been asleep, but the bed felt too big, too cold without Adam beside her. The hush of the apartment pressed in, thick with something unseen. A static tension, like the air before a storm.
 
 Padding down the hallway, she found her son on tiptoe, pressed against the glass. Neon light from the city below bathed his face in soft pinks and blues. He didn’t move. Didn’t blink.
 

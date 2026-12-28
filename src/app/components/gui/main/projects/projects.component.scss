@@ -1,3 +1,7 @@
 .card-grid {
   --grid-width: 1200px;
 }
+
+.wide {
+  grid-column: 1 / -1;
+}

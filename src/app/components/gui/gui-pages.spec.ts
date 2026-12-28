@@ -57,6 +57,27 @@ describe('GUI pages', () => {
     expect(grids[1].querySelector('h2')?.textContent?.trim()).toBe('Ideas');
   });
 
+  it('keeps the links that end a project apart from its text', async () => {
+    await open('/projects');
+    const card = (name: string) =>
+      [...page.querySelectorAll('app-project-card')].find(
+        (card) => card.querySelector('h2')?.textContent?.trim() === name,
+      )!;
+    const links = card('Yeast of Eden').querySelectorAll('.links a');
+    expect(links.length).toBeGreaterThan(1);
+    expect(links[links.length - 1].textContent).toBe('Full pilot available on request');
+    expect(card('Yeast of Eden').querySelector('.text a')).toBeNull();
+    expect(card('Yeast of Eden').querySelectorAll('.column')).toHaveLength(1);
+    expect(card('Bullwinkles').querySelector('.links')?.textContent).toContain('Source redacted');
+    // A wide card has a column per project
+    expect(
+      [...card('Smaller Projects').querySelectorAll('.divided .column > b:first-child')].map((b) => b.textContent),
+    ).toEqual(['Hunter Auto Shot Timer', 'Fantasy Football Draft Agent']);
+    // Links inside a sentence stay where they are
+    expect(card('Smaller Projects').querySelector('.links')).toBeNull();
+    expect(card('Smaller Projects').querySelector('.text a')).not.toBeNull();
+  });
+
   it('folds resume entries that are too long for their card', async () => {
     // jsdom has no layout, so pretend each bullet is ten lines long
     vi.stubGlobal(
@@ -92,6 +113,19 @@ describe('GUI pages', () => {
     expect(page.querySelectorAll('.preview')).toHaveLength(4);
     await click(page.querySelectorAll('app-tabs button')[1]);
     expect(page.querySelectorAll('app-doc-example').length).toBeGreaterThan(0);
+  });
+
+  it('only suggests featured stories', async () => {
+    const featured = contentData.stories.filter((story) => 'featured' in story && story.featured);
+    const random = vi.spyOn(Math, 'random');
+    for (const [index, story] of featured.entries()) {
+      random.mockReturnValue((index + 0.5) / featured.length);
+      await open('/ridloncmr');
+      expect(page.querySelector('.featured h3')?.textContent).toBe(story.title);
+      await open('/contact');
+    }
+    random.mockRestore();
+    expect(featured.length).toBeGreaterThan(1);
   });
 
   it('opens experience and community with page headers', async () => {

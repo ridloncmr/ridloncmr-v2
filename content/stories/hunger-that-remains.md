@@ -1,6 +1,7 @@
 ---
 title: Hunger That Remains
 order: 4
+featured: true
 ---
 Ellie was always a fighter. She raised two children, survived the war, and still made the best damn Thanksgiving stuffing this side of the Mississippi. She refused to be fragile, refused to slow down, refused to be anything other than the unshakable heart of her family.
 

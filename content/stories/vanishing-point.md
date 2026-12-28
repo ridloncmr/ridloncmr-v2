@@ -2,10 +2,11 @@
 title: Vanishing Point
 folder: GlitchVerse
 order: 2
+featured: true
 ---
 The first time Vera noticed something was wrong, her son was staring out the window.
 
-It was past midnight. She should’ve been asleep, but the bed felt too big, too cold without Jared beside her.
+It was past midnight. She should’ve been asleep, but the bed felt too big, too cold without Adam beside her.
 
 She found her son in the dark, standing on tiptoe to see the city outside. The glow of neon lights painted his small face in soft pinks and blues.
 

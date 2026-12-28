@@ -30,6 +30,8 @@ export interface Project {
   subtitle?: string;
   /** Heading it goes under on the Projects page, apart from the rest. */
   section?: string;
+  /** Fills a whole row on the Projects page. */
+  wide?: boolean;
   url?: string;
   logo?: string;
   /** Used in the light theme, for logos that are too pale to see there. */
@@ -42,6 +44,8 @@ export interface Story {
   id: string;
   title: string;
   folder?: string;
+  /** Can be picked for "Have you read?" on the main page. */
+  featured?: boolean;
   text: string;
   files: FileNames;
 }

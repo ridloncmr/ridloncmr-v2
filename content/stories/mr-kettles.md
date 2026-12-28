@@ -1,6 +1,7 @@
 ---
 title: I Remembered Mr. Kettles and I wish I Wouldn't Have
 order: 7
+featured: true
 files:
   text: MrKettles.txt
 ---

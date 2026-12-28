@@ -105,7 +105,7 @@ logo: playball.svg
 A sentence or two about it.
 ```
 
-Only `name` is required. `section` puts it under its own header band, apart from the other projects. Contact links in `content/contact/` work the same way, but need a `url` and no text.
+Only `name` is required. `section` puts it under its own header band, apart from the other projects. `wide: true` makes its card fill a whole row, with a column for each paragraph that starts with a `<b>` name. Contact links in `content/contact/` work the same way, but need a `url` and no text.
 
 ### A story
 
@@ -120,7 +120,9 @@ It was a dark and stormy night...
 Blank lines separate paragraphs. <i>Simple HTML</i> works too.
 ```
 
-Only `title` is required. `folder` gives it a tab on the Stories page and a folder in the terminal.
+Only `title` is required. `folder` gives it a tab on the Stories page and a folder in the terminal. `featured: true` lets the main page pick it for "Have you read?". Long pieces can use `<h2>` to `<h5>` for headings. For a screenplay, wrap it in `<div class="script">` and give each `<p>` a class of `scene`, `cue`, `paren`, `line` or `transition`; action needs none. See `content/stories/yeast-of-eden-pilot-scene.md`.
+
+Files to download go in `src/assets/docs/`. Link to them as `/assets/docs/file.pdf`.
 
 Entries without an `order` go last. To rename the terminal files, add `files:` with `logo`, `url` or `text` under it, as in `content/projects/terminal-app.md`.
 
@@ -147,3 +149,7 @@ Add an object to `COMMANDS` in `src/app/core/command-data.ts`. It shows up in `h
 2. Add it to `PROGRAMS` in `program-loader.component.ts`.
 3. Add its name to `validPrograms` in the `run` command.
 4. Add an `executable` node to `buildFileSystem` in `src/app/core/file-system.ts` so it shows up in `dir`.
+
+## Credits
+
+Tux, on the Home Media card, is by Larry Ewing (lewing@isc.tamu.edu) and [The GIMP](https://www.gimp.org/). The [vector version](https://commons.wikimedia.org/wiki/File:Tux.svg) is by Simon Budig and Garrett LeSage.

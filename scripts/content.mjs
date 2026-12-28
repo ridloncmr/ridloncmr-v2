@@ -16,9 +16,9 @@ const FIELDS = {
   community: JOB,
   projects: {
     required: ['name'],
-    optional: ['order', 'folder', 'subtitle', 'section', 'url', 'logo', 'logoLight', 'files'],
+    optional: ['order', 'folder', 'subtitle', 'section', 'wide', 'url', 'logo', 'logoLight', 'files'],
   },
-  stories: { required: ['title'], optional: ['order', 'folder', 'files'] },
+  stories: { required: ['title'], optional: ['order', 'folder', 'featured', 'files'] },
   contact: { required: ['name', 'url'], optional: ['order', 'logo', 'logoLight', 'files'] },
 };
 

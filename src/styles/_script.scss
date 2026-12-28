@@ -1,0 +1,56 @@
+@use 'mixins' as *;
+
+// Screenplay layout for stories. Global because it arrives through innerHTML, in the GUI and the terminal.
+.script {
+  max-width: 38em;
+  margin: var(--space-8) auto 0;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: var(--text-md);
+  line-height: var(--leading-tight);
+  white-space: normal;
+
+  h2 {
+    margin: 0;
+    padding: var(--space-4) 0; // articles reset heading margins
+    font-size: inherit;
+    text-align: center;
+    text-decoration: underline;
+  }
+
+  p {
+    margin: 0 0 var(--space-4);
+  }
+
+  .scene {
+    margin-top: var(--space-6);
+    font-weight: var(--weight-bold);
+  }
+
+  .cue,
+  .paren {
+    margin-bottom: 0;
+  }
+
+  .cue {
+    padding-left: 37%;
+  }
+
+  .paren {
+    padding: 0 20% 0 27%;
+  }
+
+  .line {
+    padding: 0 20% 0 17%;
+  }
+
+  .transition {
+    text-align: right;
+  }
+
+  @include below(md) {
+    .paren,
+    .line {
+      padding-right: 8%;
+    }
+  }
+}

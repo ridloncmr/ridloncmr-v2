@@ -14,7 +14,16 @@
   @if (project().subtitle; as subtitle) {
     <p class="subtitle">{{ subtitle }}</p>
   }
-  @if (project().text; as text) {
-    <div class="text" [innerHTML]="text"></div>
+  @if (columns(); as columns) {
+    <div class="text">
+      <div class="columns" [class.divided]="columns.length > 1">
+        @for (column of columns; track $index) {
+          <div class="column" [innerHTML]="column"></div>
+        }
+      </div>
+    </div>
+  }
+  @if (text().links; as links) {
+    <div class="links" [innerHTML]="links"></div>
   }
 </app-card>

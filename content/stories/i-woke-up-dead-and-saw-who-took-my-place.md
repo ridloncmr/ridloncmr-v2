@@ -1,6 +1,7 @@
 ---
 title: I Woke Up Dead and Saw Who Took My Place
 order: 5
+featured: true
 ---
 The last thing I remember is falling.
 

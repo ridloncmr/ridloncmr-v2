@@ -2,6 +2,7 @@
 title: I Glitched Out
 folder: GlitchVerse
 order: 1
+featured: true
 files:
   text: GlitchedOut.txt
 ---

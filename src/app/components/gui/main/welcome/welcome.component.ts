@@ -21,7 +21,7 @@ export class WelcomeComponent {
   // Rolled once per visit so the featured story doesn't change while you're on the page
   private readonly storyRoll = Math.random();
   protected readonly featuredStory = computed(() => {
-    const stories = this.contentService.content()?.stories ?? [];
+    const stories = this.contentService.content()?.stories.filter(({ featured }) => featured) ?? [];
     return stories.at(Math.floor(this.storyRoll * stories.length));
   });
 }

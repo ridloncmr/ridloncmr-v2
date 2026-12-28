@@ -18,4 +18,21 @@ export class ProjectCardComponent {
     const { logo, logoLight } = this.project();
     return this.theme() === 'light' ? (logoLight ?? logo) : logo;
   });
+
+  /**
+   * Links or italic notes that end the text, one per line, are split off so they can sit at the
+   * bottom of the card. A wide card keeps them in their column.
+   */
+  protected readonly text = computed(() => {
+    const { text = '', wide } = this.project();
+    const links = wide ? null : text.match(/\n\n(<[ai]\b[^\n]*(\n<[ai]\b[^\n]*)*)$/);
+    return { body: text.slice(0, links?.index), links: links?.[1] };
+  });
+
+  /** A wide card gets a column for each paragraph that starts with a bold name. */
+  protected readonly columns = computed(() => {
+    const { body } = this.text();
+    if (!body) return undefined;
+    return this.project().wide ? body.split(/\n\n(?=<b>)/) : [body];
+  });
 }

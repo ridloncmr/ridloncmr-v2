@@ -3,7 +3,7 @@
   <div class="page-section backdrop-page" [class.fill]="$last">
     <div class="card-grid">
       @for (project of section.projects; track project.id) {
-        <app-project-card [project]="project" />
+        <app-project-card [class.wide]="project.wide" [project]="project" />
       }
     </div>
   </div>

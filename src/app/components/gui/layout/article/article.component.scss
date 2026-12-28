@@ -11,6 +11,17 @@ p {
   font-size: 1.125rem;
   overflow-wrap: break-word;
   white-space: pre-wrap;
+
+  // Headings arrive through innerHTML, and the blank lines around them already space them out
+  ::ng-deep :is(h2, h3, h4, h5) {
+    margin: 0;
+    line-height: var(--leading-tight);
+  }
+
+  ::ng-deep a {
+    @include link;
+    @include focus-ring;
+  }
 }
 
 footer {
