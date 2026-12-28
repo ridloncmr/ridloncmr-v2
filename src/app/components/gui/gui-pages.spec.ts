@@ -3,8 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
-import contentData from '../../../assets/data/content-data.json';
-import { FileNode, IFileNode } from '../../core/models/file-node.model';
+import contentData from '../../../assets/data/content.json';
+import { buildFileSystem } from '../../core/file-system';
 import { ContentService } from '../../core/services/content.service';
 
 describe('GUI pages', () => {
@@ -15,8 +15,10 @@ describe('GUI pages', () => {
     TestBed.configureTestingModule({
       providers: [provideRouter(routes, withComponentInputBinding())],
     });
-    const fileSystem = signal((contentData as IFileNode[]).map((node) => new FileNode(node)));
-    Object.assign(TestBed.inject(ContentService), { fileSystem });
+    Object.assign(TestBed.inject(ContentService), {
+      content: signal(contentData),
+      fileSystem: signal(buildFileSystem(contentData)),
+    });
     harness = await RouterTestingHarness.create();
   });
 
@@ -46,6 +48,19 @@ describe('GUI pages', () => {
     expect(page.querySelector('app-article-preview h3')?.textContent).toBe('I Glitched Out');
   });
 
+  it('folds long resume entries', async () => {
+    await open('/design-system');
+    await click(page.querySelectorAll('app-tabs button')[1]);
+    const card = page.querySelector('app-resume-card')!;
+    const toggle = card.querySelector('.toggle')!;
+    expect(card.querySelector('ul')?.classList).toContain('folded');
+    expect(card.querySelectorAll('app-tag')).toHaveLength(5);
+    await click(toggle);
+    expect(card.querySelector('ul')?.classList).not.toContain('folded');
+    expect(card.querySelectorAll('app-tag')).toHaveLength(6);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('switches design system pages', async () => {
     await open('/design-system');
     expect(page.querySelectorAll('.preview')).toHaveLength(4);
@@ -55,14 +70,17 @@ describe('GUI pages', () => {
 
   it('shows newest jobs first, and expands long tag lists', async () => {
     await open('/ridloncmr');
-    const names = [...page.querySelectorAll('.directory-title')].map((n) => n.textContent?.trim());
+    const names = [...page.querySelectorAll('app-resume-card')].map(
+      (card) => card.querySelector('.role > a, .role > span')?.textContent,
+    );
     expect(names[0]).toBe('CallRevu');
     expect(names.at(-1)).toBe('MSUM');
 
-    const tags = page.querySelector('app-tags')!;
-    expect(tags.querySelectorAll('app-tag')).toHaveLength(5);
-    await click(tags.querySelector('.show-more'));
-    expect(tags.querySelectorAll('app-tag').length).toBeGreaterThan(5);
-    expect(tags.querySelector('.show-more')?.textContent?.trim()).toBe('Show less');
+    const card = page.querySelector('app-resume-card')!;
+    const toggle = card.querySelector('.toggle')!;
+    expect(card.querySelectorAll('app-tag')).toHaveLength(5);
+    await click(toggle);
+    expect(card.querySelectorAll('app-tag').length).toBeGreaterThan(5);
+    expect(toggle.textContent?.trim()).toBe('Show less');
   });
 });

@@ -1,0 +1,39 @@
+<app-card>
+  <header>
+    @if (job().logo; as src) {
+      <img [src]="src" alt="" />
+    }
+    <div class="role">
+      <h3>
+        @for (title of job().titles; track title) {
+          <span>{{ title }}</span>
+        }
+      </h3>
+      @if (job().url; as href) {
+        <a [href]="href" target="_blank" rel="noopener">{{ job().name }}</a>
+      } @else {
+        <span>{{ job().name }}</span>
+      }
+      <p class="dates">{{ job().dates }}</p>
+    </div>
+  </header>
+  <ul #list [class.folded]="!expanded()">
+    @for (bullet of bullets(); track $index) {
+      <li [innerHTML]="bullet"></li>
+    }
+  </ul>
+  @if (job().tags.length) {
+    <app-tags [tags]="job().tags" [showToggle]="false" [collapsed]="!expanded()" />
+  }
+  @if (canExpand()) {
+    <button
+      appButton
+      variant="link"
+      class="toggle"
+      [attr.aria-expanded]="expanded()"
+      [attr.aria-label]="(expanded() ? 'Show less' : 'Show more') + ' about ' + job().name"
+      (click)="expanded.set(!expanded())">
+      {{ expanded() ? 'Show less' : 'Show more' }}
+    </button>
+  }
+</app-card>

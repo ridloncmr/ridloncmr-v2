@@ -1,0 +1,79 @@
+@use 'mixins' as *;
+
+:host {
+  display: grid; // stretches the card to the full height of its cell
+}
+
+app-card {
+  @include flex(column, flex-start, stretch);
+}
+
+header {
+  @include flex(row, flex-start, flex-start);
+  gap: var(--space-4);
+}
+
+img {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--color-logo-plate);
+  object-fit: contain;
+}
+
+.role {
+  flex: 1;
+  min-width: 0;
+
+  a {
+    @include link;
+    @include focus-ring;
+  }
+}
+
+h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+
+  span {
+    display: block;
+  }
+}
+
+.dates {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+ul {
+  margin: var(--space-4) 0;
+  padding-left: var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+
+  &.folded {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+}
+
+li + li {
+  margin-top: var(--space-1);
+}
+
+// Tags sit at the bottom, level with the cards beside them
+app-tags {
+  margin-top: auto;
+}
+
+.toggle {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+}

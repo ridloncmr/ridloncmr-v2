@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { FileNode } from '../../../../core/models/file-node.model';
+import { Job, Project } from '../../../../core/models/content.model';
 import { ButtonComponent } from '../../../../design-system/button/button.component';
 import { CardComponent } from '../../../../design-system/card/card.component';
 import { PageHeaderComponent } from '../../../../design-system/page-header/page-header.component';
@@ -7,7 +7,8 @@ import { TabItem, TabsComponent } from '../../../../design-system/tabs/tabs.comp
 import { TagComponent } from '../../../../design-system/tag/tag.component';
 import { TagsComponent } from '../../../../design-system/tags/tags.component';
 import { ThemeToggleComponent } from '../../../../design-system/theme-toggle/theme-toggle.component';
-import { ArticleCardComponent } from '../../layout/article-card/article-card.component';
+import { ProjectCardComponent } from '../../layout/project-card/project-card.component';
+import { ResumeCardComponent } from '../../layout/resume-card/resume-card.component';
 import {
   BACKDROPS,
   BRAND_TOKENS,
@@ -22,11 +23,12 @@ import { DocExampleComponent } from './doc-example.component';
 @Component({
   selector: 'app-design-system',
   imports: [
-    ArticleCardComponent,
     ButtonComponent,
     CardComponent,
     DocExampleComponent,
     PageHeaderComponent,
+    ProjectCardComponent,
+    ResumeCardComponent,
     TabsComponent,
     TagComponent,
     TagsComponent,
@@ -57,16 +59,21 @@ export class DesignSystemComponent {
   ];
   protected readonly demoTab = signal('one');
   protected readonly demoTags = ['Sloths', 'Keyboards', 'Hats', 'Controllers', 'Shades', 'Naps'];
-  protected readonly demoArticle = new FileNode({
+  protected readonly demoJob: Job = {
     id: 'demo',
-    fileName: 'Terminal App',
-    type: 'directory',
-    tags: ['Angular', 'SCSS'],
-    children: [
-      { id: 'logo', fileName: '', type: 'image', content: 'assets/images/terminal.svg' },
-      { id: 'title', fileName: '', type: 'file', content: 'Card title' },
-      { id: 'subtitle', fileName: '', type: 'file', content: 'Card subtitle' },
-      { id: 'body', fileName: '', type: 'file', content: 'Built from a folder in the content tree.' },
-    ],
-  });
+    name: 'Sloth Co',
+    titles: ['Head of Naps'],
+    dates: 'Nov 2022 ~ Present',
+    logo: 'assets/images/terminal.svg',
+    tags: ['Leadership', 'Pillows', 'Hammocks', 'Blankets', 'Snacks', 'Silence'],
+    sections: [{ file: 'Naps.txt', items: ['One', 'Two', 'Three', 'Four', 'Five', 'Six'] }],
+    files: {},
+  };
+  protected readonly demoProject: Project = {
+    id: 'demo',
+    name: 'Terminal App',
+    logo: 'assets/images/terminal.svg',
+    text: 'Built from a file in content/projects.',
+    files: {},
+  };
 }

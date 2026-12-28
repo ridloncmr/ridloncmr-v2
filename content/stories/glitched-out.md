@@ -1,5 +1,10 @@
-export const GlitchedOut: string =
-`
+---
+title: I Glitched Out
+folder: GlitchVerse
+order: 1
+files:
+  text: GlitchedOut.txt
+---
 I woke up to the sound of something scraping against metal.
 
 I shot up, gasping for air. My head spun, but the vertigo wasn’t from the usual waking up—no, this was something wrong. Something off.
@@ -162,5 +167,3 @@ I wasn’t running anymore.
 I wasn’t going back.
 
 The storm was closing in, and I was part of the glitch now.
-
-`;

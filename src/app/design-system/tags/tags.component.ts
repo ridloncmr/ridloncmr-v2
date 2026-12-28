@@ -1,8 +1,8 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, model } from '@angular/core';
 import { ButtonComponent } from '../button/button.component';
 import { TagComponent } from '../tag/tag.component';
 
-const MAX_VISIBLE_TAGS = 5;
+export const MAX_VISIBLE_TAGS = 5;
 
 const TAG_COLORS = [
   'rgba(255,99,71,0.4)', 'rgba(255,165,0,0.4)', 'rgba(255,215,0,0.4)',
@@ -26,8 +26,13 @@ const TAG_COLORS = [
 export class TagsComponent {
   readonly tags = input<string[]>([]);
 
-  protected readonly collapsed = signal(true);
-  protected readonly canCollapse = computed(() => this.tags().length > MAX_VISIBLE_TAGS);
+  readonly collapsed = model(true);
+  /** Turn off when the parent folds the list with its own button. */
+  readonly showToggle = input(true);
+
+  protected readonly canCollapse = computed(
+    () => this.showToggle() && this.tags().length > MAX_VISIBLE_TAGS,
+  );
 
   // Random colors, picked again only when the tags change
   private readonly coloredTags = computed(() => {

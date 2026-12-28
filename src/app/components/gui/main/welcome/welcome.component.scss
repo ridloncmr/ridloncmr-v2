@@ -35,6 +35,19 @@
   }
 }
 
+.intro-text {
+  line-height: var(--leading-normal);
+  white-space: pre-line; // blank lines separate paragraphs
+}
+
+// While a card is open, the others keep their folded height instead of stretching to match it
+@media (min-width: 700px) {
+  .card-grid:has(.expanded) app-resume-card {
+    align-self: start;
+    min-height: 338px;
+  }
+}
+
 .featured-heading {
   margin: 0;
   font-family: var(--font-mono);

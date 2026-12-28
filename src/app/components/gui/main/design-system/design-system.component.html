@@ -131,10 +131,17 @@
         </app-doc-example>
 
         <app-doc-example
-          name="Article card"
-          description="Shows a content folder: logo, title, subtitle, text and tags."
-          code='<app-article-card [directory]="folder" />'>
-          <app-article-card [directory]="demoArticle" />
+          name="Resume card"
+          description="One job. Folds to four lines of text and five tags."
+          code='<app-resume-card [job]="job" />'>
+          <app-resume-card [job]="demoJob" />
+        </app-doc-example>
+
+        <app-doc-example
+          name="Project card"
+          description="A project or contact: logo, name and an optional description."
+          code='<app-project-card [project]="project" />'>
+          <app-project-card [project]="demoProject" />
         </app-doc-example>
 
         <app-doc-example

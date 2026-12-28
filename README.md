@@ -17,12 +17,15 @@ To deploy, build first, then run `firebase deploy` (needs the [Firebase CLI](htt
 
 ## How it works
 
-The terminal and the GUI read from the same content tree, `src/assets/data/content-data.json`. `ContentService` loads it once, swaps in any long text stored in TypeScript files, and exposes the result as a signal.
+Everything you can read on the site is a text file in `content/`. `npm start`, `npm test` and `npm run build` turn that folder into one JSON file, which `ContentService` loads once.
+
+The GUI uses that data as is. The terminal's folders and files are generated from it in `src/app/core/file-system.ts`, so one edit updates both.
 
 | Path | What's there |
 |------|--------------|
-| `src/assets/data/content-data.json` | The file system: folders, files, links, images |
-| `src/app/data/` | Long text, such as stories and the intro |
+| `content/` | All the text: intro, jobs, projects, stories and contact links |
+| `scripts/content.mjs` | Checks `content/` and builds `src/assets/data/content.json` (not committed) |
+| `src/app/core/file-system.ts` | Lays the content out as terminal folders and files |
 | `src/app/core/command-data.ts` | Terminal commands |
 | `src/app/components/terminal/` | Terminal UI (`/`) |
 | `src/app/components/gui/` | GUI pages (`/ridloncmr`, `/projects`, `/stories`, `/contact`, `/design-system`) |
@@ -62,62 +65,59 @@ To use the mixins in a component's SCSS, add `@use 'mixins' as *;`. To list a ne
 
 ## Adding content
 
-Short text can go straight into `content-data.json`:
+Add or edit a file in `content/`. With `npm start` running, the page reloads when you save. If a file has a mistake, the build stops and tells you which file and what's wrong.
 
-```json
-{
-  "id": "go-dragons",
-  "fileName": "Go-Dragons.txt",
-  "type": "file",
-  "content": "Go Dragons!"
-}
+The file's name is its id: `content/stories/my-story.md` is at `/article/my-story`. Labels go at the top between `---` lines, and the text goes below. Put quotes around a label that contains `: ` or starts with a symbol.
+
+### A job
+
+```
+---
+name: CallRevu
+title: Application Architect
+dates: Nov 2022 ~ Present
+url: https://www.callrevu.com/
+logo: CallRevu_Logo.svg
+tags: [Angular, .NET, Azure]
+---
+- What you did
+- Something else you did
 ```
 
-For anything longer, such as a story:
+`name`, `title` and `dates` are required. `title` can be a list. Logos go in `src/assets/images/`. Jobs sort themselves by start date, and cards fold after four lines of text and five tags.
 
-1. Create a file in `src/app/data/stories/` (or `intro-data/`) that exports a string:
+In the terminal the bullets are in `CallRevu.txt`. To split them into several files, put a `## Some-Name.txt` line above each group. The GUI ignores those lines.
 
-   ```ts
-   export const MyStory: string = `
-   It was a dark and stormy night...
-   `;
-   ```
+### A project
 
-2. Export it from `src/app/data/content-index.ts`:
+```
+---
+name: PlayBall
+order: 1
+url: https://playball.gg
+logo: playball.svg
+---
+A sentence or two about it.
+```
 
-   ```ts
-   export { MyStory } from './stories/my-story';
-   ```
+Only `name` is required. Contact links in `content/contact/` work the same way, but need a `url` and no text.
 
-3. Add a node to `content-data.json`. `contentKey` must match the exported name exactly:
+### A story
 
-   ```json
-   {
-     "id": "my-story",
-     "fileName": "MyStory.txt",
-     "guiName": "My Story",
-     "type": "file",
-     "contentKey": "MyStory"
-   }
-   ```
+```
+---
+title: My Story
+folder: GlitchVerse
+order: 8
+---
+It was a dark and stormy night...
 
-### Node fields
+Blank lines separate paragraphs. <i>Simple HTML</i> works too.
+```
 
-Defined in `src/app/core/models/file-node.model.ts`.
+Only `title` is required. `folder` gives it a tab on the Stories page and a folder in the terminal.
 
-| Field | Required | Meaning |
-|-------|----------|---------|
-| `id` | yes | Used by `cd`, and in article URLs (`/article/:id`) |
-| `fileName` | yes | Name shown in the terminal. No spaces in file names, or `open` can't find them |
-| `type` | yes | `directory`, `file`, `executable` or `image` |
-| `guiName` | no | Title shown in the GUI |
-| `children` | no | Contents of a directory |
-| `content` | no | Inline text, link or image path |
-| `contentKey` | no | Name of an export in `content-index.ts`; replaces `content` |
-| `isUrl` | no | Marks `content` as a link. Include `https://` or `mailto:` |
-| `tags` | no | Skill tags shown on GUI cards |
-
-In a folder shown as a GUI card, children with the ids `title` and `subtitle` become the card's heading.
+Entries without an `order` go last. To rename the terminal files, add `files:` with `logo`, `url` or `text` under it, as in `content/projects/terminal-app.md`.
 
 ## Adding a command
 
@@ -141,4 +141,4 @@ Add an object to `COMMANDS` in `src/app/core/command-data.ts`. It shows up in `h
 1. Create a component in `src/app/components/programs/` that extends `BaseProgramComponent`.
 2. Add it to `PROGRAMS` in `program-loader.component.ts`.
 3. Add its name to `validPrograms` in the `run` command.
-4. Add an `executable` node to `content-data.json` so it shows up in `dir`.
+4. Add an `executable` node to `buildFileSystem` in `src/app/core/file-system.ts` so it shows up in `dir`.

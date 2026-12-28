@@ -1,5 +1,7 @@
-export const BridgeOfDeath: string =
-`
+---
+title: Bridge Of Death
+order: 6
+---
 Snow drifted lazily through the air, soft and weightless, catching the glow of the streetlights. A handful of children chased each other along the bridge, their laughter ringing out over the silent city. A young couple stood near the railing, their breath misting in the cool April air. The husband had his arms wrapped around his wife’s belly, their unborn child nestled between them.
 
 “We’re lucky,” he murmured against her ear.
@@ -19,4 +21,3 @@ A child sneezed, wiping soot from his nose. Another laughed, catching flakes on 
 It was not snow.
 
 It never was.
-`;

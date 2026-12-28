@@ -1,4 +1,7 @@
-export const IWokeUp: string = `
+---
+title: I Woke Up Dead and Saw Who Took My Place
+order: 5
+---
 The last thing I remember is falling.
 
 A sudden, gut-wrenching drop. The kind that doesn’t just make your stomach lurch, it pulls something deeper, something essential out of you. My vision blurred, my breath hitched… and then, nothing.
@@ -154,4 +157,3 @@ He just looked straight at me.
 And as I watched, his face seemed to settle, smoothing into something too perfect. Unchanging.
 
 And I realized, in that moment, I couldn't remember if I had ever smiled like that, too.
-`;

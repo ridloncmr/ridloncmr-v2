@@ -1,14 +1,15 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import contentData from '../../../assets/data/content-data.json';
-import { FileNode, IFileNode } from '../models/file-node.model';
+import contentData from '../../../assets/data/content.json';
+import { buildFileSystem } from '../file-system';
+import { FileNode } from '../models/file-node.model';
 import { CommandService } from './command.service';
 import { ContentService } from './content.service';
 
 describe('CommandService', () => {
   let service: CommandService;
-  const fileSystem = (contentData as IFileNode[]).map((node) => new FileNode(node));
+  const fileSystem = buildFileSystem(contentData);
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -74,7 +75,7 @@ describe('CommandService', () => {
   });
 
   it('has a scheme or root path on every link', () => {
-    const urls = (nodes: IFileNode[]): string[] =>
+    const urls = (nodes: FileNode[]): string[] =>
       nodes.flatMap((n) => [...(n.isUrl ? [n.content ?? ''] : []), ...urls(n.children ?? [])]);
     for (const url of urls(fileSystem)) {
       expect(url).toMatch(/^(https?:\/\/|mailto:|\/)/);

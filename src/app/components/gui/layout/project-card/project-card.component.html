@@ -1,0 +1,17 @@
+<app-card>
+  @if (project().logo; as src) {
+    <div class="logo">
+      <img [src]="src" alt="" />
+    </div>
+  }
+  <h2 [class.bordered]="project().text">
+    @if (project().url; as href) {
+      <a [href]="href" target="_blank" rel="noopener">{{ project().name }}</a>
+    } @else {
+      {{ project().name }}
+    }
+  </h2>
+  @if (project().text; as text) {
+    <div class="text" [innerHTML]="text"></div>
+  }
+</app-card>

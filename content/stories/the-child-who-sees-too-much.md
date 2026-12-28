@@ -1,5 +1,8 @@
-export const TheChildWhoSeesTooMuch: string =
-`
+---
+title: The Child Who Sees Too Much
+folder: GlitchVerse
+order: 3
+---
 The first time Vera noticed something was wrong, her son stood by the window, staring.
 
 It was past midnight. She should have been asleep, but the bed felt too big, too cold without Jared beside her. The hush of the apartment pressed in, thick with something unseen. A static tension, like the air before a storm.
@@ -217,5 +220,3 @@ Neon lights. Towering buildings. Normal.
 The road was empty.
 
 Every glitch, every vanished soul, was a fragment of a world unraveling… one that she now faced alone
-
-`;

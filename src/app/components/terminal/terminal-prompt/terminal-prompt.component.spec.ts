@@ -5,7 +5,7 @@ import { CommandService } from '../../../core/services/command.service';
 import { ContentService } from '../../../core/services/content.service';
 import { TerminalPromptComponent } from './terminal-prompt.component';
 
-const folder = (id: string) => new FileNode({ id, fileName: id, type: 'directory' });
+const folder = (id: string): FileNode => ({ id, fileName: id, type: 'directory' });
 
 describe('TerminalPromptComponent', () => {
   let fixture: ComponentFixture<TerminalPromptComponent>;

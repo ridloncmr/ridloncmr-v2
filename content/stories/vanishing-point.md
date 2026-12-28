@@ -1,5 +1,8 @@
-export const VanishingPoint: string =
-`
+---
+title: Vanishing Point
+folder: GlitchVerse
+order: 2
+---
 The first time Vera noticed something was wrong, her son was staring out the window.
 
 It was past midnight. She should’ve been asleep, but the bed felt too big, too cold without Jared beside her.
@@ -227,5 +230,3 @@ Everything was normal again.
 The city stood tall. The street was empty.
 
 And Vera Hollis was alone.
-
-`;

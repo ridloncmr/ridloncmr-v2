@@ -1,5 +1,7 @@
-export const HungerThatRemains: string =
-`
+---
+title: Hunger That Remains
+order: 4
+---
 Ellie was always a fighter. She raised two children, survived the war, and still made the best damn Thanksgiving stuffing this side of the Mississippi. She refused to be fragile, refused to slow down, refused to be anything other than the unshakable heart of her family.
 
 <i>But the Hunger came for her.</i>
@@ -55,4 +57,3 @@ Her grandchildren would tell her stories.
 Her great-grandchildren would grind the bread.
 
 <i>Parkinson’s could feast, but it would never be full.</i>
-`;

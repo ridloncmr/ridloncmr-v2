@@ -3,8 +3,8 @@
   <app-card variant="panel">
     <app-tabs [tabs]="tabs()" [(activeTab)]="activeTab" />
     <div class="card-grid">
-      @for (file of currentFiles(); track file.id) {
-        <app-article-preview [article]="file" />
+      @for (story of currentStories(); track story.id) {
+        <app-article-preview [story]="story" />
       }
     </div>
   </app-card>

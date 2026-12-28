@@ -2,10 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Introduction } from '../../data/content-index';
 import { ContentService } from './content.service';
 
-const URL = 'assets/data/content-data.json';
+const URL = 'assets/data/content.json';
 
 describe('ContentService', () => {
   let service: ContentService;
@@ -20,24 +19,18 @@ describe('ContentService', () => {
     TestBed.tick();
   });
 
-  it('is empty until loaded, then resolves contentKey text', async () => {
+  it('is empty until loaded, then feeds the GUI and the terminal', async () => {
+    expect(service.content()).toBeUndefined();
     expect(service.fileSystem()).toEqual([]);
 
-    http.expectOne(URL).flush([
-      {
-        id: 'root',
-        fileName: 'Root',
-        type: 'directory',
-        children: [
-          { id: 'intro', fileName: 'Intro.txt', type: 'file', contentKey: 'Introduction' },
-        ],
-      },
-    ]);
+    http
+      .expectOne(URL)
+      .flush({ intro: 'Hello', jobs: [], projects: [], stories: [], contacts: [] });
     await TestBed.inject(ApplicationRef).whenStable();
 
-    expect(service.getFileNodeById('intro')?.content).toBe(Introduction);
-    expect(service.getAllFileNodes(service.fileSystem())).toEqual([]);
-    expect(service.getAllFileNodes(service.fileSystem(), true).map((n) => n.id)).toEqual(['intro']);
+    expect(service.content()?.intro).toBe('Hello');
+    const [home] = service.fileSystem();
+    expect(home.children?.[0]).toMatchObject({ fileName: 'Introduction.txt', content: 'Hello' });
   });
 
   it('logs a failed load and stays empty', async () => {

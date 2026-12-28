@@ -1,5 +1,5 @@
 <app-card>
-  <h3>{{ article()?.guiName }}</h3>
-  <p [innerHTML]="article()?.content | slice: 0 : 500"></p>
+  <h3>{{ story()?.title }}</h3>
+  <p [innerHTML]="story()?.text | slice: 0 : 500"></p>
   <button appButton (click)="readMore()">Read More</button>
 </app-card>

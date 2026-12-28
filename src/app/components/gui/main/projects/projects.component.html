@@ -2,7 +2,7 @@
 <div class="page-section fill backdrop-page">
   <div class="card-grid">
     @for (card of cards(); track card.id) {
-      <app-article-card [directory]="card" />
+      <app-project-card [project]="card" />
     }
   </div>
 </div>

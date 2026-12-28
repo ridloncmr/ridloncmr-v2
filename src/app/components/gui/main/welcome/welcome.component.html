@@ -12,17 +12,17 @@
 <section class="page-section">
   <div class="card-grid intro">
     <img src="assets/images/cmr-pic.jpg" alt="Christian on a boat" />
-    <app-article-card [directory]="introduction()" />
+    <app-card class="intro-text" [innerHTML]="introduction()" />
   </div>
 </section>
 <section class="page-section backdrop-page">
   <div class="card-grid">
-    @for (job of experience(); track job.id) {
-      <app-article-card [directory]="job" />
+    @for (job of jobs(); track job.id) {
+      <app-resume-card [job]="job" />
     }
   </div>
 </section>
 <section class="page-section backdrop-sloth featured">
   <h2 class="featured-heading">Have you read?</h2>
-  <app-article-preview [article]="featuredStory()" />
+  <app-article-preview [story]="featuredStory()" />
 </section>

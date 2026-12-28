@@ -1,4 +1,9 @@
-export const MrKettles: string = `
+---
+title: I Remembered Mr. Kettles and I wish I Wouldn't Have
+order: 7
+files:
+  text: MrKettles.txt
+---
 My grandmother’s house felt smaller without her in it.
 
 Not empty, far from it. The place was crammed with family, noise, and the ugly business of moving on.
@@ -226,4 +231,3 @@ A chill slid down my spine.
 Somewhere in the funeral home—
 
 A kettle began to whistle.
-`;

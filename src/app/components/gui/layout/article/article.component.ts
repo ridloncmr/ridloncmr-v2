@@ -20,11 +20,11 @@ export class ArticleComponent {
   /** Bound from the `article/:articleId` route. */
   readonly articleId = input.required<string>();
 
-  protected readonly article = computed(() =>
-    this.contentService.getFileNodeById(this.articleId()),
+  protected readonly story = computed(() =>
+    this.contentService.content()?.stories.find(({ id }) => id === this.articleId()),
   );
   protected readonly trustedContent = computed(() =>
-    this.sanitizer.bypassSecurityTrustHtml(this.article()?.content ?? ''),
+    this.sanitizer.bypassSecurityTrustHtml(this.story()?.text ?? ''),
   );
 
   protected goBack(): void {
