@@ -136,10 +136,13 @@ export const COMMANDS: Command[] = [
         return;
       }
 
-      const folder = args[0].toLowerCase();
+      const folder = args.join(' ').toLowerCase(); // folder names can contain spaces
       const location = service.getCurrentLocation();
       const folderNode = location.find(
-        (item) => item.id.toLowerCase() === folder && item.type === 'directory'
+        (item) =>
+          item.type === 'directory' &&
+          (item.id.toLowerCase() === folder ||
+            item.fileName.toLowerCase() === folder)
       );
 
       if (folder === '..') {
@@ -155,7 +158,7 @@ export const COMMANDS: Command[] = [
         .filter((item) => item.type === 'directory')
         .map((item) => item.id)
         .filter((name) =>
-          args[0] ? name.toLowerCase().startsWith(args[0].toLowerCase()) : true
+          name.toLowerCase().startsWith(args.join(' ').toLowerCase())
         ); // Suggest all on empty input
     },
   },

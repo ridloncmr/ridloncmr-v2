@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { CommandService } from '../../../core/services/command.service';
 
 @Component({
   standalone: true,
@@ -26,6 +27,8 @@ export class TerminalBrandingComponent implements OnInit {
     'r': ['Я']
   };
 
+  constructor(private commandService: CommandService) {}
+
   ngOnInit() {
     this.glitchedLetters = this.originalName.split(''); // Initialize letters
     this.startGlitchEffect();
@@ -33,6 +36,7 @@ export class TerminalBrandingComponent implements OnInit {
 
   startGlitchEffect() {
     setInterval(() => {
+      if (!this.commandService.isGlitching) return;
       this.isGlitching = true;
       this.animateLetterGlitch();
       setTimeout(() => this.isGlitching = false, 800); // Effect lasts for 800ms

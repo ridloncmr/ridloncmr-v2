@@ -103,6 +103,7 @@ export class TerminalInfoComponent implements OnInit {
 
   startRandomGlitches() {
     setInterval(() => {
+      if (!this.commandService.isGlitching) return;
       this.isGlitching = true;
       setTimeout(() => {
         this.isGlitching = false;

@@ -53,7 +53,7 @@
                 "id": "subtitle",
                 "fileName": "Tenure.txt",
                 "type": "file",
-                "content": "Spetember 2011 ~ May 2016"
+                "content": "September 2011 ~ May 2016"
               },
               {
                 "id": "go-drags",
@@ -104,13 +104,13 @@
                 "id": "subtitle",
                 "fileName": "Tenure.txt",
                 "type": "file",
-                "content": "May 2014 ~ Spetember 2016"
+                "content": "May 2014 ~ September 2016"
               },
               {
                 "id": "dj-experience",
                 "fileName": "DJ-Experience.txt",
                 "type": "file",
-                "content": "Aquired a deep love and understanding of the DJ business. From picking and mixing music, to carrying gear for miles, in an effort to put on an amazing show"
+                "content": "Acquired a deep love and understanding of the DJ business. From picking and mixing music, to carrying gear for miles, in an effort to put on an amazing show"
               }
             ]
           },
@@ -159,10 +159,10 @@
                 "content": "May 2015 ~ Sep 2015"
               },
               {
-                "id": "intership",
-                "fileName": "Intership.txt",
+                "id": "internship",
+                "fileName": "Internship.txt",
                 "type": "file",
-                "content": "Gained strong understanding of startup culture by working directly with the CEO and CTO to implement company culture and strateg"
+                "content": "Gained strong understanding of startup culture by working directly with the CEO and CTO to implement company culture and strategy"
               }
             ]
           },
@@ -220,7 +220,7 @@
               },
               {
                 "id": "scrum-master",
-                "fileName": "Srum-Master.txt",
+                "fileName": "Scrum-Master.txt",
                 "type": "file",
                 "content": "Serve as a leader for consistent frontend user experience on an Agile team practicing 'Scrum' software development methodology"
               }
@@ -265,7 +265,7 @@
               },
               {
                 "id": "agcode-logo",
-                "fileName": "AgCdoe.logo",
+                "fileName": "AgCode.logo",
                 "type": "image",
                 "content": "assets/images/agcode_logo.png"
               },
@@ -428,7 +428,7 @@
       {
         "id": "mr-kettles",
         "fileName": "MrKettles.txt",
-        "guiName": "I Remebered Mr. Kettles and I wish I Wouldn't Have",
+        "guiName": "I Remembered Mr. Kettles and I wish I Wouldn't Have",
         "type": "file",
         "contentKey": "MrKettles"
       }
@@ -526,7 +526,7 @@
             "id": "linkedin-url",
             "fileName": "LinkedIn.url",
             "type": "file",
-            "content": "www.linkedin.com/in/christian-ridlon-05507312b",
+            "content": "https://www.linkedin.com/in/christian-ridlon-05507312b",
             "isUrl": true
           }
         ]
@@ -567,7 +567,7 @@
             "fileName": "Email.url",
             "type": "file",
             "isUrl": true,
-            "content": "ridloncmr@gmail.com"
+            "content": "mailto:ridloncmr@gmail.com"
           }
         ]
       },

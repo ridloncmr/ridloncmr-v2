@@ -15,8 +15,7 @@ export class CommandService {
   ];
   currentPath: string[] = []; // Tracks the current directory path
   fileSystem: FileNode[] = [];
-  isGlitching: boolean = true;
-  private glitchIntervals: any[] = []; // Stores active intervals to clear them
+  isGlitching: boolean = true; // Components check this before each glitch burst
 
   constructor(
     public router: Router,
@@ -33,7 +32,6 @@ export class CommandService {
   executeCommand(input: string) {
     if (!input.trim()) return;
 
-    this.outputHistory.push(`> ${input}`);
     const parts = input.trim().split(' ');
     const commandName = parts.shift()?.toLowerCase() || '';
     const args = parts.map((arg) => arg.toLowerCase());
@@ -96,20 +94,10 @@ export class CommandService {
 
   disableGlitchEffects() {
     this.isGlitching = false;
-    this.clearGlitchIntervals();
   }
 
   enableGlitchEffects() {
     this.isGlitching = true;
-  }
-
-  registerGlitchInterval(interval: any) {
-    this.glitchIntervals.push(interval);
-  }
-
-  clearGlitchIntervals() {
-    this.glitchIntervals.forEach((interval) => clearInterval(interval));
-    this.glitchIntervals = [];
   }
 
   getHistory() {

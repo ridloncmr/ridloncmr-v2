@@ -22,9 +22,4 @@ export class ContactComponent extends BaseFileComponent implements OnInit {
   getId(): string {
     return 'contact'; // Matches the ID in CONTENT_DATA
   }
-
-  protected override onBaseOnInit(): void {
-    console.log(this.directories);
-    console.log(this.content)
-  }
 }

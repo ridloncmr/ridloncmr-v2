@@ -24,7 +24,6 @@ export class ArticleCardComponent implements OnChanges {
 
   ngOnChanges(): void {
     if (!this.directory) return;
-    console.log(this.directory);
 
     if (this.directory.type === 'file') {
       this.title = this.directory.id === 'title' ? this.directory.content ?? '' : '';
@@ -33,7 +32,7 @@ export class ArticleCardComponent implements OnChanges {
     } else if (this.directory.children) {
       const children = this.directory.children;
 
-      // get title and dubtitle (title and subtitle)
+      // get title and subtitle
       this.title = children.find(child => child.id === 'title')?.content ?? '';
       this.subtitle = children.find(child => child.id === 'subtitle')?.content ?? '';
 

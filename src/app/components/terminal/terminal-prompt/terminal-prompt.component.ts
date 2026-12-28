@@ -43,6 +43,7 @@ export class TerminalPromptComponent implements OnInit, AfterViewInit {
 
   startRandomGlitches() {
     setInterval(() => {
+      if (!this.commandService.isGlitching) return;
       this.isGlitching = true;
       setTimeout(() => {
         this.isGlitching = false;
