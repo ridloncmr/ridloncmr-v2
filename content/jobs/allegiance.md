@@ -1,12 +1,19 @@
 ---
-name: Allegiance
+name: Allegiance Fundraising Group
+folder: Allegiance
 title:
   - Scrum Master
   - Software Developer
 dates: June 2016 ~ Nov 2019
 url: https://teamallegiance.com/
 logo: allegiance_logo.jpg
-tags: [Scrum, Angular, Kendo Ui, Azure DevOps, Agile Project Management, jQuery, Nuget, JavaScript, Bootstrap, TypeScript, C#, ASP.NET, npm, HTML, HTML5, Public Speaking, Continuous Integration, Software Development, Front-End Development, Cascading Style Sheets (CSS)]
+tags: [Angular, C#, ASP.NET, TypeScript, Scrum, Unit Testing, Kendo UI, Azure DevOps]
 ---
 ## Scrum-Master.txt
-- Serve as a leader for consistent frontend user experience on an Agile team practicing 'Scrum' software development methodology
+- Led sprint planning, stand-ups, reviews and retrospectives as Scrum Master
+- Maintained a consistent frontend user experience across the team's work
+
+## Development.txt
+- Built a Word-to-HTML conversion tool that cut processing of a 100-page document from about a week to about a day
+- Developed web applications and custom pages for fundraising clients
+- Reviewed code, wrote setup and maintenance guides, and wrote tests with Jasmine, Karma, xUnit and MSTest

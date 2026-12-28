@@ -48,6 +48,15 @@ describe('GUI pages', () => {
     expect(page.querySelector('app-article-preview h3')?.textContent).toBe('I Glitched Out');
   });
 
+  it('keeps ideas apart from projects', async () => {
+    await open('/projects');
+    const headings = [...page.querySelectorAll('app-page-header')].map((h) => h.textContent?.trim());
+    expect(headings).toEqual(['Projects', 'Ideas and game designs']);
+    const grids = page.querySelectorAll('.card-grid');
+    expect(grids).toHaveLength(2);
+    expect(grids[1].querySelector('h2')?.textContent?.trim()).toBe('Ideas');
+  });
+
   it('folds long resume entries', async () => {
     await open('/design-system');
     await click(page.querySelectorAll('app-tabs button')[1]);
@@ -74,7 +83,8 @@ describe('GUI pages', () => {
       (card) => card.querySelector('.role > a, .role > span')?.textContent,
     );
     expect(names[0]).toBe('CallRevu');
-    expect(names.at(-1)).toBe('MSUM');
+    expect(names).toContain('Minnesota State University Moorhead');
+    expect(names.at(-1)).toBe('Walker Pilot Independent'); // community comes after work
 
     const card = page.querySelector('app-resume-card')!;
     const toggle = card.querySelector('.toggle')!;

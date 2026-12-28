@@ -6,7 +6,8 @@ export function buildFileSystem(content: Content): FileNode[] {
   return [
     folder('ridloncmr', 'Ridloncmr', [
       file('Introduction.txt', content.intro),
-      folder('experience', 'Experience', content.jobs.map(jobFolder).reverse()), // oldest first
+      folder('experience', 'Experience', jobFolders(content.jobs)),
+      folder('community', 'Community', jobFolders(content.community)),
       { id: 'hacker-program', fileName: 'hacker.exe', type: 'executable' },
     ]),
     folder('stories', 'Stories', storyFiles(content.stories)),
@@ -15,24 +16,40 @@ export function buildFileSystem(content: Content): FileNode[] {
   ];
 }
 
-function jobFolder(job: Job): FileNode {
-  return folder(job.id, job.name, [
-    ...urlFile(job),
-    ...logoFile(job),
-    file('Title.txt', job.titles.join('\n')),
-    file('Tenure.txt', job.dates),
-    ...job.sections.map(({ file: name, items }) =>
-      file(name, items.length > 1 ? items.map((item) => `- ${item}`).join('\n') : items[0]),
-    ),
+// One folder per company, oldest first. Several jobs at one company share it.
+function jobFolders(jobs: Job[]): FileNode[] {
+  const names = [...new Set(jobs.map(folderName))].reverse();
+  return names.map((name) => jobFolder(name, jobs.filter((job) => folderName(job) === name)));
+}
+
+function jobFolder(name: string, jobs: Job[]): FileNode {
+  const [latest] = jobs;
+  const end = latest.dates.split(' ~ ').at(-1);
+  const start = jobs[jobs.length - 1].dates.split(' ~ ')[0];
+  return folder(dashed(name).toLowerCase(), name, [
+    ...urlFile(latest),
+    ...logoFile(latest),
+    file('Title.txt', latest.titles.join('\n')),
+    file('Tenure.txt', jobs.length > 1 ? `${start} ~ ${end}` : latest.dates),
+    ...(jobs.length > 1
+      ? [file('Roles.txt', jobs.map((job) => `${job.titles.join(', ')}: ${job.dates}`).join('\n'))]
+      : []),
+    ...jobs
+      .flatMap(({ sections }) => sections)
+      .map(({ file: name, items }) =>
+        file(name, items.length > 1 ? items.map((item) => `- ${item}`).join('\n') : items[0]),
+      ),
   ]);
 }
 
 function projectFolder(project: Project): FileNode {
-  const { id, name, text, files } = project;
+  const { id, subtitle, text, files } = project;
+  const name = folderName(project);
+  const body = subtitle ? `${subtitle}\n\n${text}` : text;
   return folder(id, name, [
     ...logoFile(project),
     ...urlFile(project),
-    ...(text ? [file(files.text ?? `${dashed(name)}.txt`, text)] : []),
+    ...(text ? [file(files.text ?? `${dashed(name)}.txt`, body)] : []),
   ]);
 }
 
@@ -52,12 +69,16 @@ function storyFiles(stories: Story[]): FileNode[] {
   return nodes;
 }
 
-function urlFile({ name, url, files }: Job | Project): FileNode[] {
-  return url ? [{ ...file(files.url ?? `${dashed(name)}.url`, url), isUrl: true }] : [];
+function urlFile(entry: Job | Project): FileNode[] {
+  const { url, files } = entry;
+  return url ? [{ ...file(files.url ?? `${dashed(folderName(entry))}.url`, url), isUrl: true }] : [];
 }
 
-function logoFile({ name, logo, files }: Job | Project): FileNode[] {
-  return logo ? [{ ...file(files.logo ?? `${dashed(name)}.logo`, logo), type: 'image' }] : [];
+function logoFile(entry: Job | Project): FileNode[] {
+  const { logo, files } = entry;
+  return logo
+    ? [{ ...file(files.logo ?? `${dashed(folderName(entry))}.logo`, logo), type: 'image' }]
+    : [];
 }
 
 function folder(id: string, fileName: string, children: FileNode[]): FileNode {
@@ -67,6 +88,8 @@ function folder(id: string, fileName: string, children: FileNode[]): FileNode {
 function file(fileName: string, content: string): FileNode {
   return { id: fileName, fileName, type: 'file', content };
 }
+
+const folderName = ({ folder, name }: Job | Project) => folder ?? name;
 
 const dashed = (name: string) => name.replaceAll(' ', '-');
 

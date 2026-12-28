@@ -48,10 +48,18 @@
   }
 }
 
-.featured-heading {
-  margin: 0;
+h2 {
+  margin: 0 0 var(--space-6);
   font-family: var(--font-mono);
   font-size: var(--text-2xl);
+
+  .card-grid + & {
+    margin-top: var(--space-8);
+  }
+}
+
+.featured-heading {
+  margin: 0;
   animation: pulse 2s infinite alternate ease-in-out;
 }
 

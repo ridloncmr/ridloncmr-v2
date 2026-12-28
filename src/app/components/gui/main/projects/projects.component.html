@@ -1,8 +1,10 @@
-<app-page-header heading="Projects" />
-<div class="page-section fill backdrop-page">
-  <div class="card-grid">
-    @for (card of cards(); track card.id) {
-      <app-project-card [project]="card" />
-    }
+@for (section of sections(); track section.name) {
+  <app-page-header [heading]="section.name ?? 'Projects'" [level]="$first ? 1 : 2" />
+  <div class="page-section backdrop-page" [class.fill]="$last">
+    <div class="card-grid">
+      @for (project of section.projects; track project.id) {
+        <app-project-card [project]="project" />
+      }
+    </div>
   </div>
-</div>
+}

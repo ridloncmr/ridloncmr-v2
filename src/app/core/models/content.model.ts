@@ -8,10 +8,14 @@ export interface FileNames {
 export interface Job {
   id: string;
   name: string;
+  /** Terminal folder, if it isn't the name. Jobs at one company share a folder. */
+  folder?: string;
   titles: string[];
   dates: string;
   url?: string;
   logo?: string;
+  /** Used in the light theme, for logos that are too pale to see there. */
+  logoLight?: string;
   tags: string[];
   /** Bullets, grouped by the terminal file they're in. The GUI shows them as one list. */
   sections: { file: string; items: string[] }[];
@@ -21,8 +25,15 @@ export interface Job {
 export interface Project {
   id: string;
   name: string;
+  /** Terminal folder, if it isn't the name. */
+  folder?: string;
+  subtitle?: string;
+  /** Heading it goes under on the Projects page, apart from the rest. */
+  section?: string;
   url?: string;
   logo?: string;
+  /** Used in the light theme, for logos that are too pale to see there. */
+  logoLight?: string;
   text: string;
   files: FileNames;
 }
@@ -39,6 +50,7 @@ export interface Story {
 export interface Content {
   intro: string;
   jobs: Job[];
+  community: Job[];
   projects: Project[];
   stories: Story[];
   contacts: Project[];

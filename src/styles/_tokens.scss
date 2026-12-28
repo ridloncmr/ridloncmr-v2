@@ -21,7 +21,6 @@
   --color-success: #2e6b1f;
   --color-highlight: rgb(139 174 72 / 0.3);
   --color-shadow: rgb(40 60 20 / 0.2);
-  --color-logo-plate: var(--brand-charcoal); // some logos are white
   --tag-strength: 100%;
   --backdrop-page: url('/assets/images/pattern-green.webp');
   // There is no light sloth artwork, so wash out a dark one
@@ -45,7 +44,6 @@
   --color-success: #a5cc5c;
   --color-highlight: rgb(139 174 72 / 0.25);
   --color-shadow: rgb(0 0 0 / 0.35);
-  --color-logo-plate: transparent;
   --tag-strength: 45%;
   // Dimmed so the art stays behind the cards. The sloths sit on a greener ground to stand apart.
   --backdrop-page: linear-gradient(rgb(28 29 29 / 0.6) 0 0),

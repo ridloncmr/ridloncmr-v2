@@ -18,9 +18,7 @@ img {
   flex-shrink: 0;
   width: 64px;
   height: 64px;
-  padding: var(--space-1);
-  border-radius: var(--radius-md);
-  background: var(--color-logo-plate);
+  border-radius: var(--radius-sm);
   object-fit: contain;
 }
 

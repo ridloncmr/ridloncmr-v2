@@ -60,6 +60,16 @@ describe('CommandService', () => {
     });
   }
 
+  it('puts every CallRevu role in one folder', () => {
+    for (const name of ['ridloncmr', 'experience', 'callrevu']) service.executeCommand(`cd ${name}`);
+    service.executeCommand('open tenure.txt');
+    expect(service.outputHistory().at(-1)).toBe('Oct 2022 ~ Present');
+    service.executeCommand('open roles.txt');
+    expect(String(service.outputHistory().at(-1)).split('\n')).toHaveLength(4);
+    service.executeCommand('open avid.txt');
+    expect(service.outputHistory().at(-1)).toContain('Twilio');
+  });
+
   it('goes up with cd .., and stays put at the root', () => {
     service.executeCommand('cd projects');
     service.executeCommand('cd ..');

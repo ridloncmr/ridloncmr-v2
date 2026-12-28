@@ -15,6 +15,7 @@ export class WelcomeComponent {
 
   protected readonly introduction = computed(() => this.contentService.content()?.intro ?? '');
   protected readonly jobs = computed(() => this.contentService.content()?.jobs ?? []);
+  protected readonly community = computed(() => this.contentService.content()?.community ?? []);
 
   // Rolled once per visit so the featured story doesn't change while you're on the page
   private readonly storyRoll = Math.random();

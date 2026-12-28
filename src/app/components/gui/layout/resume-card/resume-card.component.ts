@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Job } from '../../../../core/models/content.model';
+import { ThemeService } from '../../../../core/services/theme.service';
 import { ButtonComponent } from '../../../../design-system/button/button.component';
 import { CardComponent } from '../../../../design-system/card/card.component';
 import { MAX_VISIBLE_TAGS, TagsComponent } from '../../../../design-system/tags/tags.component';
@@ -24,6 +25,12 @@ import { MAX_VISIBLE_TAGS, TagsComponent } from '../../../../design-system/tags/
 })
 export class ResumeCardComponent {
   readonly job = input.required<Job>();
+
+  private readonly theme = inject(ThemeService).theme;
+  protected readonly logo = computed(() => {
+    const { logo, logoLight } = this.job();
+    return this.theme() === 'light' ? (logoLight ?? logo) : logo;
+  });
 
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
   private readonly textIsCut = signal(false);

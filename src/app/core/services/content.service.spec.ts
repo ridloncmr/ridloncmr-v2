@@ -25,7 +25,7 @@ describe('ContentService', () => {
 
     http
       .expectOne(URL)
-      .flush({ intro: 'Hello', jobs: [], projects: [], stories: [], contacts: [] });
+      .flush({ intro: 'Hello', jobs: [], community: [], projects: [], stories: [], contacts: [] });
     await TestBed.inject(ApplicationRef).whenStable();
 
     expect(service.content()?.intro).toBe('Hello');

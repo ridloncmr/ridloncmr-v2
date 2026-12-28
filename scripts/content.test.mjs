@@ -18,11 +18,18 @@ test('splits bullets by file name', () => {
   ]);
 });
 
+test('accepts months, years, single dates and no year at all', () => {
+  const started = (dates) => job('- One', `name: A\ntitle: B\ndates: ${dates}`).started;
+  assert.ok(started('Nov 2026') > started('2019 ~ 2022'));
+  assert.ok(started('2019 ~ 2022') > started('June 2016 ~ Nov 2019'));
+  assert.equal(started('Four summers'), -Infinity);
+});
+
 test('says what is wrong with a bad file', () => {
   assert.throws(() => job('Just talking'), /should list bullets/);
   assert.throws(() => job(''), /has no bullets/);
   assert.throws(() => job('- One', 'name: Big Co\ntitle: Boss'), /missing "dates"/);
-  assert.throws(() => job('- One', 'name: A\ntitle: B\ndates: a while'), /needs dates like/);
+  assert.throws(() => job('- One', 'name: A\ntitle: B\ndates: Nvo 2022'), /needs dates like/);
   assert.throws(
     () => job('- One', 'name: A\ntitle: B\ndates: Nov 2022 ~ Present\ntag: [x]'),
     /unknown label "tag"/,

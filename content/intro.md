@@ -1,5 +1,5 @@
-👋 Hey, I’m Christian!
+I’m Christian Ridlon, a software engineering leader and application architect based in Walker, Minnesota.
 
-I’m an Application Architect who thrives on breaking down complexity, optimizing systems, and delivering clean, scalable solutions. I’ve worked on everything from high-uptime enterprise platforms to AI-driven applications, and I love the mix of deep technical challenges and big-picture thinking.
+As Associate Director of Software Engineering at CallRevu, I lead a team of four developers, set technical direction and coordinate releases across several products. I remain hands-on in Angular, .NET, SQL Server and Azure.
 
-I like writing about architecture, product design, and the realities of building software—along with a good spooky story. Whether it’s tech, sports, or why planning poker always turns into a disaster, I’m always up for a good conversation. Let’s connect.
+My background covers application architecture, large-scale modernization, telephony and voice AI, and Agile team leadership. Outside of work, I write fiction, build home media software and volunteer in the Walker community.

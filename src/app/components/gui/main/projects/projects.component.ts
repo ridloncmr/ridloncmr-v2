@@ -12,7 +12,13 @@ import { ProjectCardComponent } from '../../layout/project-card/project-card.com
 export class ProjectsComponent {
   private readonly contentService = inject(ContentService);
 
-  protected readonly cards = computed(
-    () => this.contentService.content()?.projects ?? [],
-  );
+  // Projects without a section come first
+  protected readonly sections = computed(() => {
+    const projects = this.contentService.content()?.projects ?? [];
+    const names = new Set([undefined, ...projects.map(({ section }) => section)]);
+    return [...names].map((name) => ({
+      name,
+      projects: projects.filter(({ section }) => section === name),
+    }));
+  });
 }

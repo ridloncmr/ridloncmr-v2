@@ -16,9 +16,16 @@
   </div>
 </section>
 <section class="page-section backdrop-page">
+  <h2>Experience</h2>
   <div class="card-grid">
     @for (job of jobs(); track job.id) {
       <app-resume-card [job]="job" />
+    }
+  </div>
+  <h2>Community</h2>
+  <div class="card-grid">
+    @for (role of community(); track role.id) {
+      <app-resume-card [job]="role" />
     }
   </div>
 </section>
