@@ -15,15 +15,19 @@
     <app-card class="intro-text" [innerHTML]="introduction()" />
   </div>
 </section>
+<!-- A strip of artwork between the intro and the header, which are the same color -->
+<div class="page-section backdrop-page"></div>
+<app-page-header heading="Experience" [level]="2" />
 <section class="page-section backdrop-page">
-  <h2>Experience</h2>
-  <div class="card-grid">
+  <div class="card-grid resume">
     @for (job of jobs(); track job.id) {
       <app-resume-card [job]="job" />
     }
   </div>
-  <h2>Community</h2>
-  <div class="card-grid">
+</section>
+<app-page-header heading="Community" [level]="2" />
+<section class="page-section backdrop-page">
+  <div class="card-grid resume">
     @for (role of community(); track role.id) {
       <app-resume-card [job]="role" />
     }

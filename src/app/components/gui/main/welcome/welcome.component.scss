@@ -40,6 +40,27 @@
   white-space: pre-line; // blank lines separate paragraphs
 }
 
+// Wraps like the grid it replaces, but centers a last row that isn't full
+.resume {
+  --columns: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+
+  @media (min-width: 700px) {
+    --columns: 2;
+  }
+
+  @media (min-width: 1000px) {
+    --columns: 3;
+  }
+
+  app-resume-card {
+    box-sizing: border-box;
+    width: calc((100% - (var(--columns) - 1) * var(--space-6)) / var(--columns));
+  }
+}
+
 // While a card is open, the others keep their folded height instead of stretching to match it
 @media (min-width: 700px) {
   .card-grid:has(.expanded) app-resume-card {
@@ -48,18 +69,10 @@
   }
 }
 
-h2 {
-  margin: 0 0 var(--space-6);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xl);
-
-  .card-grid + & {
-    margin-top: var(--space-8);
-  }
-}
-
 .featured-heading {
   margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xl);
   animation: pulse 2s infinite alternate ease-in-out;
 }
 

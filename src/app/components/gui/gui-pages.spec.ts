@@ -94,6 +94,12 @@ describe('GUI pages', () => {
     expect(page.querySelectorAll('app-doc-example').length).toBeGreaterThan(0);
   });
 
+  it('opens experience and community with page headers', async () => {
+    await open('/ridloncmr');
+    const headings = [...page.querySelectorAll('app-page-header h2')].map((h) => h.textContent?.trim());
+    expect(headings).toEqual(['Experience', 'Community']);
+  });
+
   it('shows newest jobs first', async () => {
     await open('/ridloncmr');
     const names = [...page.querySelectorAll('app-resume-card')].map(

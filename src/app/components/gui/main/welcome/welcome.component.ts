@@ -1,12 +1,13 @@
 import { Component, computed, inject } from '@angular/core';
 import { ContentService } from '../../../../core/services/content.service';
 import { CardComponent } from '../../../../design-system/card/card.component';
+import { PageHeaderComponent } from '../../../../design-system/page-header/page-header.component';
 import { ArticlePreviewComponent } from '../../layout/article-preview/article-preview.component';
 import { ResumeCardComponent } from '../../layout/resume-card/resume-card.component';
 
 @Component({
   selector: 'app-welcome',
-  imports: [ArticlePreviewComponent, CardComponent, ResumeCardComponent],
+  imports: [ArticlePreviewComponent, CardComponent, PageHeaderComponent, ResumeCardComponent],
   templateUrl: './welcome.component.html',
   styleUrl: './welcome.component.scss',
 })
