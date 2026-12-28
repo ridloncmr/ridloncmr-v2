@@ -1,8 +1,5 @@
-<div class="article-preview">
+<app-card>
   <h3>{{ article()?.guiName }}</h3>
-  <div class="article-content">
-    <p [innerHTML]="article()?.content | slice:0:500"></p>
-    <div class="fade-out"></div>
-  </div>
-  <button (click)="readMore()">Read More</button>
-</div>
+  <p [innerHTML]="article()?.content | slice: 0 : 500"></p>
+  <button appButton (click)="readMore()">Read More</button>
+</app-card>

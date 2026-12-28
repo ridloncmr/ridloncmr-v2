@@ -1,36 +1,17 @@
-@use "../../../../assets/styles/animations.scss" as *;
-@use "../../../../assets/styles/mixins.scss" as *;
-
 .hacker-container {
-  @include hacker-text;
-  font-family: var(--hacker-font-family);
-  padding: 10px;
+  padding: var(--space-2);
+  color: var(--color-accent);
 }
 
-.hacker-output {
-  @include flex-center(column, flex-end, stretch);
-  flex-grow: 1;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--hacker-green) var(--black);
-}
-
-.hacker-line {
-  white-space: pre;
-}
-
+.hacker-line,
 .typing-line {
   white-space: pre;
 }
 
-.cursor {
-  display: inline-block;
-  font-weight: bold;
-  color: var(--hacker-green);
-  animation: blink 0.8s infinite;
+.hacker-output {
+  overflow-x: auto;
 }
 
-.compilation-text {
-  font-weight: bold;
-  color: var(--white);
+.terminal-cursor {
+  color: var(--color-success);
 }

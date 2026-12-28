@@ -2,10 +2,12 @@ import { SlicePipe } from '@angular/common';
 import { Component, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { FileNode } from '../../../../core/models/file-node.model';
+import { ButtonComponent } from '../../../../design-system/button/button.component';
+import { CardComponent } from '../../../../design-system/card/card.component';
 
 @Component({
   selector: 'app-article-preview',
-  imports: [SlicePipe],
+  imports: [ButtonComponent, CardComponent, SlicePipe],
   templateUrl: './article-preview.component.html',
   styleUrl: './article-preview.component.scss',
 })

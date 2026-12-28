@@ -1,20 +1,3 @@
-@use "../../../../../assets/styles/mixins.scss" as *;
-
-.article-wrapper {
-  @include flex-center(column, flex-start, center);
-  height: 100%;
-  padding: 2rem 0;
-}
-
-.article-grid {
-  @include flex-center(row, center, stretch);
-  flex-wrap: wrap;
-  gap: 2rem;
-  max-width: calc(100% - 2rem);
-
-  app-article-card {
-    @include flex-center(column, normal, normal);
-    max-width: 500px;
-    flex: 1 1 300px;
-  }
+.card-grid {
+  --grid-width: 1200px;
 }

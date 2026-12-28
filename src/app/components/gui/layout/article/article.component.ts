@@ -2,9 +2,12 @@ import { Location } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ContentService } from '../../../../core/services/content.service';
+import { ButtonComponent } from '../../../../design-system/button/button.component';
+import { CardComponent } from '../../../../design-system/card/card.component';
 
 @Component({
   selector: 'app-article',
+  imports: [ButtonComponent, CardComponent],
   templateUrl: './article.component.html',
   styleUrl: './article.component.scss',
 })

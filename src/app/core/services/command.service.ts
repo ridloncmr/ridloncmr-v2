@@ -4,10 +4,12 @@ import { Router } from '@angular/router';
 import { COMMANDS } from '../command-data';
 import { FileNode } from '../models/file-node.model';
 import { ContentService } from './content.service';
+import { ThemeService } from './theme.service';
 
 @Service()
 export class CommandService {
   readonly router = inject(Router);
+  readonly themeService = inject(ThemeService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly contentService = inject(ContentService);
 

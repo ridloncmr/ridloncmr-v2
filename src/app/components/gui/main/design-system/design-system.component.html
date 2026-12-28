@@ -1,0 +1,193 @@
+<section class="page-section fill backdrop-page">
+  <app-card variant="panel">
+    <h1>Design system</h1>
+    <p class="lead">
+      The colors, type and components behind this site. One set of tokens drives the GUI and the
+      terminal, each in light and dark.
+    </p>
+    <app-tabs [tabs]="pages" [(activeTab)]="activePage" />
+
+    @switch (activePage()) {
+      @case ('foundations') {
+        <h2>Brand</h2>
+        <p>Taken from the sloth artwork. The dark theme is built from these.</p>
+        <div class="brand">
+          @for (color of brandColors; track color.name) {
+            <div class="swatch">
+              <span class="chip" [style.background]="'var(' + color.name + ')'"></span>
+              <code>{{ color.name }}</code>
+              <span class="use">{{ color.use }}</span>
+            </div>
+          }
+        </div>
+
+        <h2>Color</h2>
+        <p>Same names everywhere. The theme and the surface decide the value.</p>
+        <div class="previews">
+          @for (preview of themePreviews; track preview.label) {
+            <div
+              class="preview"
+              [attr.data-theme]="preview.theme"
+              [attr.data-surface]="preview.surface">
+              <h3>{{ preview.label }}</h3>
+              @for (color of colors; track color.name) {
+                <div class="swatch">
+                  <span class="chip" [style.background]="'var(' + color.name + ')'"></span>
+                  <code>{{ color.name }}</code>
+                  <span class="use">{{ color.use }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <h2>Typography</h2>
+        <p>Sans for the GUI, mono for the terminal and anything that should feel like it.</p>
+        @for (size of typeScale; track size.name) {
+          <div class="type-row">
+            <code>{{ size.name }}</code>
+            <span [style.font-size]="'var(' + size.name + ')'">Glitched out</span>
+            <span class="mono" [style.font-size]="'var(' + size.name + ')'">Glitched out</span>
+            <span class="use">{{ size.use }}</span>
+          </div>
+        }
+
+        <h2>Spacing</h2>
+        <p>The number is a multiple of 4px.</p>
+        @for (space of spaces; track space) {
+          <div class="space-row">
+            <code>{{ space }}</code>
+            <span class="bar" [style.width]="'var(' + space + ')'"></span>
+          </div>
+        }
+
+        <h2>Radius</h2>
+        <p>The terminal sets all of these to zero.</p>
+        <div class="radii">
+          @for (radius of radii; track radius) {
+            <div class="radius" [style.border-radius]="'var(' + radius + ')'">
+              <code>{{ radius }}</code>
+            </div>
+          }
+        </div>
+
+        <h2>Artwork</h2>
+        <p>Each backdrop swaps with the theme.</p>
+        <div class="previews">
+          @for (backdrop of backdrops; track backdrop.name) {
+            @for (theme of ['light', 'dark']; track theme) {
+              <figure [attr.data-theme]="theme">
+                <div class="artwork" [style.background-image]="'var(' + backdrop.name + ')'"></div>
+                <figcaption>
+                  <code>{{ backdrop.name }}</code> {{ backdrop.use }}, {{ theme }}
+                </figcaption>
+              </figure>
+            }
+          }
+        </div>
+      }
+      @case ('components') {
+        <app-doc-example
+          name="Button"
+          description="A native button with three looks."
+          code='<button appButton>Primary</button>
+<button appButton variant="outline">Outline</button>
+<button appButton variant="link">Link</button>'>
+          <button appButton>Primary</button>
+          <button appButton variant="outline">Outline</button>
+          <button appButton variant="link">Link</button>
+        </app-doc-example>
+
+        <app-doc-example
+          name="Tabs"
+          description="Bind activeTab both ways and show the matching content yourself."
+          code='<app-tabs [tabs]="tabs" [(activeTab)]="activeTab" />'>
+          <app-tabs [tabs]="demoTabs" [(activeTab)]="demoTab" />
+          <span>Ready, player {{ demoTab() }}.</span>
+        </app-doc-example>
+
+        <app-doc-example
+          name="Tag"
+          description="A small label. Give it a translucent color so it works in both themes."
+          code='<app-tag tag="Angular" />
+<app-tag tag="Horror" color="rgba(138,43,226,0.4)" />'>
+          <app-tag tag="Angular" />
+          <app-tag tag="Horror" color="rgba(138,43,226,0.4)" />
+        </app-doc-example>
+
+        <app-doc-example
+          name="Tag list"
+          description="Colors itself, and folds after five tags."
+          code='<app-tags [tags]="tags" />'>
+          <app-tags [tags]="demoTags" />
+        </app-doc-example>
+
+        <app-doc-example
+          name="Card"
+          description="Solid by default. Use panel to group cards on top of a backdrop."
+          code='<app-card>Solid</app-card>
+<app-card variant="panel">Panel</app-card>'>
+          <app-card>Solid</app-card>
+          <app-card variant="panel">Panel</app-card>
+        </app-doc-example>
+
+        <app-doc-example
+          name="Article card"
+          description="Shows a content folder: logo, title, subtitle, text and tags."
+          code='<app-article-card [directory]="folder" />'>
+          <app-article-card [directory]="demoArticle" />
+        </app-doc-example>
+
+        <app-doc-example
+          name="Theme toggle"
+          description="Switches light and dark, and remembers the choice."
+          code="<app-theme-toggle />">
+          <app-theme-toggle />
+        </app-doc-example>
+      }
+      @case ('terminal') {
+        <p>
+          Add <code>data-surface="terminal"</code> to any element and everything inside it gets the
+          terminal's colors, font and square corners, including the shared components.
+        </p>
+        @for (theme of ['light', 'dark']; track theme) {
+          <div class="screen" data-surface="terminal" [attr.data-theme]="theme">
+            <h3 class="glitch-text">Glitch text</h3>
+            <p>
+              <span class="prompt">c:\projects></span> theme {{ theme
+              }}<span class="terminal-cursor prompt">█</span>
+            </p>
+            <p>Type <span class="terminal-highlight">gui</span> to go to the User Interface</p>
+            <table class="terminal-table">
+              <thead>
+                <tr>
+                  <th>Class</th>
+                  <th>Use</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>terminal-highlight</td>
+                  <td>Commands worth trying</td>
+                </tr>
+                <tr>
+                  <td>terminal-table</td>
+                  <td>Tabular output</td>
+                </tr>
+                <tr>
+                  <td>terminal-cursor</td>
+                  <td>Blinking cursor</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="screen-buttons">
+              <button appButton>Primary</button>
+              <button appButton variant="outline">Outline</button>
+              <app-tag tag="Tag" />
+            </div>
+          </div>
+        }
+      }
+    }
+  </app-card>
+</section>

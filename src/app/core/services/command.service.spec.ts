@@ -33,6 +33,16 @@ describe('CommandService', () => {
     expect(service.isGlitching()).toBe(true);
   });
 
+  it('changes the theme, and explains itself on a bad option', () => {
+    service.executeCommand('theme dark');
+    expect(service.themeService.preference()).toBe('dark');
+    service.executeCommand('theme purple');
+    expect(service.themeService.preference()).toBe('dark');
+    expect(service.outputHistory().at(-1)).toBe('Usage: theme light | dark | system');
+    expect(service.getAutoCompleteOptions('theme l')).toEqual(['light']);
+    localStorage.clear();
+  });
+
   it('clears the screen with cls', () => {
     service.executeCommand('nope');
     expect(service.outputHistory()).toEqual(['Unknown command: nope']);

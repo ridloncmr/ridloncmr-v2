@@ -1,7 +1,7 @@
-<section class="article-wrapper parallax-bg-1">
-  <app-card>
-    <app-tab [directories]="directories()" [(activeTab)]="activeTab" />
-    <div class="article-grid">
+<section class="page-section fill backdrop-page">
+  <app-card variant="panel">
+    <app-tabs [tabs]="tabs()" [(activeTab)]="activeTab" />
+    <div class="card-grid">
       @for (file of currentFiles(); track file.id) {
         <app-article-preview [article]="file" />
       }

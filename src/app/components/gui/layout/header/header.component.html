@@ -1,11 +1,9 @@
-<header class="header" color="primary">
-  <img class="header-img" src="../assets/images/VMM-logo.png">
-  @for (route of routes(); track route.id) {
-    <div class="header-item"
-      [routerLink]="['/', route.id]"
-      routerLinkActive="active-link"
-      [attr.data-replace]="route.fileName">
-      <span>{{ route.fileName }}</span>
-    </div>
+<img class="logo" src="assets/images/VMM-logo.png" alt="Sloth wearing sunglasses" />
+<nav>
+  @for (link of links(); track link.path) {
+    <a [routerLink]="link.path" routerLinkActive="active-link" [attr.data-replace]="link.label">
+      <span>{{ link.label }}</span>
+    </a>
   }
-</header>
+</nav>
+<app-theme-toggle />

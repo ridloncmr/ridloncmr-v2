@@ -246,6 +246,20 @@ export const COMMANDS: Command[] = [
     },
   },
   {
+    name: 'theme',
+    usage: "theme light | dark | system",
+    description: 'Changes the color theme',
+    execute: ([option], service) => {
+      if (option === 'light' || option === 'dark' || option === 'system') {
+        service.themeService.setPreference(option);
+        service.print(`Theme set to ${option}.`);
+      } else {
+        service.print('Usage: theme light | dark | system');
+      }
+    },
+    autoComplete: ([input]) => ['light', 'dark', 'system'].filter((name) => name.startsWith(input)),
+  },
+  {
     name: 'cls',
     usage: "cls",
     description: 'Clear Screen',

@@ -38,12 +38,19 @@ describe('GUI pages', () => {
 
   it('switches story tabs', async () => {
     await open('/stories');
-    const tab = [...page.querySelectorAll('.tabs button')].find((button) =>
+    const tab = [...page.querySelectorAll('app-tabs button')].find((button) =>
       button.textContent?.includes('GlitchVerse'),
     )!;
     await click(tab);
     expect(tab.classList).toContain('active');
     expect(page.querySelector('app-article-preview h3')?.textContent).toBe('I Glitched Out');
+  });
+
+  it('switches design system pages', async () => {
+    await open('/design-system');
+    expect(page.querySelectorAll('.preview')).toHaveLength(4);
+    await click(page.querySelectorAll('app-tabs button')[1]);
+    expect(page.querySelectorAll('app-doc-example').length).toBeGreaterThan(0);
   });
 
   it('shows newest jobs first, and expands long tag lists', async () => {

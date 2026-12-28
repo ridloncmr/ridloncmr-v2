@@ -1,86 +1,61 @@
-@use "../../../../assets/styles/animations.scss" as *;
-@use "../../../../assets/styles/mixins.scss" as *;
+@use 'mixins' as *;
 
 .info-container {
-  @include flex-center(column-reverse, flex-end, stretch);
-  @include hacker-text(var(--lightgray));
+  @include flex(column-reverse, flex-end, stretch);
   height: 160px;
+  margin-bottom: var(--space-2);
+  padding: var(--space-2);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
   overflow: hidden;
   cursor: pointer;
-  transition: height 0.3s ease-in-out, padding 0.3s ease-in-out;
-  font-size: 14px;
-  padding: 10px;
-  margin-bottom: 10px;
-  border-bottom: 1px solid var(--dark-red);
-
-  .boot-sequence {
-    @include flex-center(column-reverse, flex-end, stretch);
-  }
-
-  .system-info {
-    @include flex-center(column, center, stretch);
-    height: 100%;
-    opacity: 0;
-    transition: opacity 0.8s ease-in-out;
-  }
-
-  .scroll-in {
-    animation: scrollUp 0.6s ease-in-out forwards;
-  }
-
-  .show-system-info {
-    opacity: 1;
-  }
-
-  .collapsed-line {
-    @include flex-center(row, space-between, center);
-    width: 100%;
-    opacity: 0;
-    transform: translateY(20px);
-    transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
-
-    &.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .system-label {
-    color: var(--hacker-pink);
-    font-weight: bold;
-  }
-
-  .typing-text {
-    display: inline-block;
-    white-space: pre;
-  }
-
-  .cursor {
-    display: inline-block;
-    font-weight: bold;
-    color: var(--hacker-pink);
-    animation: blink 0.8s infinite;
-  }
+  transition:
+    height var(--duration-base) ease-in-out,
+    padding var(--duration-base) ease-in-out;
 
   &.glitch {
-    animation: glitch-effect 0.3s ease-in-out;
+    animation: glitch 0.3s ease-in-out;
   }
 
   &.collapsed {
     height: 20px;
-    padding: 5px;
+    padding: var(--space-1);
 
-    .collapsed-line {
-      animation: scrollUp 0.3s ease-in-out forwards;
+    @include below(sm) {
+      height: 36px;
     }
   }
 }
 
-@media (max-width: 499px) {
-  .info-container {
-    &.collapsed {
-      height: 25px;
-      padding: 10px;
-    }
-  }
+.boot-sequence {
+  @include flex(column-reverse, flex-end, stretch);
+}
+
+.scroll-in {
+  animation: scroll-up 0.6s ease-in-out forwards;
+}
+
+.system-info {
+  @include flex(column, center, stretch);
+  height: 100%;
+}
+
+.collapsed-line {
+  @include flex(row, space-between, center);
+  animation: scroll-up var(--duration-base) ease-in-out forwards;
+}
+
+.system-label,
+.terminal-cursor {
+  color: var(--color-accent);
+}
+
+.system-label {
+  font-weight: var(--weight-bold);
+}
+
+.typing-text {
+  display: inline-block;
+  white-space: pre;
 }

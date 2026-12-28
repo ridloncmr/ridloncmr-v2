@@ -1,12 +1,14 @@
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { ThemeToggleComponent } from '../../design-system/theme-toggle/theme-toggle.component';
 import { TerminalBrandingComponent } from './terminal-branding/terminal-branding.component';
 import { TerminalInfoComponent } from './terminal-info/terminal-info.component';
 
 @Component({
   selector: 'app-terminal',
-  imports: [RouterOutlet, TerminalBrandingComponent, TerminalInfoComponent],
+  imports: [RouterOutlet, TerminalBrandingComponent, TerminalInfoComponent, ThemeToggleComponent],
   templateUrl: './terminal.component.html',
   styleUrl: './terminal.component.scss',
+  host: { 'data-surface': 'terminal' },
 })
 export class TerminalComponent {}

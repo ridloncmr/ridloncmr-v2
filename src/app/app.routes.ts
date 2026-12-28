@@ -45,6 +45,13 @@ export const routes: Routes = [
           import('./components/gui/main/stories/stories.component').then((m) => m.StoriesComponent),
       },
       {
+        path: 'design-system',
+        loadComponent: () =>
+          import('./components/gui/main/design-system/design-system.component').then(
+            (m) => m.DesignSystemComponent,
+          ),
+      },
+      {
         path: 'article/:articleId',
         loadComponent: () =>
           import('./components/gui/layout/article/article.component').then(

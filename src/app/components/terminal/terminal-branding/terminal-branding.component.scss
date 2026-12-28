@@ -1,50 +1,46 @@
-@use '../../../../assets/styles/animations.scss' as *;
-@use '../../../../assets/styles/mixins.scss' as *;
+@use 'mixins' as *;
 
 .branding-box {
-  @include flex-center(column);
-  @include border-box;
-  @include hacker-text(var(--white));
-  width: 1200px;
-  height: 120px;
+  @include flex(column);
+  padding: var(--space-3);
+  border: 2px solid var(--color-border);
   text-align: center;
-  padding: 10px;
+
+  p {
+    margin: 0;
+    padding: var(--space-2) 0;
+    font-size: var(--text-sm);
+
+    @include below(sm) {
+      font-size: var(--text-xs);
+    }
+  }
 }
 
 .glitch-text {
-  @include flex-center;
-  @include hacker-text;
-  font-size: 28px;
-  font-weight: bold;
-  text-transform: uppercase;
-  letter-spacing: 1.5px;
-  padding: 12px;
+  @include flex;
   margin: 0;
+  padding: var(--space-3);
+  color: var(--color-accent);
+  font-size: 1.75rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+
+  @include below(sm) {
+    font-size: var(--text-lg);
+  }
+}
+
+.slot-reel {
+  display: inline-block;
+  animation: slot-machine 0.1s linear infinite;
 }
 
 .tagline {
-  font-size: 14px;
-  font-weight: bold;
-  color: var(--white);
+  font-weight: var(--weight-bold);
 }
 
 .subtext {
-  font-size: 14px;
+  color: var(--color-accent-alt);
   font-style: italic;
-  color: var(--hacker-blue);
-  padding-bottom: 5px;
-}
-
-@media (max-width: 1250px) {
-  .branding-box {
-    width: 90vw;
-  }
-}
-
-@media (max-width: 450px) {
-  .tagline,
-  .subtext {
-    font-size: 0.75em;
-    margin: inherit -5px;
-  }
 }

@@ -1,88 +1,122 @@
-@use '../../../../../assets/styles/mixins.scss' as *;
+@use 'mixins' as *;
 
-.header {
-  @include flex-center(row, flex-start, center);
-  position: fixed;
+:host {
+  @include flex(row, flex-start, center);
+  position: sticky;
   top: 0;
+  z-index: 1000;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  // The artwork's edges are see-through, so this keeps the page from showing where it repeats
+  background-color: var(--brand-charcoal);
+  background-image: var(--backdrop-header);
+  background-size: max(17%, 220px);
+
+  @include below(sm) {
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+}
+
+// Shadow, below the header only. A box-shadow spreads past the edges of the screen, and at display
+// scales like 125% Chrome then draws a pale line around the header in the light theme.
+:host::after {
+  content: '';
+  position: absolute;
+  top: 100%;
   left: 0;
   right: 0;
-  z-index: 1000;
-  width: 100%;
-  padding: 10px;
-  background-image: url("../../../../../assets/images/VMM_Backdrop_2.png");
-  background-size: 25%;
-  box-shadow: var(--box-shadow-black) 0px 5px 15px;
+  height: 15px;
+  background: linear-gradient(var(--color-shadow), transparent);
+  pointer-events: none;
+}
 
-  .header-img {
-    width: 50px;
-    padding: 0 5px;
+.logo {
+  width: 50px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--color-surface);
+
+  @include below(sm) {
+    width: 32px;
+  }
+}
+
+nav {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+
+  @include below(sm) {
+    gap: var(--space-1) var(--space-2);
+  }
+}
+
+// On hover the label slides out to the left while an accent copy slides in from the right
+a {
+  @include focus-ring;
+  position: relative;
+  padding: 0 var(--space-1);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  line-height: 32px;
+  text-decoration: none;
+  overflow: hidden;
+
+  @include below(md) {
+    font-size: var(--text-sm);
+    line-height: 26px;
   }
 
-  .header-item {
-    @include reg-text(var(--white));
-    display: inline-block;
-    position: relative;
-    margin-left: 15px;
-    background-color: var(--header-black);
-    overflow: hidden;
-    font-weight: 500;
-    font-size: 20px;
-    line-height: 32px;
-  }
-
-  .header-item::before,
-  .header-item::after {
+  &::before,
+  &::after {
     content: '';
     position: absolute;
     left: 0;
     width: 100%;
+    transition: transform var(--duration-base) var(--ease-swipe);
   }
 
-  .header-item::before {
+  &::before {
     bottom: 0;
     height: 2px;
-    background-color: var(--hacker-pink);
+    background-color: var(--color-accent);
     transform: scaleX(0);
     transform-origin: 100% 50%;
-    transition: transform .3s cubic-bezier(0.76, 0, 0.24, 1);
   }
 
-  .header-item::after {
-    content: attr(data-replace);
+  &::after {
+    content: attr(data-replace) / '';
     top: 0;
     height: 100%;
-    color: var(--hacker-pink);
-    transform-origin: 100%;
-    transform: translate3d(200%, 0, 0);
-    transition: transform .3s cubic-bezier(0.76, 0, 0.24, 1);
+    padding: 0 var(--space-1);
+    color: var(--color-accent);
+    transform: translateX(200%);
   }
 
-  .header-item:not(.active-link):hover::before {
-    transform: scaleX(1);
-    transform-origin: 0% 50%;
-  }
-
-  .header-item:not(.active-link):hover::after {
-    transform: translate3d(0, 0, 0);
-  }
-
-  .header-item span {
+  span {
     display: inline-block;
-    transition: transform .3s cubic-bezier(0.76, 0, 0.24, 1);
+    transition: transform var(--duration-base) var(--ease-swipe);
   }
 
-  .header-item:not(.active-link):hover span {
-    transform: translate3d(-200%, 0, 0);
+  &.active-link {
+    color: var(--color-accent);
   }
-}
 
-.active-link {
-  color: var(--hacker-pink) !important;
-}
+  &:not(.active-link):hover {
+    &::before {
+      transform: scaleX(1);
+      transform-origin: 0% 50%;
+    }
 
-/* Zoom [not great practice] prevents the header from becoming ridiculously large */
-@media (max-width: 800px) { .header { zoom: 0.8; } }
-@media (max-width: 500px) { .header { zoom: 0.7; }
-@media (max-width: 300px) { .header { zoom: 0.4; } }
+    &::after {
+      transform: translateX(0);
+    }
 
+    span {
+      transform: translateX(-200%);
+    }
+  }
 }

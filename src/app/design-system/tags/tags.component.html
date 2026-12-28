@@ -1,0 +1,13 @@
+@for (tag of visibleTags(); track tag.name) {
+  <app-tag
+    [tag]="tag.name"
+    [color]="tag.color"
+    animate.enter="tag-enter"
+    animate.leave="tag-leave" />
+}
+
+@if (canCollapse()) {
+  <button appButton variant="link" class="show-more" (click)="toggleCollapse()">
+    {{ collapsed() ? 'Show more' : 'Show less' }}
+  </button>
+}

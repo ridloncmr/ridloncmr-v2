@@ -3,7 +3,7 @@
     @for (line of output(); track $index) {
       <div [class.hacker-line]="!$last" [class.typing-line]="$last">
         {{ line }}@if ($last && !isCompiling()) {
-          <span class="cursor">█</span>
+          <span class="terminal-cursor">█</span>
         }
       </div>
     }

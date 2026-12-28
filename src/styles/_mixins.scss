@@ -1,0 +1,37 @@
+@use 'sass:map';
+
+$breakpoints: (
+  sm: 500px,
+  md: 800px,
+);
+
+// Styles for screens up to the breakpoint: `@include below(md) { ... }`
+@mixin below($name) {
+  @media (max-width: map.get($breakpoints, $name)) {
+    @content;
+  }
+}
+
+@mixin flex($direction: row, $justify: center, $align: center) {
+  display: flex;
+  flex-direction: $direction;
+  justify-content: $justify;
+  align-items: $align;
+}
+
+@mixin link {
+  color: var(--color-accent);
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--color-accent-alt);
+    outline-offset: 2px;
+  }
+}

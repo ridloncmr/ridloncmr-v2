@@ -1,0 +1,50 @@
+@use 'mixins' as *;
+
+// Classes for HTML that commands print, which component styles can't reach
+
+.terminal-highlight {
+  padding: 3px;
+  outline: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-accent-alt);
+}
+
+.terminal-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+
+  th,
+  td {
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border);
+    text-align: left;
+  }
+
+  th {
+    background: var(--color-surface);
+    color: var(--color-accent-alt);
+    text-transform: uppercase;
+  }
+
+  tr:nth-child(even) {
+    background: var(--color-surface-alt);
+  }
+
+  tr:hover {
+    background: var(--color-highlight);
+    transition: background var(--duration-fast) ease-in-out;
+  }
+
+  @include below(md) {
+    font-size: var(--text-xs);
+  }
+}
+
+.terminal-cursor {
+  display: inline-block;
+  font-weight: var(--weight-bold);
+  animation: blink 0.8s infinite;
+}

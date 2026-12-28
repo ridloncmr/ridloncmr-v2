@@ -1,0 +1,50 @@
+// Global keyframes. Component styles can use these names without importing anything.
+
+@keyframes glitch {
+  0%, 100% { text-shadow: 2px 2px var(--color-success), -2px -2px var(--color-text); }
+  50% { text-shadow: -2px -2px var(--color-success), 2px 2px var(--color-text); }
+}
+
+@keyframes slot-machine {
+  0%, 100% { transform: translateY(0); opacity: 1; }
+  50% { transform: translateY(-3px); opacity: 0.5; }
+}
+
+@keyframes scroll-up {
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+@keyframes pulse {
+  from { transform: scale(1); opacity: 0.8; }
+  to { transform: scale(1.05); opacity: 1; }
+}
+
+// Scroll-linked, see _layout.scss
+
+@keyframes drift {
+  from { transform: translateY(var(--drift)); }
+  to { transform: translateY(calc(-1 * var(--drift))); }
+}
+
+@keyframes rise {
+  from { transform: translateY(60px); }
+}
+
+@keyframes sink {
+  to { transform: translateY(var(--sink-distance)); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

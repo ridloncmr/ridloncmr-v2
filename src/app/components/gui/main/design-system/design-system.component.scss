@@ -1,0 +1,157 @@
+@use 'mixins' as *;
+
+.page-section > app-card {
+  width: 100%;
+  max-width: 1200px;
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--text-2xl);
+}
+
+h2 {
+  margin: var(--space-8) 0 var(--space-1);
+  font-size: var(--text-xl);
+}
+
+p {
+  margin-top: 0;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+app-tabs {
+  margin-bottom: var(--space-4);
+}
+
+app-doc-example app-article-card {
+  width: 300px;
+}
+
+.use {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.previews {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: var(--space-4);
+}
+
+.preview,
+.screen {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+.preview h3 {
+  margin: 0 0 var(--space-3);
+}
+
+.brand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-8);
+}
+
+.swatch {
+  @include flex(row, flex-start, center);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-1) 0;
+}
+
+.chip {
+  width: 32px;
+  height: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.type-row {
+  @include flex(row, flex-start, baseline);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-6);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.space-row {
+  @include flex(row, flex-start, center);
+  gap: var(--space-4);
+  padding: var(--space-1) 0;
+}
+
+.bar {
+  height: 16px;
+  background: var(--color-accent);
+}
+
+.radii {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.radius {
+  @include flex;
+  width: 150px;
+  height: 64px;
+  border: 2px solid var(--color-accent);
+}
+
+figure {
+  margin: 0;
+}
+
+.artwork {
+  height: 180px;
+  border-radius: var(--radius-md);
+  background-size: 800px;
+}
+
+figcaption {
+  padding-top: var(--space-1);
+}
+
+
+.screen {
+  margin-bottom: var(--space-4);
+  overflow-x: auto;
+}
+
+.glitch-text {
+  margin: 0 0 var(--space-4);
+  color: var(--color-accent);
+  font-size: var(--text-xl);
+  text-transform: uppercase;
+  animation: glitch 0.3s ease-in-out infinite;
+  animation-play-state: paused;
+
+  &:hover {
+    animation-play-state: running;
+  }
+}
+
+.prompt {
+  color: var(--color-accent);
+}
+
+.screen-buttons {
+  @include flex(row, flex-start, center);
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}

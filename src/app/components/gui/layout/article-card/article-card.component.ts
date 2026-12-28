@@ -1,10 +1,11 @@
 import { Component, computed, input } from '@angular/core';
 import { FileNode } from '../../../../core/models/file-node.model';
-import { TagsComponent } from '../tags/tags.component';
+import { CardComponent } from '../../../../design-system/card/card.component';
+import { TagsComponent } from '../../../../design-system/tags/tags.component';
 
 @Component({
   selector: 'app-article-card',
-  imports: [TagsComponent],
+  imports: [CardComponent, TagsComponent],
   templateUrl: './article-card.component.html',
   styleUrl: './article-card.component.scss',
 })

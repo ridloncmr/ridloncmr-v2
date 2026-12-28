@@ -1,0 +1,15 @@
+:host {
+  display: block;
+  box-sizing: border-box;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+:host([data-variant='panel']) {
+  background: var(--color-panel);
+}

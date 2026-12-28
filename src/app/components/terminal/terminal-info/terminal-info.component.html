@@ -6,7 +6,7 @@
   >
   @if (isBootComplete()) {
     <!-- System Info (Replaces boot logs after completion) -->
-    <div class="system-info show-system-info">
+    <div class="system-info">
       @if (!isCollapsed()) {
         @for (info of systemInfo(); track info.label) {
           <p>
@@ -14,7 +14,7 @@
             <span class="typing-text">{{ info.displayedValue }}</span>
             <!-- Simulated cursor -->
             @if (info.isTyping) {
-              <span class="cursor">█</span>
+              <span class="terminal-cursor">█</span>
             }
           </p>
         }
@@ -33,7 +33,7 @@
 
   <!-- Collapsed Mode -->
   @if (isCollapsed()) {
-    <div class="collapsed-line visible">
+    <div class="collapsed-line">
       <span>
         <span class="system-label">System: </span>
         <span class="typing-text">{{ osName }}</span>

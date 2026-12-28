@@ -1,77 +1,75 @@
-@use "../../../../../assets/styles/mixins.scss" as *;
+@use 'mixins' as *;
 
-.article-card {
-    @include reg-text(var(--white));
-    @include flex-center(column, center, normal);
-    @include uniform-card;
-    height: 100%;
-    max-width: 800px;
-    margin: var(--article-card-margin, 1rem) auto;
-    text-align: left;
-  }
+:host {
+  display: block;
+}
 
-  .article-image-wrapper {
-    @include flex-center;
-    width: 100%;
+app-card {
+  @include flex(column, flex-start, stretch);
+  height: 100%;
+}
+
+.card-header {
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-2);
+}
+
+.card-header-border {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.logo {
+  @include flex;
+  margin: var(--space-2) 0 var(--space-4);
+
+  img {
+    box-sizing: border-box;
     height: 100px;
-    margin: 1rem 0;
-    overflow: hidden;
+    max-width: 100%;
+    padding: var(--space-2);
+    border-radius: var(--radius-md);
+    background: var(--color-logo-plate);
+    object-fit: contain;
   }
-  
-  .article-image {
-    height: 100%;
-    width: auto;
-    border-radius: 6px;
-    object-fit: cover;
-  }
+}
 
-  .card-header {
-    margin-bottom: 1rem;
-    padding-bottom: 0.5rem;
-  }
+.directory-title {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+  letter-spacing: 1px;
+  text-align: center;
+  text-transform: uppercase;
 
-  .card-header-border {
-    border-bottom: 1px solid var(--dark-gray);
-  }
+  a {
+    color: inherit;
+    text-decoration: none;
 
-  .directory-title {
-    text-align: center;
-  
-    a,
-    span {
-      margin-bottom: 0.25rem;
-      color: var(--med-gray);
-      font-size: 0.9rem;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      text-decoration: none;
+    &:hover {
+      color: var(--color-accent);
     }
-  
-    a:hover {
-      color: var(--hacker-pink);
-      text-decoration: none;
-    }
-  }  
+  }
+}
 
-  .article-title {
-    margin: 0;
-    color: var(--hacker-pink);
-    font-size: 1.25rem;
-  }
+.article-title {
+  margin: 0;
+  color: var(--color-accent);
+  font-size: var(--text-lg);
+}
 
-  .article-subtitle {
-    margin-top: 0.25rem;
-    color: var(--lightgray);
-    font-size: .9rem;
-    font-style: italic;
-  }
-  
-  .card-body .article-section {
-    margin-bottom: 1rem;
-    line-height: 1.6;
-  }
+.article-subtitle {
+  margin: var(--space-1) 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-style: italic;
+}
 
-  .card-tags {
-    margin-top: auto;
-    padding-top: 1rem;
-  }
+.article-section {
+  margin-bottom: var(--space-4);
+  line-height: var(--leading-normal);
+}
+
+.card-tags {
+  margin-top: auto;
+  padding-top: var(--space-4);
+}

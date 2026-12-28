@@ -1,0 +1,38 @@
+@use 'mixins' as *;
+
+:host {
+  @include focus-ring;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition:
+    background var(--duration-base) ease-in-out,
+    color var(--duration-base) ease-in-out;
+
+  &:hover {
+    background: var(--color-accent-alt);
+  }
+}
+
+:host([data-variant='outline']) {
+  border-color: currentColor;
+  background: transparent;
+  color: var(--color-accent);
+
+  &:hover {
+    color: var(--color-accent-alt);
+  }
+}
+
+:host([data-variant='link']) {
+  @include link;
+  padding: 0;
+  background: none;
+  font-size: var(--text-xs);
+  letter-spacing: 0.05rem;
+}
