@@ -1,10 +1,9 @@
+<app-page-header heading="Design system">
+  The colors, type and components behind this site. One set of tokens drives the GUI and the
+  terminal, each in light and dark.
+</app-page-header>
 <section class="page-section fill backdrop-page">
   <app-card variant="panel">
-    <h1>Design system</h1>
-    <p class="lead">
-      The colors, type and components behind this site. One set of tokens drives the GUI and the
-      terminal, each in light and dark.
-    </p>
     <app-tabs [tabs]="pages" [(activeTab)]="activePage" />
 
     @switch (activePage()) {
@@ -136,6 +135,13 @@
           description="Shows a content folder: logo, title, subtitle, text and tags."
           code='<app-article-card [directory]="folder" />'>
           <app-article-card [directory]="demoArticle" />
+        </app-doc-example>
+
+        <app-doc-example
+          name="Page header"
+          description="The plain band that opens every page. Extra text goes inside."
+          code='<app-page-header heading="Stories">Optional intro</app-page-header>'>
+          <app-page-header heading="Stories">Optional intro</app-page-header>
         </app-doc-example>
 
         <app-doc-example

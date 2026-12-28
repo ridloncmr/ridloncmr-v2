@@ -4,10 +4,11 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { ContentService } from '../../../../core/services/content.service';
 import { ButtonComponent } from '../../../../design-system/button/button.component';
 import { CardComponent } from '../../../../design-system/card/card.component';
+import { PageHeaderComponent } from '../../../../design-system/page-header/page-header.component';
 
 @Component({
   selector: 'app-article',
-  imports: [ButtonComponent, CardComponent],
+  imports: [ButtonComponent, CardComponent, PageHeaderComponent],
   templateUrl: './article.component.html',
   styleUrl: './article.component.scss',
 })

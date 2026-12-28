@@ -33,7 +33,7 @@ describe('GUI pages', () => {
 
   it('binds the article id from the URL', async () => {
     await open('/article/glitched-out');
-    expect(page.querySelector('h2')?.textContent).toBe('I Glitched Out');
+    expect(page.querySelector('h1')?.textContent).toBe('I Glitched Out');
   });
 
   it('switches story tabs', async () => {

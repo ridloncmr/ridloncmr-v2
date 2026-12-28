@@ -1,5 +1,12 @@
 @use 'mixins' as *;
 
+// The routed page, stretched so its last band can reach the footer
+main > router-outlet + * {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
 // Full-width bands that make up a GUI page. Bands with a backdrop are windows onto artwork that
 // stays put while the page scrolls; plain bands slide over it like a curtain.
 .page-section {
@@ -11,9 +18,9 @@
   background-color: var(--color-bg);
   color: var(--color-text);
 
-  // Fills the space between the header and footer on single-section pages
+  // Takes whatever height is left on the page
   &.fill {
-    min-height: calc(100vh - 195px);
+    flex: 1;
   }
 
   &.backdrop-page {

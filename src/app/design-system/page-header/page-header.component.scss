@@ -1,0 +1,17 @@
+:host {
+  display: block;
+  padding: var(--space-8) var(--space-4);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  line-height: var(--leading-normal);
+  text-align: center;
+}
+
+h1 {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+}

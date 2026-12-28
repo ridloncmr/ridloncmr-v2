@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { FileNode } from '../../../../core/models/file-node.model';
 import { ButtonComponent } from '../../../../design-system/button/button.component';
 import { CardComponent } from '../../../../design-system/card/card.component';
+import { PageHeaderComponent } from '../../../../design-system/page-header/page-header.component';
 import { TabItem, TabsComponent } from '../../../../design-system/tabs/tabs.component';
 import { TagComponent } from '../../../../design-system/tag/tag.component';
 import { TagsComponent } from '../../../../design-system/tags/tags.component';
@@ -25,6 +26,7 @@ import { DocExampleComponent } from './doc-example.component';
     ButtonComponent,
     CardComponent,
     DocExampleComponent,
+    PageHeaderComponent,
     TabsComponent,
     TagComponent,
     TagsComponent,

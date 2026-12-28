@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FileNode } from '../../../../core/models/file-node.model';
 import { ContentService } from '../../../../core/services/content.service';
 import { CardComponent } from '../../../../design-system/card/card.component';
+import { PageHeaderComponent } from '../../../../design-system/page-header/page-header.component';
 import { TabsComponent } from '../../../../design-system/tabs/tabs.component';
 import { ArticlePreviewComponent } from '../../layout/article-preview/article-preview.component';
 
@@ -9,7 +10,7 @@ const HOME_TAB = 'home';
 
 @Component({
   selector: 'app-stories',
-  imports: [TabsComponent, CardComponent, ArticlePreviewComponent],
+  imports: [TabsComponent, CardComponent, ArticlePreviewComponent, PageHeaderComponent],
   templateUrl: './stories.component.html',
   styleUrl: './stories.component.scss',
 })
