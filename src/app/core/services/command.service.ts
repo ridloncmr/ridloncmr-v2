@@ -1,106 +1,88 @@
-import { Injectable } from '@angular/core';
-import { Router } from '@angular/router';
-import { FileNode } from '../models/file-node.model';
+import { computed, inject, Service, signal } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { ContentService } from './content.service';
+import { Router } from '@angular/router';
 import { COMMANDS } from '../command-data';
+import { FileNode } from '../models/file-node.model';
+import { ContentService } from './content.service';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Service()
 export class CommandService {
-  outputHistory: SafeHtml[] = [
+  readonly router = inject(Router);
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly contentService = inject(ContentService);
+
+  private readonly history = signal<readonly SafeHtml[]>([
     'Welcome to ridloncmr.com!',
     'Type <span class="terminal-highlight">gui</span> to go to the User Interface',
-  ];
-  currentPath: string[] = []; // Tracks the current directory path
-  fileSystem: FileNode[] = [];
-  isGlitching: boolean = true; // Components check this before each glitch burst
+  ]);
+  private readonly path = signal<readonly string[]>([]);
+  private readonly glitching = signal(true);
 
-  constructor(
-    public router: Router,
-    public sanitizer: DomSanitizer,
-    private contentService: ContentService
-  ) {
-    this.initFileSystem();
-  }
+  readonly outputHistory = this.history.asReadonly();
+  /** Ids of the folders leading to the current directory. */
+  readonly currentPath = this.path.asReadonly();
+  /** Components check this before each glitch burst. */
+  readonly isGlitching = this.glitching.asReadonly();
 
-  private async initFileSystem() {
-    this.fileSystem = await this.contentService.getFileSystem();
-  }
+  readonly prompt = computed(() => `c:\\${this.path().join('\\')}>`);
 
-  executeCommand(input: string) {
+  /** Contents of the current directory. */
+  readonly currentLocation = computed(() =>
+    this.path().reduce<FileNode[]>(
+      (dir, sub) =>
+        dir.find((item) => item.id === sub && item.type === 'directory')?.children ?? [],
+      this.contentService.fileSystem(),
+    ),
+  );
+
+  executeCommand(input: string): void {
     if (!input.trim()) return;
 
-    const parts = input.trim().split(' ');
-    const commandName = parts.shift()?.toLowerCase() || '';
-    const args = parts.map((arg) => arg.toLowerCase());
-
-    const command = COMMANDS.find(
-      (cmd) => cmd.name.toLowerCase() === commandName
-    );
+    const [commandName, ...args] = input.trim().toLowerCase().split(' ');
+    const command = this.findCommand(commandName);
     if (command) {
       command.execute(args, this);
     } else {
-      this.outputHistory.push(`Unknown command: ${commandName}`);
+      this.print(`Unknown command: ${commandName}`);
     }
-  }
-
-  getCurrentPath(): string {
-    return (
-      'c:\\' + (this.currentPath.length ? this.currentPath.join('\\') : '')
-    );
-  }
-
-  getCurrentLocation(): FileNode[] {
-    return this.currentPath.reduce((dir, sub) => {
-      const found = dir.find(
-        (item) => item.id === sub && item.type === 'directory'
-      );
-      return found ? found.children || [] : [];
-    }, this.fileSystem);
   }
 
   getAutoCompleteOptions(input: string): string[] {
-    const parts = input.trim().split(' ');
-    if (parts.length === 0) return []; // No input, no suggestions
-
-    const commandName = parts[0].toLowerCase();
-    const lastWord =
-      parts.length > 1 ? parts[parts.length - 1].toLowerCase() : '';
-
-    const command = COMMANDS.find(
-      (cmd) => cmd.name.toLowerCase() === commandName
-    );
-    if (!command) return []; // Ignore if the command is invalid
-
-    const location = this.getCurrentLocation();
+    const [commandName, ...args] = input.trim().split(' ');
+    const command = this.findCommand(commandName.toLowerCase());
 
     // If only the command is typed, suggest all possible options
-    if (parts.length === 1) {
-      if (command.autoComplete) {
-        return command.autoComplete([''], location);
-      }
-      return [];
-    }
-
-    // Otherwise, refine the auto-complete based on the last word
-    if (command.autoComplete) {
-      return command.autoComplete(parts.slice(1), location);
-    }
-
-    return [];
+    return command?.autoComplete?.(args.length ? args : [''], this.currentLocation()) ?? [];
   }
 
-  disableGlitchEffects() {
-    this.isGlitching = false;
+  /** Adds a line to the terminal. Angular sanitizes any HTML in it. */
+  print(line: string): void {
+    this.history.update((lines) => [...lines, line]);
   }
 
-  enableGlitchEffects() {
-    this.isGlitching = true;
+  /** Adds HTML to the terminal without sanitizing it. */
+  printTrustedHtml(html: string): void {
+    const line = this.sanitizer.bypassSecurityTrustHtml(html);
+    this.history.update((lines) => [...lines, line]);
   }
 
-  getHistory() {
-    return this.outputHistory;
+  clearHistory(): void {
+    this.history.set([]);
+  }
+
+  enterDirectory(id: string): void {
+    this.path.update((path) => [...path, id]);
+  }
+
+  leaveDirectory(): void {
+    this.path.update((path) => path.slice(0, -1));
+  }
+
+  setGlitchEffects(enabled: boolean): void {
+    this.glitching.set(enabled);
+  }
+
+  private findCommand(name: string) {
+    return COMMANDS.find((command) => command.name.toLowerCase() === name);
   }
 }

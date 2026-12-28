@@ -1,108 +1,65 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { lastValueFrom } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { computed, effect, Service } from '@angular/core';
+import { httpResource } from '@angular/common/http';
 import { FileNode, IFileNode } from '../models/file-node.model';
 import * as ContentText from '../../data/content-index';
 
-@Injectable({
-  providedIn: 'root',
-})
+const CONTENT_URL = 'assets/data/content-data.json';
+const contentText: Record<string, string> = ContentText;
+
+@Service()
 export class ContentService {
-  private contentUrl = 'assets/data/content-data.json';
+  // Fetched once and shared by the terminal and the GUI
+  private readonly content = httpResource(() => CONTENT_URL, {
+    parse: (json) => (json as IFileNode[]).map((node) => this.resolveContent(node)),
+  });
 
-  constructor(private http: HttpClient) {}
+  /** The whole content tree. Empty until it has loaded. */
+  readonly fileSystem = computed<FileNode[]>(() =>
+    this.content.hasValue() ? this.content.value() : [],
+  );
 
-  async getFileSystem(): Promise<FileNode[]> {
-    const data = await lastValueFrom(
-      this.http.get<IFileNode[]>(this.contentUrl)
-    );
-
-    return data.map(node => this.resolveContent(node));
+  constructor() {
+    effect(() => {
+      const error = this.content.error();
+      if (error) console.error(`Could not load ${CONTENT_URL}`, error);
+    });
   }
 
-  async getFileNodeById(id: string): Promise<FileNode | undefined> {
-    const nodes = await this.getFileSystem();
-    return this.findNode(nodes, id);
+  /** Reads `fileSystem`, so calling this inside a `computed` keeps the result up to date. */
+  getFileNodeById(id: string): FileNode | undefined {
+    return this.findNode(this.fileSystem(), id);
   }
 
-  async getAllDirectoriesById(id: string): Promise<FileNode[]> {
-    const rootNode = await this.getFileNodeById(id);
-    if (!rootNode || rootNode.type !== 'directory') {
-      return [];
-    }
-
-    return this.getAllDirectoryNodes(rootNode.children || [], true);
+  getAllDirectoryNodes(nodes: FileNode[], allNodes = false): FileNode[] {
+    return this.collectNodes(nodes, 'directory', allNodes);
   }
 
-  async getTopLevelNodes(): Promise<FileNode[]> {
-    let fileSystem = await this.getFileSystem();
-    return fileSystem.map(
-      (node) =>
-        new FileNode({
-          id: node.id,
-          fileName: node.fileName,
-          guiName: node.guiName ?? node.fileName,
-          type: node.type,
-          content: node.content,
-          isUrl: node.isUrl,
-          children: [],
-        } as IFileNode)
-    );
+  getAllFileNodes(nodes: FileNode[], allNodes = false): FileNode[] {
+    return this.collectNodes(nodes, 'file', allNodes);
   }
 
-  getAllDirectoryNodes(nodes: FileNode[], allNodes: boolean = false): FileNode[] {
-    let directories: FileNode[] = [];
-
-    for (const node of nodes) {
-      if (node.type === 'directory') {
-        directories.push(node);
-        // all nodes grabs all children directories regardless of parent
-        if (node.children?.length && allNodes) {
-          directories = directories.concat(
-            this.getAllDirectoryNodes(node.children, true)
-          );
-        }
-      }
-    }
-
-    return directories;
-  }
-
-  getAllFileNodes(nodes: FileNode[], allNodes: boolean = false): FileNode[] {
-    let files: FileNode[] = [];
-
-    for (const node of nodes) {
-      if (node.type === 'file') {
-        files.push(node);
-      }
-      // all nodes grabs all children files regardless of parent
-      if (node.children?.length && allNodes) {
-        files = files.concat(this.getAllFileNodes(node.children, true));
-      }
-    }
-
-    return files;
+  // allNodes also grabs matches nested at any depth
+  private collectNodes(nodes: FileNode[], type: FileNode['type'], allNodes: boolean): FileNode[] {
+    return nodes.flatMap((node) => [
+      ...(node.type === type ? [node] : []),
+      ...(allNodes ? this.collectNodes(node.children ?? [], type, true) : []),
+    ]);
   }
 
   private findNode(nodes: FileNode[], id: string): FileNode | undefined {
     for (const node of nodes) {
       if (node.id === id) return node;
-      if (node.children?.length) {
-        const foundInChildren = this.findNode(node.children, id);
-        if (foundInChildren) return foundInChildren;
-      }
+      const foundInChildren = this.findNode(node.children ?? [], id);
+      if (foundInChildren) return foundInChildren;
     }
     return undefined;
   }
 
   private resolveContent(node: IFileNode): FileNode {
-    const resolvedNode = new FileNode({
+    return new FileNode({
       ...node,
-      content: node.contentKey ? (ContentText as any)[node.contentKey] : node.content,
-      children: node.children?.map(child => this.resolveContent(child))
+      content: node.contentKey ? contentText[node.contentKey] : node.content,
+      children: node.children?.map((child) => this.resolveContent(child)),
     });
-
-    return resolvedNode;
   }
 }

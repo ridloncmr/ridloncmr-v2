@@ -1,21 +1,14 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { ContentService } from '../../../../core/services/content.service';
-import { FileNode } from '../../../../core/models/file-node.model';
-import { RouterModule } from '@angular/router';
 
 @Component({
   selector: 'app-header',
-  imports: [RouterModule],
+  imports: [RouterLink, RouterLinkActive],
   templateUrl: './header.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './header.component.scss'
+  styleUrl: './header.component.scss',
 })
-export class HeaderComponent implements OnInit {
-  routes: FileNode[] = [];
-
-  constructor(private contentService: ContentService) {}
-
-  async ngOnInit(): Promise<void> {
-    this.routes = await this.contentService.getFileSystem();
-  }
+export class HeaderComponent {
+  // Each top-level folder is a page
+  protected readonly routes = inject(ContentService).fileSystem;
 }

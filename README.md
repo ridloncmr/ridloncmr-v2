@@ -9,7 +9,7 @@ Built with Angular 22 and hosted on Firebase.
 ```sh
 npm install
 npm start        # dev server at http://localhost:4200
-npm test         # unit tests (needs Chrome)
+npm test         # unit tests (Vitest)
 npm run build    # outputs to dist/ridloncmr
 ```
 
@@ -17,7 +17,7 @@ To deploy, build first, then run `firebase deploy` (needs the [Firebase CLI](htt
 
 ## How it works
 
-The terminal and the GUI read from the same content tree, `src/assets/data/content-data.json`. `ContentService` loads it and swaps in any long text stored in TypeScript files.
+The terminal and the GUI read from the same content tree, `src/assets/data/content-data.json`. `ContentService` loads it once, swaps in any long text stored in TypeScript files, and exposes the result as a signal.
 
 | Path | What's there |
 |------|--------------|
@@ -111,17 +111,17 @@ Add an object to `COMMANDS` in `src/app/core/command-data.ts`. It shows up in `h
   name: 'hello',
   description: 'Says hello',
   usage: 'hello',
-  execute: (args, service: CommandService) => {
-    service.outputHistory.push('Hello!');
+  execute: (args, service) => {
+    service.print('Hello!');
   },
 },
 ```
 
-An optional `autoComplete` function supplies the Tab suggestions.
+`service.print` sanitizes any HTML you give it. An optional `autoComplete` function supplies the Tab suggestions.
 
 ## Adding a program
 
 1. Create a component in `src/app/components/programs/` that extends `BaseProgramComponent`.
-2. Add a case for it in `program-loader.component.ts`.
+2. Add it to `PROGRAMS` in `program-loader.component.ts`.
 3. Add its name to `validPrograms` in the `run` command.
 4. Add an `executable` node to `content-data.json` so it shows up in `dir`.

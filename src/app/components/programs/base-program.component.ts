@@ -1,23 +1,14 @@
-import { Component, HostListener, ChangeDetectionStrategy } from '@angular/core';
+import { Directive, inject } from '@angular/core';
 import { Router } from '@angular/router';
 
-@Component({
-  selector: 'app-base-program',
-  imports: [],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  template: ''
+/** Shared behavior for programs started with `run`. Subclasses inherit the Ctrl+C listener. */
+@Directive({
+  host: { '(document:keydown.control.c)': 'exitProgram()' },
 })
-export class BaseProgramComponent {
-  constructor(protected router: Router) {}
+export abstract class BaseProgramComponent {
+  private readonly router = inject(Router);
 
-  @HostListener('document:keydown', ['$event'])
-  handleKeyboardEvent(event: KeyboardEvent) {
-    if (event.ctrlKey && event.key === 'c') {
-      this.exitProgram();
-    }
-  }
-
-  exitProgram() {
+  protected exitProgram(): void {
     this.router.navigate(['/']);
   }
 }

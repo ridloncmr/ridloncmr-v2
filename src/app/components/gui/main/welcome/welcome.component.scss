@@ -27,9 +27,8 @@
   }
 }
 
-:host ::ng-deep app-article-card .article-card {
-  margin-top: 0;
-  margin-bottom: 0;
+app-article-card {
+  --article-card-margin: 0;
 }
 
 .overlay {

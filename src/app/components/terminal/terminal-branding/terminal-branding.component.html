@@ -1,7 +1,7 @@
 <div class="branding-box">
   <h1 class="glitch-text">
-    @for (letter of glitchedLetters; track $index + letter) {
-      <span [class.slot-reel]="isGlitching">
+    @for (letter of glitchedLetters(); track $index + letter) {
+      <span [class.slot-reel]="isGlitching()">
         {{ letter }}
       </span>
     }

@@ -1,51 +1,60 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import contentData from '../../../assets/data/content-data.json';
+import { FileNode, IFileNode } from '../models/file-node.model';
 import { CommandService } from './command.service';
 import { ContentService } from './content.service';
-import { FileNode, IFileNode } from '../models/file-node.model';
-import contentData from '../../../assets/data/content-data.json';
 
 describe('CommandService', () => {
   let service: CommandService;
   const fileSystem = (contentData as IFileNode[]).map((node) => new FileNode(node));
 
-  beforeEach(async () => {
+  beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
-        { provide: ContentService, useValue: { getFileSystem: async () => fileSystem } },
+        { provide: ContentService, useValue: { fileSystem: signal(fileSystem) } },
         { provide: Router, useValue: { navigate: () => {} } },
       ],
     });
     service = TestBed.inject(CommandService);
-    await Promise.resolve(); // let the file system load
-    service.fileSystem = fileSystem;
-    service.outputHistory = [];
+    service.clearHistory();
   });
 
   it('does not echo the command itself (the prompt does that)', () => {
     service.executeCommand('glitch off');
-    expect(service.outputHistory).toEqual(['Glitch effects disabled.']);
+    expect(service.outputHistory()).toEqual(['Glitch effects disabled.']);
   });
 
   it('toggles the glitch flag', () => {
     service.executeCommand('glitch off');
-    expect(service.isGlitching).toBeFalse();
+    expect(service.isGlitching()).toBe(false);
     service.executeCommand('glitch on');
-    expect(service.isGlitching).toBeTrue();
+    expect(service.isGlitching()).toBe(true);
+  });
+
+  it('clears the screen with cls', () => {
+    service.executeCommand('nope');
+    expect(service.outputHistory()).toEqual(['Unknown command: nope']);
+    service.executeCommand('cls');
+    expect(service.outputHistory()).toEqual([]);
   });
 
   for (const name of ['Terminal App', 'terminal-app']) {
     it(`can cd into "${name}"`, () => {
       service.executeCommand('cd projects');
       service.executeCommand(`cd ${name}`);
-      expect(service.currentPath).toEqual(['projects', 'terminal-app']);
+      expect(service.currentPath()).toEqual(['projects', 'terminal-app']);
+      expect(service.prompt()).toBe('c:\\projects\\terminal-app>');
     });
   }
 
-  it('goes up with cd ..', () => {
+  it('goes up with cd .., and stays put at the root', () => {
     service.executeCommand('cd projects');
     service.executeCommand('cd ..');
-    expect(service.currentPath).toEqual([]);
+    expect(service.currentPath()).toEqual([]);
+    service.executeCommand('cd ..');
+    expect(service.prompt()).toBe('c:\\>');
   });
 
   it('only suggests folders matching everything typed', () => {

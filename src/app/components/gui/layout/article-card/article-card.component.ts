@@ -1,55 +1,44 @@
-import { Component, Input, OnChanges, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { FileNode } from '../../../../core/models/file-node.model';
-import { CommonModule } from '@angular/common';
 import { TagsComponent } from '../tags/tags.component';
 
 @Component({
   selector: 'app-article-card',
-  imports: [CommonModule, TagsComponent],
-  templateUrl: 'article-card.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: 'article-card.component.scss'
+  imports: [TagsComponent],
+  templateUrl: './article-card.component.html',
+  styleUrl: './article-card.component.scss',
 })
-export class ArticleCardComponent implements OnChanges {
+export class ArticleCardComponent {
+  readonly directory = input<FileNode>();
 
-  @Input() directory: FileNode | undefined;
+  // A lone file is shown as a card with one section and no header
+  protected readonly isFile = computed(() => this.directory()?.type === 'file');
+  private readonly nodes = computed(() => {
+    const directory = this.directory();
+    if (!directory) return [];
+    return this.isFile() ? [directory] : (directory.children ?? []);
+  });
 
-  title: string = '';
-  subtitle: string = '';
-  bodySections: string[] = [];
-  imagePath: string | undefined;
-  url: string | undefined;
-  tags: string[] = [];
-
-
-  ngOnChanges(): void {
-    if (!this.directory) return;
-
-    if (this.directory.type === 'file') {
-      this.title = this.directory.id === 'title' ? this.directory.content ?? '' : '';
-      this.subtitle = this.directory.id === 'subtitle' ? this.directory.content ?? '' : '';
-      this.bodySections = (this.directory.id !== 'title' && this.directory.id !== 'subtitle') ? [this.directory.content ?? ''] : [];
-    } else if (this.directory.children) {
-      const children = this.directory.children;
-
-      // get title and subtitle
-      this.title = children.find(child => child.id === 'title')?.content ?? '';
-      this.subtitle = children.find(child => child.id === 'subtitle')?.content ?? '';
-
-      // Check for image nodes within children
-      const imageNode = children.find(child => child.type === 'image');
-      this.imagePath = imageNode?.content;
-
-      // Get URLs
-      const urlNode = children.find(child => child.isUrl);
-      this.url = urlNode?.content;
-
-      // get tags
-      this.tags = this.directory.tags ?? [];
-
-      this.bodySections = children
-        .filter(child => child.id !== 'title' && child.id !== 'subtitle' && child.type !== 'image' && !child.isUrl)
-        .map(child => child.content ?? '');
-    }
-  }
+  protected readonly title = computed(
+    () => this.nodes().find((node) => node.id === 'title')?.content ?? '',
+  );
+  protected readonly subtitle = computed(
+    () => this.nodes().find((node) => node.id === 'subtitle')?.content ?? '',
+  );
+  protected readonly imagePath = computed(
+    () => this.nodes().find((node) => node.type === 'image')?.content,
+  );
+  protected readonly url = computed(() => this.nodes().find((node) => node.isUrl)?.content);
+  protected readonly tags = computed(() => (this.isFile() ? [] : (this.directory()?.tags ?? [])));
+  protected readonly bodySections = computed(() =>
+    this.nodes()
+      .filter(
+        (node) =>
+          node.id !== 'title' &&
+          node.id !== 'subtitle' &&
+          node.type !== 'image' &&
+          (this.isFile() || !node.isUrl),
+      )
+      .map((node) => node.content ?? ''),
+  );
 }

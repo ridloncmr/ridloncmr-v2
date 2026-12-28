@@ -1,24 +1,23 @@
-<div class='terminal-prompt-container' (click)="focusInput()">
-  @for (line of outputHistory; track $index) {
+<div class="terminal-prompt-container" (click)="focusInput()">
+  @for (line of outputHistory(); track $index) {
     <div class="output" [innerHTML]="line"></div>
   }
   <div class="input-line">
-    <span class="prompt">{{ prompt }}</span>
+    <span class="prompt">{{ prompt() }}</span>
 
     <div class="input-container">
       <input
         #terminalInput
         type="text"
-        [(ngModel)]="commandInput"
-        (input)="handleInput()"
+        [formField]="commandField"
         (keyup.enter)="handleCommand()"
         autofocus
-        />
-        @if (inlineSuggestion) {
-          <span #suggestionElement class="suggestion-inline">
-            {{ inlineSuggestion }}
-          </span>
-        }
-      </div>
+      />
+      @if (inlineSuggestion(); as suggestion) {
+        <span #suggestionElement class="suggestion-inline">
+          {{ suggestion }}
+        </span>
+      }
     </div>
   </div>
+</div>

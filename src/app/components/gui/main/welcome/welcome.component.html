@@ -14,19 +14,19 @@
 <div class="article-wrapper parallax-white">
   <div class="article-grid">
     <img src="../../../../../assets/images/cmr-pic.jpg" alt="Author Image">
-    <app-article-card #intro [directory]="introduction"></app-article-card>
+    <app-article-card [directory]="introduction()" />
   </div>
 </div>
 <div class="article-wrapper parallax-bg-1">
   <div class="article-grid">
-    @for (dir of experienceDirectories.slice().reverse(); track dir) {
-      <app-article-card [directory]="dir"></app-article-card>
+    @for (job of experience(); track job.id) {
+      <app-article-card [directory]="job" />
     }
   </div>
 </div>
 <div class="article-wrapper parallax-bg-3">
   <div class="featured-story">
     <h2 class="featured-story-header">Have you read?</h2>
-    <app-article-preview [article]="featuredStory"></app-article-preview>
+    <app-article-preview [article]="featuredStory()" />
   </div>
 </div>

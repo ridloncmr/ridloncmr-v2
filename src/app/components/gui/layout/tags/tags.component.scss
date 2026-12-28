@@ -27,3 +27,16 @@
   letter-spacing: 0.05rem;
   text-align: left;
 }
+
+.tag-enter {
+  animation: tag-slide 300ms ease-out;
+}
+
+.tag-leave {
+  animation: tag-slide 200ms ease-in reverse forwards;
+}
+
+@keyframes tag-slide {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}

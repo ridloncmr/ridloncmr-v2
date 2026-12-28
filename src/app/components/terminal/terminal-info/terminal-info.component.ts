@@ -1,126 +1,136 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter, interval, Subscription, take, timer } from 'rxjs';
 import { CommandService } from '../../../core/services/command.service';
+
+// Each delay counts from the line before it
+const BOOT_LINES = [
+  { text: 'Initializing system...', delay: 500 },
+  { text: 'Checking integrity...', delay: 1000 },
+  { text: 'Loading kernel modules...', delay: 1500 },
+  { text: 'Decrypting connection...', delay: 2000 },
+  { text: 'Verifying anomaly data...', delay: 2500 },
+  { text: 'System Ready.', delay: 3000 },
+];
+const BOOT_CLEAR_DELAY_MS = 2000;
+const TYPING_SPEED_MS = 50;
 
 interface InfoLine {
   label: string;
   value: string;
-  displayedValue: string;
-  isTyping: boolean;
   delay: number;
+  typedLength: number;
+  isTyping: boolean;
 }
 
 @Component({
   selector: 'app-terminal-info',
-  imports: [],
   templateUrl: './terminal-info.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrls: ['./terminal-info.component.scss']
+  styleUrl: './terminal-info.component.scss',
 })
-export class TerminalInfoComponent implements OnInit {
-  bootLines: { text: string; isVisible: boolean; delay: number }[] = [];
-  systemInfo: InfoLine[] = [];
-  isGlitching: boolean = false;
-  isBootComplete: boolean = false;
-  isCollapsed: boolean = false;
-  typingIntervals: any[] = [];
+export class TerminalInfoComponent {
+  private readonly commandService = inject(CommandService);
 
-  constructor(private commandService: CommandService) {}
+  protected readonly osName = 'Glitched Out OS v1.6';
+  protected readonly sessionId = (Math.random() * 9999999).toFixed(0);
 
-  ngOnInit() {
-    this.initializeBootSequence();
-    this.initializeSystemInfo();
+  private readonly visibleBootLines = signal(0);
+  protected readonly bootLines = computed(() =>
+    BOOT_LINES.map(({ text }, index) => ({ text, isVisible: index < this.visibleBootLines() })),
+  );
+
+  private readonly infoLines = signal<readonly InfoLine[]>([
+    createInfoLine('System:', this.osName, 3500),
+    createInfoLine('Status:', '[ERROR] Unstable Environment Detected', 3800),
+    createInfoLine('Connection:', 'Encrypted', 4100),
+    createInfoLine('Session ID:', this.sessionId, 4400),
+  ]);
+  protected readonly systemInfo = computed(() =>
+    this.infoLines().map(({ label, value, typedLength, isTyping }) => ({
+      label,
+      displayedValue: value.slice(0, typedLength),
+      isTyping,
+    })),
+  );
+
+  protected readonly isGlitching = signal(false);
+  protected readonly isBootComplete = signal(false);
+  protected readonly isCollapsed = signal(false);
+
+  // Every boot and typing timer, so collapsing the panel can skip the intro
+  private readonly intro = new Subscription();
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.intro.unsubscribe());
     this.simulateBoot();
-    this.startRandomGlitches();
+
+    // Glitch every 3-10 seconds
+    interval(Math.random() * 7000 + 3000)
+      .pipe(
+        filter(() => this.commandService.isGlitching()),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        this.isGlitching.set(true);
+        setTimeout(() => this.isGlitching.set(false), 250);
+      });
   }
 
-  initializeBootSequence() {
-    this.bootLines = [
-      { text: `Initializing system...`, isVisible: false, delay: 500 },
-      { text: `Checking integrity...`, isVisible: false, delay: 1000 },
-      { text: `Loading kernel modules...`, isVisible: false, delay: 1500 },
-      { text: `Decrypting connection...`, isVisible: false, delay: 2000 },
-      { text: `Verifying anomaly data...`, isVisible: false, delay: 2500 },
-      { text: `System Ready.`, isVisible: false, delay: 3000 },
-    ];
+  protected toggleCollapse(): void {
+    this.isCollapsed.update((collapsed) => !collapsed);
+
+    if (this.isCollapsed()) {
+      this.intro.unsubscribe();
+      this.isBootComplete.set(true);
+      this.infoLines.update((lines) =>
+        lines.map((line) => ({ ...line, typedLength: line.value.length, isTyping: false })),
+      );
+    }
   }
 
-  initializeSystemInfo() {
-    this.systemInfo = [
-      { label: `System:`, value: `Glitched Out OS v1.6`, displayedValue: '', isTyping: false, delay: 3500 },
-      { label: `Status:`, value: `[ERROR] Unstable Environment Detected`, displayedValue: '', isTyping: false, delay: 3800 },
-      { label: `Connection:`, value: `Encrypted`, displayedValue: '', isTyping: false, delay: 4100 },
-      { label: `Session ID:`, value: this.generateSessionId(), displayedValue: '', isTyping: false, delay: 4400 },
-    ];
-  }
-
-  simulateBoot() {
+  private simulateBoot(): void {
     let totalDelay = 0;
-    this.bootLines.forEach((line, index) => {
-      totalDelay += line.delay;
-      setTimeout(() => {
-        this.bootLines[index].isVisible = true;
-        if (index === this.bootLines.length - 1) {
-          setTimeout(() => this.clearBootLogs(), 1000);
-        }
-      }, totalDelay);
+    BOOT_LINES.forEach(({ delay }, index) => {
+      totalDelay += delay;
+      this.schedule(totalDelay, () => this.visibleBootLines.set(index + 1));
+    });
+    this.schedule(totalDelay + BOOT_CLEAR_DELAY_MS, () => this.showSystemInfo());
+  }
+
+  private showSystemInfo(): void {
+    this.isBootComplete.set(true);
+
+    let totalDelay = 0;
+    this.infoLines().forEach(({ delay }, index) => {
+      totalDelay += delay;
+      this.schedule(totalDelay, () => this.typeLine(index));
     });
   }
 
-  clearBootLogs() {
-    setTimeout(() => {
-      this.isBootComplete = true; // Boot is complete, show labels immediately
+  private typeLine(index: number): void {
+    const { length } = this.infoLines()[index].value;
+    this.updateLine(index, { isTyping: true });
 
-      // Start typing the system information
-      let totalDelay = 0;
-      this.systemInfo.forEach((info, index) => {
-        totalDelay += info.delay;
-        setTimeout(() => {
-          this.startTypingEffect(info);
-        }, totalDelay);
-      });
-
-    }, 1000);
+    this.intro.add(
+      interval(TYPING_SPEED_MS)
+        .pipe(take(length + 1))
+        .subscribe((tick) =>
+          this.updateLine(index, tick < length ? { typedLength: tick + 1 } : { isTyping: false }),
+        ),
+    );
   }
 
-  startTypingEffect(info: InfoLine) {
-    info.isTyping = true;
-    let index = 0;
-    const interval = setInterval(() => {
-      if (index < info.value.length) {
-        info.displayedValue += info.value[index];
-        index++;
-      } else {
-        clearInterval(interval);
-        info.isTyping = false;
-      }
-    }, 50); // Speed of typing effect
+  private updateLine(index: number, changes: Partial<InfoLine>): void {
+    this.infoLines.update((lines) =>
+      lines.map((line, i) => (i === index ? { ...line, ...changes } : line)),
+    );
   }
 
-  generateSessionId(): string {
-    return (Math.random() * 9999999).toFixed(0);
+  private schedule(delay: number, callback: () => void): void {
+    this.intro.add(timer(delay).subscribe(callback));
   }
+}
 
-  startRandomGlitches() {
-    setInterval(() => {
-      if (!this.commandService.isGlitching) return;
-      this.isGlitching = true;
-      setTimeout(() => {
-        this.isGlitching = false;
-      }, 250);
-    }, Math.random() * 7000 + 3000);
-  }
-
-  toggleCollapse() {
-    this.isCollapsed = !this.isCollapsed;
-
-    if (this.isCollapsed) {
-      this.isBootComplete = true;
-      this.bootLines = [];
-      this.typingIntervals.forEach(interval => clearTimeout(interval));
-      this.systemInfo.forEach(info => {
-        info.displayedValue = info.value;
-        info.isTyping = false;
-      });
-    }
-  }
+function createInfoLine(label: string, value: string, delay: number): InfoLine {
+  return { label, value, delay, typedLength: 0, isTyping: false };
 }

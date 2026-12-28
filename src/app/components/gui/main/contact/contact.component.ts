@@ -1,24 +1,17 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { ContentService } from '../../../../core/services/content.service';
-import { BaseFileComponent } from '../base-file.component';
-import { ArticleCardComponent } from "../../layout/article-card/article-card.component";
-
+import { ArticleCardComponent } from '../../layout/article-card/article-card.component';
 
 @Component({
   selector: 'app-contact',
   imports: [ArticleCardComponent],
   templateUrl: './contact.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './contact.component.scss'
+  styleUrl: './contact.component.scss',
 })
-export class ContactComponent extends BaseFileComponent implements OnInit {
-  activeTab: string = '';
+export class ContactComponent {
+  private readonly contentService = inject(ContentService);
 
-  constructor(contentService: ContentService) {
-    super(contentService);
-  }
-
-  getId(): string {
-    return 'contact'; // Matches the ID in CONTENT_DATA
-  }
+  protected readonly cards = computed(
+    () => this.contentService.getFileNodeById('contact')?.children ?? [],
+  );
 }

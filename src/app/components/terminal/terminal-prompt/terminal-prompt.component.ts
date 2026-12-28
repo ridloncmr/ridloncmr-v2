@@ -1,193 +1,137 @@
-import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
-import { SafeHtml, DomSanitizer } from '@angular/platform-browser';
+import {
+  afterNextRender,
+  afterRenderEffect,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { form, FormField } from '@angular/forms/signals';
 import { CommandService } from '../../../core/services/command.service';
-import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-terminal-prompt',
-  imports: [FormsModule],
+  imports: [FormField],
   templateUrl: './terminal-prompt.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './terminal-prompt.component.scss'
+  styleUrl: './terminal-prompt.component.scss',
+  host: {
+    '(document:keydown.tab)': 'handleTab($event)',
+    '(document:keydown.enter)': 'handleEnter($event)',
+  },
 })
-export class TerminalPromptComponent implements OnInit, AfterViewInit {
-  @ViewChild('terminalInput') terminalInput!: ElementRef;
-  @ViewChild('suggestionElement') suggestionElement!: ElementRef;
+export class TerminalPromptComponent {
+  private readonly commandService = inject(CommandService);
+  private readonly injector = inject(Injector);
 
-  isGlitching: boolean = false;
-  commandInput: string = '';
-  outputHistory: SafeHtml[] = [];
-  suggestions: string[] = [];
-  suggestionIndex: number = -1;
-  inlineSuggestion: string = '';
+  private readonly terminalInput =
+    viewChild.required<ElementRef<HTMLInputElement>>('terminalInput');
+  private readonly suggestionElement = viewChild<ElementRef<HTMLElement>>('suggestionElement');
 
-  constructor(
-    private commandService: CommandService,
-    private cdr: ChangeDetectorRef,
-    private sanitizer: DomSanitizer
-  ) { }
+  protected readonly prompt = this.commandService.prompt;
+  protected readonly outputHistory = this.commandService.outputHistory;
 
-  get prompt(): string {
-    return this.commandService.getCurrentPath() + '>';
-  }
+  private readonly commandInput = signal('');
+  protected readonly commandField = form(this.commandInput);
 
-  ngOnInit() {
-    this.outputHistory = this.commandService.getHistory();
-    this.startRandomGlitches();
-  }
+  // Both start over whenever the input changes. Accepting a suggestion clears the list.
+  private readonly suggestions = linkedSignal(() =>
+    this.commandService.getAutoCompleteOptions(this.commandInput()),
+  );
+  private readonly suggestionIndex = linkedSignal({
+    source: this.suggestions,
+    computation: () => 0,
+  });
 
-  ngAfterViewInit() {
+  /** The part of the current suggestion that hasn't been typed yet. */
+  protected readonly inlineSuggestion = computed(() => {
+    const [, ...args] = this.commandInput().trim().split(' ');
+    const lastWord = args.at(-1) ?? '';
+    return this.suggestions()[this.suggestionIndex()]?.slice(lastWord.length) ?? '';
+  });
+
+  constructor() {
     this.focusInput();
+
+    // Line the suggestion up with the end of the typed text
+    afterRenderEffect({
+      earlyRead: () => {
+        const input = this.commandInput();
+        const text = input.endsWith(' ') ? input : `${input} `;
+        return measureTextWidth(text, this.terminalInput().nativeElement);
+      },
+      write: (textWidth) => {
+        const element = this.suggestionElement()?.nativeElement;
+        if (element) element.style.paddingLeft = `${textWidth() + 1}px`;
+      },
+    });
   }
 
-  startRandomGlitches() {
-    setInterval(() => {
-      if (!this.commandService.isGlitching) return;
-      this.isGlitching = true;
-      setTimeout(() => {
-        this.isGlitching = false;
-      }, 250); // Short glitch burst
-    }, Math.random() * 7000 + 3000); // Randomly every 3-10 seconds
-  }
-
-  @HostListener('document:keydown.tab', ['$event'])
-  handleTab(event: Event) {
+  protected handleTab(event: Event): void {
     event.preventDefault();
-    this.applyOrCycleSuggestion();
+
+    const { length } = this.suggestions();
+    if (length === 1) {
+      this.applySuggestion();
+    } else if (length > 1) {
+      this.suggestionIndex.update((index) => (index + 1) % length);
+    }
   }
 
-  @HostListener('document:keydown.enter', ['$event'])
-  handleEnter(event: Event) {
-    if (this.inlineSuggestion) {
+  protected handleEnter(event: Event): void {
+    if (this.inlineSuggestion()) {
       event.preventDefault();
       this.applySuggestion();
     }
     this.handleCommand();
   }
 
-  handleInput() {
-    this.updateSuggestions();
-    this.cdr.detectChanges();
-  }
-
-  handleCommand() {
-    if (this.commandInput.trim()) {
-      let formattedCommand = this.commandInput
+  protected handleCommand(): void {
+    const command = this.commandInput();
+    if (command.trim()) {
+      const formattedCommand = command
         .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>') // Bold
         .replace(/\*(.*?)\*/g, '<i>$1</i>'); // Italic
 
-      this.outputHistory.push(
-        this.sanitizer.bypassSecurityTrustHtml(
-          `${this.prompt} ${formattedCommand}`
-        )
-      );
-      this.commandService.executeCommand(this.commandInput);
-      this.commandInput = '';
-      this.clearSuggestions();
+      this.commandService.printTrustedHtml(`${this.prompt()} ${formattedCommand}`);
+      this.commandService.executeCommand(command);
+      this.setInput('');
     }
     this.focusInput();
   }
 
-  focusInput() {
-    setTimeout(() => this.terminalInput.nativeElement.focus(), 0);
+  // Waits for the render so that focusing also scrolls past any new output
+  protected focusInput(): void {
+    afterNextRender(() => this.terminalInput().nativeElement.focus(), {
+      injector: this.injector,
+    });
   }
 
-  updateSuggestions() {
-    const parts = this.commandInput.trim().split(' ');
-    const lastWord = parts.length > 1 ? parts[parts.length - 1] : '';
+  private applySuggestion(): void {
+    const suggestion = this.inlineSuggestion();
+    if (!suggestion) return;
 
-    const newSuggestions = this.commandService.getAutoCompleteOptions(
-      this.commandInput.trim()
-    );
-
-    // Reset suggestion index **only if the suggestions change**
-    if (JSON.stringify(newSuggestions) !== JSON.stringify(this.suggestions)) {
-      this.suggestionIndex = -1;
-    }
-
-    this.suggestions = newSuggestions;
-
-    // Ensure inline suggestion updates correctly
-    this.inlineSuggestion =
-      this.suggestions.length > 0
-        ? ` ${this.suggestions[0].slice(lastWord.length)}`
-        : '';
-
-    this.cdr.detectChanges(); // has to before adjustSuggestionPosition
-    this.adjustSuggestionPosition();
+    const input = this.commandInput();
+    this.setInput(input.includes(' ') ? input + suggestion : `${input} ${suggestion}`);
+    this.suggestions.set([]);
   }
 
-  applyOrCycleSuggestion() {
-    if (this.suggestions.length === 0) return;
-
-    if (this.suggestions.length === 1) {
-      this.applySuggestion();
-      return;
-    }
-
-    const parts = this.commandInput.trim().split(' ');
-    const lastWord = parts.length > 1 ? parts[parts.length - 1] : '';
-
-    if (this.suggestionIndex === -1) {
-      // Start cycling at the first available suggestion
-      this.suggestionIndex = 1;
-    } else {
-      // Cycle to the next suggestion
-      this.suggestionIndex =
-        (this.suggestionIndex + 1) % this.suggestions.length;
-    }
-
-    const suggestion = this.suggestions[this.suggestionIndex];
-    const remainingText = suggestion.slice(lastWord.length);
-
-    this.inlineSuggestion = remainingText;
-    this.cdr.detectChanges();
+  // Writes the element too: if the signal returns to its last rendered value before the next
+  // render (typing then Enter in one frame), the form binding sees no change and skips the DOM.
+  private setInput(value: string): void {
+    this.commandInput.set(value);
+    this.terminalInput().nativeElement.value = value;
   }
+}
 
-  applySuggestion() {
-    if (this.inlineSuggestion) {
-      if (
-        !this.commandInput.endsWith(' ') &&
-        !this.commandInput.includes(' ')
-      ) {
-        this.commandInput += ' ' + this.inlineSuggestion.trimStart();
-      } else {
-        this.commandInput += this.inlineSuggestion.trimStart();
-      }
+function measureTextWidth(text: string, element: HTMLElement): number {
+  const context = document.createElement('canvas').getContext('2d');
+  if (!context) return 0;
 
-      this.clearSuggestions();
-    }
-  }
-
-  adjustSuggestionPosition() {
-    if (!this.terminalInput || !this.suggestionElement) return;
-
-    const inputElement = this.terminalInput.nativeElement;
-    const suggestionEl = this.suggestionElement.nativeElement;
-    let textWidth = this.getTextWidth(this.commandInput, inputElement);
-
-    if (!this.commandInput.endsWith(' ')) {
-      textWidth += this.getTextWidth(' ', inputElement);
-    }
-
-    suggestionEl.style.paddingLeft = `${textWidth + 1}px`;
-  }
-
-  getTextWidth(text: string, element: HTMLElement): number {
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('2d');
-    if (context) {
-      const style = window.getComputedStyle(element);
-      context.font = `${style.fontSize} ${style.fontFamily}`;
-      return context.measureText(text).width;
-    }
-    return 0;
-  }
-
-  clearSuggestions() {
-    this.suggestions = [];
-    this.suggestionIndex = -1;
-    this.inlineSuggestion = '';
-    this.cdr.detectChanges();
-  }
+  const { fontSize, fontFamily } = getComputedStyle(element);
+  context.font = `${fontSize} ${fontFamily}`;
+  return context.measureText(text).width;
 }

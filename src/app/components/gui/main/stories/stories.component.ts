@@ -1,53 +1,37 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { trigger, transition, animate, style } from '@angular/animations';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FileNode } from '../../../../core/models/file-node.model';
 import { ContentService } from '../../../../core/services/content.service';
 import { ArticlePreviewComponent } from '../../layout/article-preview/article-preview.component';
 import { CardComponent } from '../../layout/card/card.component';
 import { TabComponent } from '../../layout/tab/tab.component';
-import { BaseFileComponent } from '../base-file.component';
+
+const HOME_TAB = 'home';
 
 @Component({
   selector: 'app-stories',
   imports: [TabComponent, CardComponent, ArticlePreviewComponent],
   templateUrl: './stories.component.html',
   styleUrl: './stories.component.scss',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  animations: [
-    trigger('fadeInOutAnimation', [
-      transition(':enter', [
-        style({ opacity: 0, transform: 'scale(1)' }),
-        animate('250ms ease-out', style({ opacity: 1, transform: 'scale(1)' }))
-      ]),
-      transition(':leave', [
-        animate('150ms ease-in', style({ opacity: 0, transform: 'scale(1)' }))
-      ])
-    ])
-  ]
 })
-export class StoriesComponent extends BaseFileComponent {
-  activeTab: string = "";
+export class StoriesComponent {
+  private readonly contentService = inject(ContentService);
 
-  constructor(contentService: ContentService) {
-    super(contentService);
-  }
+  // Stories outside any folder go under Home, then there is one tab per folder
+  protected readonly directories = computed(() => {
+    const stories = this.contentService.getFileNodeById('stories')?.children ?? [];
+    return [
+      new FileNode({
+        id: HOME_TAB,
+        fileName: 'Home',
+        type: 'directory',
+        children: this.contentService.getAllFileNodes(stories),
+      }),
+      ...this.contentService.getAllDirectoryNodes(stories),
+    ];
+  });
 
-  getId(): string {
-    return 'stories';
-  }
-
-  protected override onBaseOnInit(): void {
-    if (this.directories.length > 0) {
-      this.activeTab = this.directories[0].id;
-    }
-  }
-
-  setActiveTab(tabId: string) {
-    this.activeTab = tabId;
-  }
-
-  getCurrentFiles(): FileNode[] {
-    const activeDirectory = this.directories.find(dir => dir.id === this.activeTab);
-    return activeDirectory?.children || [];
-  }
+  protected readonly activeTab = signal(HOME_TAB);
+  protected readonly currentFiles = computed(
+    () => this.directories().find((dir) => dir.id === this.activeTab())?.children ?? [],
+  );
 }

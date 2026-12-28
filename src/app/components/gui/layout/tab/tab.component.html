@@ -1,8 +1,8 @@
 <div class="tabs">
-  @for (dir of directories; track dir) {
+  @for (dir of directories(); track dir.id) {
     <button
-      (click)="selectTab(dir.id)"
-      [class.active]="activeTab === dir.id">
+      (click)="activeTab.set(dir.id)"
+      [class.active]="activeTab() === dir.id">
       {{ dir.fileName }}
     </button>
   }

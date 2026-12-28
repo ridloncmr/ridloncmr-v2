@@ -1,68 +1,69 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter, interval } from 'rxjs';
 import { CommandService } from '../../../core/services/command.service';
+
+const NAME = 'christian ridlon';
+
+const SUBSTITUTIONS: Partial<Record<string, string[]>> = {
+  i: ['1', '!'],
+  o: ['0'],
+  e: ['3'],
+  a: ['4', '@'],
+  s: ['5', '$'],
+  t: ['7'],
+  c: ['(', '{'],
+  l: ['|', '1'],
+  m: ['^^', 'nn'],
+  r: ['Я'],
+};
 
 @Component({
   selector: 'app-terminal-branding',
-  imports: [],
   templateUrl: './terminal-branding.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrls: ['./terminal-branding.component.scss']
+  styleUrl: './terminal-branding.component.scss',
 })
-export class TerminalBrandingComponent implements OnInit {
-  originalName: string = "christian ridlon";
-  glitchedLetters: string[] = [];
-  isGlitching: boolean = false;
+export class TerminalBrandingComponent {
+  private readonly commandService = inject(CommandService);
 
-  private substitutions: { [key: string]: string[] } = {
-    'i': ['1', '!'],
-    'o': ['0'],
-    'e': ['3'],
-    'a': ['4', '@'],
-    's': ['5', '$'],
-    't': ['7'],
-    'c': ['(', '{'],
-    'l': ['|', '1'],
-    'm': ['^^', 'nn'],
-    'r': ['Я']
-  };
+  protected readonly glitchedLetters = signal<readonly string[]>([...NAME]);
+  protected readonly isGlitching = signal(false);
 
-  constructor(private commandService: CommandService) {}
-
-  ngOnInit() {
-    this.glitchedLetters = this.originalName.split(''); // Initialize letters
-    this.startGlitchEffect();
+  constructor() {
+    // Glitch every 3-8 seconds, for 800ms
+    interval(Math.random() * 5000 + 3000)
+      .pipe(
+        filter(() => this.commandService.isGlitching()),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        this.isGlitching.set(true);
+        this.animateLetterGlitch();
+        setTimeout(() => this.isGlitching.set(false), 800);
+      });
   }
 
-  startGlitchEffect() {
-    setInterval(() => {
-      if (!this.commandService.isGlitching) return;
-      this.isGlitching = true;
-      this.animateLetterGlitch();
-      setTimeout(() => this.isGlitching = false, 800); // Effect lasts for 800ms
-    }, Math.random() * 5000 + 3000); // Random interval between glitches
-  }
-
-  animateLetterGlitch() {
-    const letters = this.originalName.split('');
-    const tempGlitchedLetters = [...letters];
-
-    letters.forEach((char, index) => {
-      let glitchDuration = Math.random() * 500 + 100; // Random glitch time for each letter
-      let interval = setInterval(() => {
-        if (this.substitutions[char.toLowerCase()] && Math.random() > 0.3) {
-          const possibleReplacements = this.substitutions[char.toLowerCase()];
-          tempGlitchedLetters[index] = possibleReplacements[Math.floor(Math.random() * possibleReplacements.length)];
-        } else {
-          tempGlitchedLetters[index] = char; // Reset to original
-        }
-        this.glitchedLetters = [...tempGlitchedLetters]; // Update letters array
+  private animateLetterGlitch(): void {
+    [...NAME].forEach((letter, index) => {
+      const flicker = setInterval(() => {
+        const replacements = SUBSTITUTIONS[letter];
+        this.setLetter(
+          index,
+          replacements && Math.random() > 0.3
+            ? replacements[Math.floor(Math.random() * replacements.length)]
+            : letter,
+        );
       }, 50);
 
+      // Each letter settles back at its own time
       setTimeout(() => {
-        clearInterval(interval);
-        tempGlitchedLetters[index] = char; // Ensure final letter is original or a single glitch
-        this.glitchedLetters = [...tempGlitchedLetters];
-      }, glitchDuration);
+        clearInterval(flicker);
+        this.setLetter(index, letter);
+      }, Math.random() * 500 + 100);
     });
+  }
+
+  private setLetter(index: number, letter: string): void {
+    this.glitchedLetters.update((letters) => letters.map((old, i) => (i === index ? letter : old)));
   }
 }

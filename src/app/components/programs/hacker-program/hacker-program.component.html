@@ -1,13 +1,11 @@
 <div class="hacker-container">
   <div class="hacker-output" #outputContainer>
-    @for (line of output; track $index; let i = $index) {
-      <div
-        [class.hacker-line]="i < output.length - 1"
-        [class.typing-line]="i === output.length - 1">
-        {{ line }}@if (i === output.length - 1 && !isCompiling) {
-        <span class="cursor">█</span>
-      }
-    </div>
-  }
-</div>
+    @for (line of output(); track $index) {
+      <div [class.hacker-line]="!$last" [class.typing-line]="$last">
+        {{ line }}@if ($last && !isCompiling()) {
+          <span class="cursor">█</span>
+        }
+      </div>
+    }
+  </div>
 </div>

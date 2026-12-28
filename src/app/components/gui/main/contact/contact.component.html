@@ -1,7 +1,7 @@
 <div class="article-wrapper parallax-bg-1">
   <div class="article-grid">
-    @for (dir of content?.children; track dir) {
-      <app-article-card [directory]="dir"></app-article-card>
+    @for (card of cards(); track card.id) {
+      <app-article-card [directory]="card" />
     }
   </div>
 </div>

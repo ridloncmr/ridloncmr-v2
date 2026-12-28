@@ -1,6 +1,6 @@
 <header class="header" color="primary">
   <img class="header-img" src="../assets/images/VMM-logo.png">
-  @for (route of routes; track route) {
+  @for (route of routes(); track route.id) {
     <div class="header-item"
       [routerLink]="['/', route.id]"
       routerLinkActive="active-link"

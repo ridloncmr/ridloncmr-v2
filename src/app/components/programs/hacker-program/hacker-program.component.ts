@@ -1,147 +1,122 @@
-import { Component, OnInit, ViewChild, ElementRef, HostListener, AfterViewInit, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
-import { Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
+import {
+  afterRenderEffect,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { interval, take } from 'rxjs';
+import {
+  BruteForceAttempts,
+  ErrorMessages,
+  FakeCodeSnippets,
+  HackingProcesses,
+  IpScanResults,
+  PasswordDumps,
+} from '../../../data/program-data/hacker-data';
 import { BaseProgramComponent } from '../base-program.component';
-import { BruteForceAttempts, ErrorMessages, FakeCodeSnippets, HackingProcesses, IpScanResults, PasswordDumps } from '../../../data/program-data/hacker-data';
+
+const COMPILE_STEP_MS = 250;
 
 @Component({
   selector: 'app-hacker-program',
-  imports: [FormsModule],
   templateUrl: './hacker-program.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './hacker-program.component.scss'
+  styleUrl: './hacker-program.component.scss',
+  host: { '(document:keydown)': 'handleTyping($event)' },
 })
-export class HackerProgramComponent extends BaseProgramComponent implements OnInit, AfterViewInit {
-  @ViewChild('outputContainer') outputContainer!: ElementRef;
+export class HackerProgramComponent extends BaseProgramComponent {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly outputContainer =
+    viewChild.required<ElementRef<HTMLElement>>('outputContainer');
 
-  output: string[] = [];
-  isCompiling: boolean = false;
-  typingSpeed = 50;
-  activeFakeCode: string = "";
-  currentIndex: number = 0;
-  isTyping: boolean = false;
+  protected readonly output = signal<readonly string[]>([
+    'Initializing hacker.exe...',
+    'Waiting for user input...',
+    '\n',
+  ]);
+  protected readonly isCompiling = signal(false);
 
-  constructor(private cdr: ChangeDetectorRef, protected override router: Router) {
-    super(router);
+  // The snippet being "typed", and how much of it is on screen
+  private activeFakeCode = '';
+  private currentIndex = 0;
+  private isTyping = false;
+
+  constructor() {
+    super();
+    afterRenderEffect(() => {
+      this.output();
+      // The terminal around this program is what scrolls, so bring the last line into view
+      const lastLine = this.outputContainer().nativeElement.lastElementChild;
+      lastLine?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
   }
 
-  ngOnInit() {
-    this.output.push("Initializing hacker.exe...");
-    this.output.push("Waiting for user input...");
-    this.output.push("\n");
-  }
+  protected handleTyping(event: KeyboardEvent): void {
+    if (this.isCompiling()) return;
 
-  ngAfterViewInit() {
-    this.scrollToBottomSmooth();
-  }
-
-  @HostListener('document:keydown', ['$event'])
-  handleTyping(event: KeyboardEvent) {
-    if (event.key === "Enter" && !this.isCompiling) {
+    if (event.key === 'Enter') {
       this.startCompilation();
-      return;
-    }
-
-    if (event.key.length === 1 && !event.ctrlKey && !this.isCompiling) {
+    } else if (event.key.length === 1 && !event.ctrlKey) {
       this.typeCharacter();
     }
   }
 
-  typeCharacter() {
+  private typeCharacter(): void {
     if (!this.isTyping) {
-      this.activeFakeCode = FakeCodeSnippets[Math.floor(Math.random() * FakeCodeSnippets.length)];
-      this.output.push("");
+      this.activeFakeCode = pickRandom(FakeCodeSnippets);
       this.currentIndex = 0;
       this.isTyping = true;
-      this.cdr.detectChanges();
+      this.print('');
     }
-
-    let currentLineIndex = this.output.length - 1;
-    let lastLine = this.output[currentLineIndex];
 
     if (this.currentIndex < this.activeFakeCode.length) {
-      this.output[currentLineIndex] = lastLine + this.activeFakeCode[this.currentIndex];
-      this.currentIndex++;
+      const character = this.activeFakeCode[this.currentIndex++];
+      this.output.update((lines) => [...lines.slice(0, -1), lines[lines.length - 1] + character]);
     } else {
-      this.activeFakeCode = "";
-      this.currentIndex = 0;
       this.isTyping = false;
     }
-
-    this.cdr.detectChanges();
-    this.scrollToBottomSmooth();
   }
 
-  startCompilation() {
-    this.isCompiling = true;
+  private startCompilation(): void {
+    this.isCompiling.set(true);
+    this.print('', '[Compiling...]');
 
-    this.output.push("");
-    this.output.push("[Compiling...]");
-    this.cdr.detectChanges();
-    this.scrollToBottomSmooth();
-
-    this.hideCursor();
-
-    let index = 0;
-    const interval = setInterval(() => {
-      if (index < HackingProcesses.length) {
-        this.output.push("  " + HackingProcesses[index]);
-
-        if (Math.random() > 0.7) {
-          this.output.push("  " + IpScanResults[Math.floor(Math.random() * IpScanResults.length)]);
+    interval(COMPILE_STEP_MS)
+      .pipe(take(HackingProcesses.length + 1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((step) => {
+        if (step < HackingProcesses.length) {
+          this.printCompileStep(step);
+        } else {
+          this.isCompiling.set(false);
+          this.print('');
         }
-        if (Math.random() > 0.6) {
-          this.output.push("  " + BruteForceAttempts[Math.floor(Math.random() * BruteForceAttempts.length)]);
-        }
-        if (Math.random() > 0.8) {
-          this.output.push("  " + ErrorMessages[Math.floor(Math.random() * ErrorMessages.length)]);
-        }
-        if (index === HackingProcesses.length - 1) {
-          this.output.push("");
-          this.output.push("[Execution Complete. System Compromised.]");
-          this.output.push("  " + PasswordDumps[Math.floor(Math.random() * PasswordDumps.length)]);
-          this.output.push("");
-        }
-
-        this.cdr.detectChanges();
-        this.scrollToBottomSmooth();
-        index++;
-      } else {
-        clearInterval(interval);
-        this.isCompiling = false;
-        this.output.push("");
-        this.showCursor();
-      }
-    }, this.typingSpeed * 5);
+      });
   }
 
-  scrollToBottomSmooth() {
-    setTimeout(() => {
-      if (this.outputContainer) {
-        const element = this.outputContainer.nativeElement;
-        element.scrollTo({
-          top: element.scrollHeight,
-          behavior: "smooth"
-        });
-      }
-    }, 10);
+  private printCompileStep(step: number): void {
+    this.print(`  ${HackingProcesses[step]}`);
+    if (Math.random() > 0.7) this.print(`  ${pickRandom(IpScanResults)}`);
+    if (Math.random() > 0.6) this.print(`  ${pickRandom(BruteForceAttempts)}`);
+    if (Math.random() > 0.8) this.print(`  ${pickRandom(ErrorMessages)}`);
+
+    if (step === HackingProcesses.length - 1) {
+      this.print(
+        '',
+        '[Execution Complete. System Compromised.]',
+        `  ${pickRandom(PasswordDumps)}`,
+        '',
+      );
+    }
   }
 
-  private hideCursor() {
-    setTimeout(() => {
-      const cursorElement = document.querySelector(".cursor");
-      if (cursorElement) {
-        (cursorElement as HTMLElement).style.display = "none";
-      }
-    }, 10);
+  private print(...lines: string[]): void {
+    this.output.update((output) => [...output, ...lines]);
   }
+}
 
-  private showCursor() {
-    setTimeout(() => {
-      const cursorElement = document.querySelector(".cursor");
-      if (cursorElement) {
-        (cursorElement as HTMLElement).style.display = "inline-block";
-      }
-    }, 10);
-  }
+function pickRandom(items: string[]): string {
+  return items[Math.floor(Math.random() * items.length)];
 }

@@ -1,14 +1,9 @@
 <section class="article-wrapper parallax-bg-1">
   <app-card>
-    <app-tab
-      [directories]="directories"
-      [activeTab]="activeTab"
-      (tabChange)="setActiveTab($event)"
-      >
-    </app-tab>
+    <app-tab [directories]="directories()" [(activeTab)]="activeTab" />
     <div class="article-grid">
-      @for (file of getCurrentFiles(); track file) {
-        <app-article-preview [article]="file"></app-article-preview>
+      @for (file of currentFiles(); track file.id) {
+        <app-article-preview [article]="file" />
       }
     </div>
   </app-card>

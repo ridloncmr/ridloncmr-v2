@@ -1,13 +1,11 @@
-import { Command } from "../core/models/command.model";
-import { CommandService } from "../core/services/command.service";
-
+import { Command } from './models/command.model';
 
 export const COMMANDS: Command[] = [
   {
     name: 'help',
     description: 'Lists available commands',
     usage: "help",
-    execute: (args, service: CommandService) => {
+    execute: (args, service) => {
       let tableHTML = `
       <table class="terminal-table">
           <thead>
@@ -30,9 +28,7 @@ export const COMMANDS: Command[] = [
 
       tableHTML += `</tbody></table>`;
 
-      service.outputHistory.push(
-        service.sanitizer.bypassSecurityTrustHtml(tableHTML)
-      );
+      service.printTrustedHtml(tableHTML);
     }
   }
   ,
@@ -40,8 +36,8 @@ export const COMMANDS: Command[] = [
     name: 'dir',
     description: 'Lists files and directories in the current path',
     usage: "dir",
-    execute: (args, service: CommandService) => {
-      const location = service.getCurrentLocation();
+    execute: (args, service) => {
+      const location = service.currentLocation();
 
       const getRandomDate = () => {
         const now = new Date();
@@ -119,25 +115,21 @@ export const COMMANDS: Command[] = [
       });
 
       // Store output with proper formatting
-      service.outputHistory.push(
-        service.sanitizer.bypassSecurityTrustHtml(
-          `<pre>${output.trim()}</pre>`
-        )
-      );
+      service.printTrustedHtml(`<pre>${output.trim()}</pre>`);
     },
   },
   {
     name: 'cd',
     description: 'Change directory',
     usage: "cd <i>&lt;&nbsp;folder&nbsp;&gt;</i> || cd ..",
-    execute: (args, service: CommandService) => {
+    execute: (args, service) => {
       if (!args.length) {
-        service.outputHistory.push('Usage: cd <i>&lt;&nbsp;folder&nbsp;&gt;</i>');
+        service.print('Usage: cd <i>&lt;&nbsp;folder&nbsp;&gt;</i>');
         return;
       }
 
       const folder = args.join(' ').toLowerCase(); // folder names can contain spaces
-      const location = service.getCurrentLocation();
+      const location = service.currentLocation();
       const folderNode = location.find(
         (item) =>
           item.type === 'directory' &&
@@ -146,11 +138,11 @@ export const COMMANDS: Command[] = [
       );
 
       if (folder === '..') {
-        if (service.currentPath.length > 0) service.currentPath.pop();
+        service.leaveDirectory();
       } else if (folderNode) {
-        service.currentPath.push(folderNode.id);
+        service.enterDirectory(folderNode.id);
       } else {
-        service.outputHistory.push(`No such directory: ${folder}`);
+        service.print(`No such directory: ${folder}`);
       }
     },
     autoComplete: (args, location) => {
@@ -166,14 +158,14 @@ export const COMMANDS: Command[] = [
     name: 'open',
     description: 'Opens a file',
     usage: "open <i>&lt;&nbsp;file&nbsp;&gt;</i>",
-    execute: (args, service: CommandService) => {
+    execute: (args, service) => {
       if (!args.length) {
-        service.outputHistory.push('Usage: open <i>&lt;&nbsp;file&nbsp;&gt;<i>');
+        service.print('Usage: open <i>&lt;&nbsp;file&nbsp;&gt;<i>');
         return;
       }
 
       const fileName = args[0].toLowerCase();
-      const location = service.getCurrentLocation();
+      const location = service.currentLocation();
       const fileNode = location.find(
         (item) => item.fileName.toLowerCase() === fileName && item.type === 'file'
       );
@@ -182,12 +174,12 @@ export const COMMANDS: Command[] = [
         if (fileNode.isUrl) {
           window.open(fileNode.content, '_blank');
         } else {
-          service.outputHistory.push(
+          service.print(
             fileNode.content ?? 'No content available.'
           );
         }
       } else {
-        service.outputHistory.push(`No such file: ${fileName}`);
+        service.print(`No such file: ${fileName}`);
       }
     },
     autoComplete: (args, location) => {
@@ -203,9 +195,9 @@ export const COMMANDS: Command[] = [
     name: 'run',
     usage: "run <i>&lt;&nbsp;program.exe&nbsp;&gt;</i>",
     description: 'Executes an application or program',
-    execute: (args, service: CommandService) => {
+    execute: (args, service) => {
       if (!args.length) {
-        service.outputHistory.push('Usage: run <i>&lt;&nbsp;program.exe&nbsp;&gt;</i>');
+        service.print('Usage: run <i>&lt;&nbsp;program.exe&nbsp;&gt;</i>');
         return;
       }
 
@@ -213,11 +205,11 @@ export const COMMANDS: Command[] = [
       const validPrograms = ['hacker.exe'];
 
       if (!validPrograms.includes(programName)) {
-        service.outputHistory.push(`Error: ${programName} not found.`);
+        service.print(`Error: ${programName} not found.`);
         return;
       }
 
-      service.outputHistory.push(`Executing ${programName}...`);
+      service.print(`Executing ${programName}...`);
       setTimeout(() => {
         service.router.navigate(['/program'], { queryParams: { executable: programName } });
       }, 500);
@@ -235,21 +227,21 @@ export const COMMANDS: Command[] = [
     name: 'glitch',
     usage: "glitch on | off",
     description: 'Toggles glitch effects (on/off)',
-    execute: (args, service: CommandService) => {
+    execute: (args, service) => {
       if (!args.length) {
-        service.outputHistory.push('Usage: glitch <on|off>');
+        service.print('Usage: glitch <on|off>');
         return;
       }
 
       const option = args[0].toLowerCase();
       if (option === 'off') {
-        service.disableGlitchEffects();
-        service.outputHistory.push('Glitch effects disabled.');
+        service.setGlitchEffects(false);
+        service.print('Glitch effects disabled.');
       } else if (option === 'on') {
-        service.enableGlitchEffects();
-        service.outputHistory.push('Glitch effects enabled.');
+        service.setGlitchEffects(true);
+        service.print('Glitch effects enabled.');
       } else {
-        service.outputHistory.push('Invalid option. Use: glitch <on|off>');
+        service.print('Invalid option. Use: glitch <on|off>');
       }
     },
   },
@@ -257,15 +249,15 @@ export const COMMANDS: Command[] = [
     name: 'cls',
     usage: "cls",
     description: 'Clear Screen',
-    execute: (args, service: CommandService) => {
-      service.outputHistory.splice(0, service.outputHistory.length);
+    execute: (args, service) => {
+      service.clearHistory();
     },
   },
   {
     name: 'gui',
     usage: "gui",
     description: 'Switch to GUI mode',
-    execute: (args, service: CommandService) => {
+    execute: (args, service) => {
       service.router.navigate(['ridloncmr']);
     },
   },

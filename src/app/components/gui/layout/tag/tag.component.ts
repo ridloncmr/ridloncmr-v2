@@ -1,14 +1,11 @@
-import { CommonModule } from '@angular/common';
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 @Component({
   selector: 'app-tag',
-  imports: [CommonModule],
-  templateUrl: 'tag.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: 'tag.component.scss'
+  templateUrl: './tag.component.html',
+  styleUrl: './tag.component.scss',
 })
 export class TagComponent {
-  @Input() tag!: string;
-  @Input() color!: string;
+  readonly tag = input.required<string>();
+  readonly color = input.required<string>();
 }

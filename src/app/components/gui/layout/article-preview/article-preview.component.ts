@@ -1,21 +1,21 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { SlicePipe } from '@angular/common';
+import { Component, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { FileNode } from '../../../../core/models/file-node.model';
-import { CommonModule, SlicePipe } from '@angular/common';
 
 @Component({
   selector: 'app-article-preview',
-  imports: [CommonModule, SlicePipe],
+  imports: [SlicePipe],
   templateUrl: './article-preview.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './article-preview.component.scss'
+  styleUrl: './article-preview.component.scss',
 })
 export class ArticlePreviewComponent {
-  @Input() article!: FileNode | undefined;
+  private readonly router = inject(Router);
 
-  constructor(private router: Router) {}
+  readonly article = input<FileNode>();
 
-  readMore() {
-    this.router.navigate(['/article', this.article?.id]);
+  protected readMore(): void {
+    const article = this.article();
+    if (article) this.router.navigate(['/article', article.id]);
   }
 }

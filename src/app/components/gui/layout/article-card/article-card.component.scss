@@ -6,7 +6,7 @@
     @include uniform-card;
     height: 100%;
     max-width: 800px;
-    margin: 1rem auto;
+    margin: var(--article-card-margin, 1rem) auto;
     text-align: left;
   }
 

@@ -1,45 +1,32 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { FileNode } from '../../../../core/models/file-node.model';
+import { Component, computed, inject } from '@angular/core';
 import { ContentService } from '../../../../core/services/content.service';
+import { ArticleCardComponent } from '../../layout/article-card/article-card.component';
 import { ArticlePreviewComponent } from '../../layout/article-preview/article-preview.component';
-import { BaseFileComponent } from '../base-file.component';
-import { ArticleCardComponent } from "../../layout/article-card/article-card.component";
-
 
 @Component({
   selector: 'app-welcome',
   imports: [ArticlePreviewComponent, ArticleCardComponent],
   templateUrl: './welcome.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './welcome.component.scss'
+  styleUrl: './welcome.component.scss',
 })
-export class WelcomeComponent extends BaseFileComponent {
+export class WelcomeComponent {
+  private readonly contentService = inject(ContentService);
 
-  introduction: FileNode | undefined;
-  experienceDirectories: FileNode[] = [];
+  protected readonly introduction = computed(() =>
+    this.contentService.getFileNodeById('introduction'),
+  );
 
-  featuredStory: FileNode | undefined;
-  private introductionId: string = 'introduction';
-  private experienceId: string = 'experience';
-  private storiesId: string = 'stories';
+  // Stored oldest first, shown newest first
+  protected readonly experience = computed(() => {
+    const jobs = this.contentService.getFileNodeById('experience')?.children ?? [];
+    return this.contentService.getAllDirectoryNodes(jobs, true).reverse();
+  });
 
-  constructor(contentService: ContentService) {
-    super(contentService);
-  }
-
-  getId(): string {
-    return 'ridloncmr'; // This should match the ID in CONTENT_DATA
-  }
-
-  protected override async onBaseOnInit(): Promise<void> {
-    this.introduction = await this.contentService.getFileNodeById(this.introductionId);
-    this.experienceDirectories = await this.contentService.getAllDirectoriesById(this.experienceId);
-
-    const storiesDirectory = await this.contentService.getFileNodeById(this.storiesId);
-    if (storiesDirectory) {
-      const allStories = this.contentService.getAllFileNodes([storiesDirectory], true);
-      this.featuredStory = allStories[Math.floor(Math.random() * allStories.length)];
-    }
-  }
-
+  // Rolled once per visit so the featured story doesn't change while you're on the page
+  private readonly storyRoll = Math.random();
+  protected readonly featuredStory = computed(() => {
+    const folder = this.contentService.getFileNodeById('stories')?.children ?? [];
+    const stories = this.contentService.getAllFileNodes(folder, true);
+    return stories.at(Math.floor(this.storyRoll * stories.length));
+  });
 }

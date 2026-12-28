@@ -1,25 +1,14 @@
 <div
   class="info-container"
-  [class.glitch]="isGlitching"
-  [class.collapsed]="isCollapsed"
+  [class.glitch]="isGlitching()"
+  [class.collapsed]="isCollapsed()"
   (click)="toggleCollapse()"
   >
-  <!-- Boot Sequence (Only shows until completed) -->
-  @if (!isBootComplete) {
-    <div class="boot-sequence">
-      @for (line of bootLines; track line) {
-        <p [class.scroll-in]="line.isVisible">
-          {{ line.isVisible ? line.text : "" }}
-        </p>
-      }
-    </div>
-  }
-
-  <!-- System Info (Replaces boot logs after completion) -->
-  @if (isBootComplete) {
+  @if (isBootComplete()) {
+    <!-- System Info (Replaces boot logs after completion) -->
     <div class="system-info show-system-info">
-      @if (!isCollapsed) {
-        @for (info of systemInfo; track info) {
+      @if (!isCollapsed()) {
+        @for (info of systemInfo(); track info.label) {
           <p>
             <span class="system-label">{{ info.label }}</span>
             <span class="typing-text">{{ info.displayedValue }}</span>
@@ -31,18 +20,27 @@
         }
       }
     </div>
+  } @else {
+    <!-- Boot Sequence (Only shows until completed) -->
+    <div class="boot-sequence">
+      @for (line of bootLines(); track line.text) {
+        <p [class.scroll-in]="line.isVisible">
+          {{ line.isVisible ? line.text : '' }}
+        </p>
+      }
+    </div>
   }
 
   <!-- Collapsed Mode -->
-  @if (isCollapsed) {
-    <div class="collapsed-line" [class.visible]="isCollapsed">
+  @if (isCollapsed()) {
+    <div class="collapsed-line visible">
       <span>
         <span class="system-label">System: </span>
-        <span class="typing-text">{{ systemInfo[0].value }}</span>
+        <span class="typing-text">{{ osName }}</span>
       </span>
       <span>
         <span class="system-label">Session ID: </span>
-        <span class="typing-text">{{ systemInfo[3].value }}</span>
+        <span class="typing-text">{{ sessionId }}</span>
       </span>
     </div>
   }

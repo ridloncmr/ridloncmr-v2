@@ -1,17 +1,15 @@
 <div class="tags-wrapper">
-  @for (tag of visibleTags; track tag) {
+  @for (tag of visibleTags(); track tag.name) {
     <app-tag
-      [tag]="tag"
-      [@listAnimation]
-      [color]="colorsMap.get(tag) ?? '#000'">
-    </app-tag>
+      [tag]="tag.name"
+      [color]="tag.color"
+      animate.enter="tag-enter"
+      animate.leave="tag-leave" />
   }
 
-  @if (tags.length > maxVisibleTags) {
-    <div
-      class="show-more"
-      (click)="toggleCollapse()">
-      {{ collapsed ? 'Show more' : 'Show less' }}
+  @if (canCollapse()) {
+    <div class="show-more" (click)="toggleCollapse()">
+      {{ collapsed() ? 'Show more' : 'Show less' }}
     </div>
   }
 </div>

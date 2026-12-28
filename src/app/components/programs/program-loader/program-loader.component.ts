@@ -1,30 +1,29 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
+import { NgComponentOutlet } from '@angular/common';
+import { Component, computed, effect, inject, input, Type } from '@angular/core';
+import { Router } from '@angular/router';
+import { BaseProgramComponent } from '../base-program.component';
 import { HackerProgramComponent } from '../hacker-program/hacker-program.component';
+
+const PROGRAMS = new Map<string, Type<BaseProgramComponent>>([
+  ['hacker.exe', HackerProgramComponent],
+]);
 
 @Component({
   selector: 'app-program-loader',
-  template: '<ng-container *ngComponentOutlet="currentProgram"></ng-container>',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule]
+  imports: [NgComponentOutlet],
+  template: `<ng-container *ngComponentOutlet="program() ?? null" />`,
 })
-export class ProgramLoaderComponent implements OnInit {
-  currentProgram: any;
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
+export class ProgramLoaderComponent {
+  private readonly router = inject(Router);
 
-  ngOnInit() {
-    this.route.queryParamMap.subscribe(params => {
-      const exeName = params.get('executable');
+  /** Bound from the `?executable=` query param. */
+  readonly executable = input<string>();
 
-      switch (exeName) {
-        case 'hacker.exe':
-          this.currentProgram = HackerProgramComponent;
-          break;
-        default:
-          this.router.navigate(['/']);
-      }
+  protected readonly program = computed(() => PROGRAMS.get(this.executable() ?? ''));
+
+  constructor() {
+    effect(() => {
+      if (!this.program()) this.router.navigate(['/']);
     });
   }
 }
