@@ -1,12 +1,11 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { FileNode } from '../../../../core/models/file-node.model';
 
 @Component({
   selector: 'app-tab',
-  standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './tab.component.scss'
 })
 export class TabComponent {

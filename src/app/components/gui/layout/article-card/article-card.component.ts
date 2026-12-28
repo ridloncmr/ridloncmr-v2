@@ -1,13 +1,13 @@
-import { Component, Input, OnChanges, OnInit } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FileNode } from '../../../../core/models/file-node.model';
 import { CommonModule } from '@angular/common';
 import { TagsComponent } from '../tags/tags.component';
 
 @Component({
   selector: 'app-article-card',
-  standalone: true,
   imports: [CommonModule, TagsComponent],
   templateUrl: 'article-card.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: 'article-card.component.scss'
 })
 export class ArticleCardComponent implements OnChanges {

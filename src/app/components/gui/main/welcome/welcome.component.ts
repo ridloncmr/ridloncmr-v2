@@ -1,5 +1,4 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FileNode } from '../../../../core/models/file-node.model';
 import { ContentService } from '../../../../core/services/content.service';
 import { ArticlePreviewComponent } from '../../layout/article-preview/article-preview.component';
@@ -9,10 +8,10 @@ import { ArticleCardComponent } from "../../layout/article-card/article-card.com
 
 @Component({
   selector: 'app-welcome',
-  standalone: true,
-  imports: [CommonModule, ArticlePreviewComponent, ArticleCardComponent],
+  imports: [ArticlePreviewComponent, ArticleCardComponent],
   templateUrl: './welcome.component.html',
-  styleUrl: './welcome.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './welcome.component.scss'
 })
 export class WelcomeComponent extends BaseFileComponent {
 

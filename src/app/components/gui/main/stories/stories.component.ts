@@ -1,6 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { trigger, transition, animate, style } from '@angular/animations';
-import { CommonModule } from '@angular/common';
 import { FileNode } from '../../../../core/models/file-node.model';
 import { ContentService } from '../../../../core/services/content.service';
 import { ArticlePreviewComponent } from '../../layout/article-preview/article-preview.component';
@@ -10,10 +9,10 @@ import { BaseFileComponent } from '../base-file.component';
 
 @Component({
   selector: 'app-stories',
-  standalone: true,
-  imports: [CommonModule, TabComponent, CardComponent, ArticlePreviewComponent],
+  imports: [TabComponent, CardComponent, ArticlePreviewComponent],
   templateUrl: './stories.component.html',
   styleUrl: './stories.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   animations: [
     trigger('fadeInOutAnimation', [
       transition(':enter', [

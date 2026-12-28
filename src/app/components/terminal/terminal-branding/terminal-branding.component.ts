@@ -1,12 +1,11 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommandService } from '../../../core/services/command.service';
 
 @Component({
-  standalone: true,
   selector: 'app-terminal-branding',
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './terminal-branding.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./terminal-branding.component.scss']
 })
 export class TerminalBrandingComponent implements OnInit {

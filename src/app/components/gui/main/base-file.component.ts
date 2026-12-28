@@ -1,10 +1,11 @@
-import { OnInit, Component } from '@angular/core';
+import { OnInit, Component, ChangeDetectionStrategy } from '@angular/core';
 import { ContentService } from '../../../core/services/content.service';
 import { IFileNode, FileNode } from '../../../core/models/file-node.model';
 
 
 @Component({
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '',
 })
 export abstract class BaseFileComponent implements OnInit {

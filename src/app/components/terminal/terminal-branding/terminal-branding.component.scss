@@ -1,5 +1,5 @@
-@import '../../../../assets/styles/animations.scss';
-@import '../../../../assets/styles/mixins.scss';
+@use '../../../../assets/styles/animations.scss' as *;
+@use '../../../../assets/styles/mixins.scss' as *;
 
 .branding-box {
   @include flex-center(column);

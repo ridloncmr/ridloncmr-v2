@@ -1,5 +1,4 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ContentService } from '../../../../core/services/content.service';
 import { BaseFileComponent } from '../base-file.component';
 import { ArticleCardComponent } from "../../layout/article-card/article-card.component";
@@ -7,10 +6,10 @@ import { ArticleCardComponent } from "../../layout/article-card/article-card.com
 
 @Component({
   selector: 'app-contact',
-  standalone: true,
-  imports: [CommonModule, ArticleCardComponent],
+  imports: [ArticleCardComponent],
   templateUrl: './contact.component.html',
-  styleUrl: './contact.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './contact.component.scss'
 })
 export class ContactComponent extends BaseFileComponent implements OnInit {
   activeTab: string = '';

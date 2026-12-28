@@ -1,19 +1,37 @@
 <div class="article-card">
-  <div class="card-header" [ngClass]="{ 'card-header-border': bodySections.length }" *ngIf="directory?.type != 'file'">
-    <div class="article-image-wrapper" *ngIf="imagePath">
-      <img class="article-image" [src]="imagePath" [alt]="title" />
+  @if (directory?.type != 'file') {
+    <div class="card-header" [ngClass]="{ 'card-header-border': bodySections.length }">
+      @if (imagePath) {
+        <div class="article-image-wrapper">
+          <img class="article-image" [src]="imagePath" [alt]="title" />
+        </div>
+      }
+      <h2 class="directory-title">
+        @if (url) {
+          <a [href]="url" target="_blank">{{ directory?.fileName }}</a>
+        }
+        @if (!url) {
+          <span>{{ directory?.fileName }}</span>
+        }
+      </h2>
+      @if (title) {
+        <h1 class="article-title" [innerHtml]="title"></h1>
+      }
+      @if (subtitle) {
+        <h3 class="article-subtitle" [innerHtml]="subtitle"></h3>
+      }
     </div>
-    <h2 class="directory-title">
-      <a *ngIf="url" [href]="url" target="_blank">{{ directory?.fileName }}</a>
-      <span *ngIf="!url">{{ directory?.fileName }}</span>
-    </h2>
-    <h1 class="article-title" *ngIf="title" [innerHtml]="title"></h1>
-    <h3 class="article-subtitle" *ngIf="subtitle" [innerHtml]="subtitle"></h3>
-  </div>
-  <div class="card-body" *ngIf="bodySections.length">
-    <div *ngFor="let section of bodySections" class="article-section" [innerHtml]="section"></div>
-  </div>
-  <div class="card-tags" *ngIf="tags.length">
-    <app-tags [tags]="tags"></app-tags>
-  </div>
+  }
+  @if (bodySections.length) {
+    <div class="card-body">
+      @for (section of bodySections; track section) {
+        <div class="article-section" [innerHtml]="section"></div>
+      }
+    </div>
+  }
+  @if (tags.length) {
+    <div class="card-tags">
+      <app-tags [tags]="tags"></app-tags>
+    </div>
+  }
 </div>

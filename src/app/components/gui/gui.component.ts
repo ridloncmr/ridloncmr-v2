@@ -1,5 +1,4 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FileNode } from '../../core/models/file-node.model';
 import { ContentService } from '../../core/services/content.service';
 import { HeaderComponent } from './layout/header/header.component';
@@ -7,10 +6,10 @@ import { FooterComponent } from "./layout/footer/footer.component";
 import { RouterModule } from '@angular/router';
 
 @Component({
-  standalone: true,
   selector: 'app-gui',
-  imports: [CommonModule, RouterModule, HeaderComponent, FooterComponent],
+  imports: [RouterModule, HeaderComponent, FooterComponent],
   templateUrl: './gui.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./gui.component.scss']
 })
 export class GuiComponent implements OnInit {

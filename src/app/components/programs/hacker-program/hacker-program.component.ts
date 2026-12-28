@@ -1,5 +1,4 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, ViewChild, ElementRef, HostListener, AfterViewInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ViewChild, ElementRef, HostListener, AfterViewInit, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { BaseProgramComponent } from '../base-program.component';
@@ -7,9 +6,9 @@ import { BruteForceAttempts, ErrorMessages, FakeCodeSnippets, HackingProcesses, 
 
 @Component({
   selector: 'app-hacker-program',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './hacker-program.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './hacker-program.component.scss'
 })
 export class HackerProgramComponent extends BaseProgramComponent implements OnInit, AfterViewInit {

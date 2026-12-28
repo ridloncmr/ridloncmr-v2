@@ -1,14 +1,13 @@
-import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { SafeHtml, DomSanitizer } from '@angular/platform-browser';
 import { CommandService } from '../../../core/services/command.service';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-terminal-prompt',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './terminal-prompt.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './terminal-prompt.component.scss'
 })
 export class TerminalPromptComponent implements OnInit, AfterViewInit {
@@ -52,13 +51,13 @@ export class TerminalPromptComponent implements OnInit, AfterViewInit {
   }
 
   @HostListener('document:keydown.tab', ['$event'])
-  handleTab(event: KeyboardEvent) {
+  handleTab(event: Event) {
     event.preventDefault();
     this.applyOrCycleSuggestion();
   }
 
   @HostListener('document:keydown.enter', ['$event'])
-  handleEnter(event: KeyboardEvent) {
+  handleEnter(event: Event) {
     if (this.inlineSuggestion) {
       event.preventDefault();
       this.applySuggestion();

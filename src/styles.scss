@@ -1,5 +1,5 @@
-@import "./assets/styles/terminal.scss";
-@import "./assets/styles/mixins.scss";
+@use "./assets/styles/terminal.scss" as *;
+@use "./assets/styles/mixins.scss" as *;
 
 :root {
   --hacker-font-family: "Lucida Console", Monaco, monospace;
@@ -44,8 +44,7 @@ body {
 }
 
 .parallax-white {
-  @include parallax;
-  min-height: 400px;
+  @include parallax($desktop-min-height: 400px);
   background-color: var(--white);
 }
 

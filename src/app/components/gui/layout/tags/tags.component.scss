@@ -1,4 +1,4 @@
-@import "../../../../../assets/styles/mixins.scss";
+@use "../../../../../assets/styles/mixins.scss" as *;
 
 .tags-wrapper {
   @include flex-center(row, flex-start, normal);

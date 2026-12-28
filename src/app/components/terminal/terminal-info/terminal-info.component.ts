@@ -1,5 +1,4 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommandService } from '../../../core/services/command.service';
 
 interface InfoLine {
@@ -11,10 +10,10 @@ interface InfoLine {
 }
 
 @Component({
-  standalone: true,
   selector: 'app-terminal-info',
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './terminal-info.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./terminal-info.component.scss']
 })
 export class TerminalInfoComponent implements OnInit {

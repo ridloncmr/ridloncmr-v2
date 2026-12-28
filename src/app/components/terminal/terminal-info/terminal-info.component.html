@@ -3,35 +3,47 @@
   [class.glitch]="isGlitching"
   [class.collapsed]="isCollapsed"
   (click)="toggleCollapse()"
->
+  >
   <!-- Boot Sequence (Only shows until completed) -->
-  <div *ngIf="!isBootComplete" class="boot-sequence">
-    <p *ngFor="let line of bootLines" [class.scroll-in]="line.isVisible">
-      {{ line.isVisible ? line.text : "" }}
-    </p>
-  </div>
+  @if (!isBootComplete) {
+    <div class="boot-sequence">
+      @for (line of bootLines; track line) {
+        <p [class.scroll-in]="line.isVisible">
+          {{ line.isVisible ? line.text : "" }}
+        </p>
+      }
+    </div>
+  }
 
   <!-- System Info (Replaces boot logs after completion) -->
-  <div *ngIf="isBootComplete" class="system-info show-system-info">
-    <ng-container *ngIf="!isCollapsed">
-      <p *ngFor="let info of systemInfo">
-        <span class="system-label">{{ info.label }}</span>
-        <span class="typing-text">{{ info.displayedValue }}</span>
-        <!-- Simulated cursor -->
-        <span *ngIf="info.isTyping" class="cursor">█</span>
-      </p>
-    </ng-container>
-  </div>
+  @if (isBootComplete) {
+    <div class="system-info show-system-info">
+      @if (!isCollapsed) {
+        @for (info of systemInfo; track info) {
+          <p>
+            <span class="system-label">{{ info.label }}</span>
+            <span class="typing-text">{{ info.displayedValue }}</span>
+            <!-- Simulated cursor -->
+            @if (info.isTyping) {
+              <span class="cursor">█</span>
+            }
+          </p>
+        }
+      }
+    </div>
+  }
 
   <!-- Collapsed Mode -->
-  <div *ngIf="isCollapsed" class="collapsed-line" [class.visible]="isCollapsed">
-    <span>
-      <span class="system-label">System: </span>
-      <span class="typing-text">{{ systemInfo[0].value }}</span>
-    </span>
-    <span>
-      <span class="system-label">Session ID: </span>
-      <span class="typing-text">{{ systemInfo[3].value }}</span>
-    </span>
-  </div>
+  @if (isCollapsed) {
+    <div class="collapsed-line" [class.visible]="isCollapsed">
+      <span>
+        <span class="system-label">System: </span>
+        <span class="typing-text">{{ systemInfo[0].value }}</span>
+      </span>
+      <span>
+        <span class="system-label">Session ID: </span>
+        <span class="typing-text">{{ systemInfo[3].value }}</span>
+      </span>
+    </div>
+  }
 </div>

@@ -1,5 +1,4 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FileNode } from '../../../../core/models/file-node.model';
 import { ContentService } from '../../../../core/services/content.service';
 import { BaseFileComponent } from '../base-file.component';
@@ -7,10 +6,10 @@ import { ArticleCardComponent } from '../../layout/article-card/article-card.com
 
 @Component({
   selector: 'app-projects',
-  standalone: true,
-  imports: [CommonModule, ArticleCardComponent],
+  imports: [ArticleCardComponent],
   templateUrl: './projects.component.html',
-  styleUrl: './projects.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './projects.component.scss'
 })
 export class ProjectsComponent extends BaseFileComponent implements OnInit {
   activeTab: string = '';

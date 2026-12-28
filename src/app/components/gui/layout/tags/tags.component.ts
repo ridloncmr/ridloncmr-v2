@@ -1,14 +1,13 @@
-import { Component, Input, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { TagComponent } from '../tag/tag.component';
 import { animate, query, style, transition, trigger } from '@angular/animations';
 
 @Component({
   selector: 'app-tags',
-  standalone: true,
-  imports: [CommonModule, TagComponent],
+  imports: [TagComponent],
   templateUrl: './tags.component.html',
-  styleUrls: ['./tags.component.scss'],  
+  styleUrls: ['./tags.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   animations: [
     trigger('listAnimation', [
       transition(':enter', [

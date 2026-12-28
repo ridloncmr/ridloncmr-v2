@@ -1,12 +1,12 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { HackerProgramComponent } from '../hacker-program/hacker-program.component';
 
 @Component({
-  standalone: true,
   selector: 'app-program-loader',
   template: '<ng-container *ngComponentOutlet="currentProgram"></ng-container>',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule]
 })
 export class ProgramLoaderComponent implements OnInit {

@@ -1,9 +1,13 @@
 <div class="hacker-container">
   <div class="hacker-output" #outputContainer>
-    <div *ngFor="let line of output; let i = index" 
-         [class.hacker-line]="i < output.length - 1"
-         [class.typing-line]="i === output.length - 1">
-      {{ line }}<span *ngIf="i === output.length - 1 && !isCompiling" class="cursor">█</span>
+    @for (line of output; track $index; let i = $index) {
+      <div
+        [class.hacker-line]="i < output.length - 1"
+        [class.typing-line]="i === output.length - 1">
+        {{ line }}@if (i === output.length - 1 && !isCompiling) {
+        <span class="cursor">█</span>
+      }
     </div>
-  </div>
+  }
+</div>
 </div>

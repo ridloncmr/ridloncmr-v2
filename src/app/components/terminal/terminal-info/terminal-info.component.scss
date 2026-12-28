@@ -1,5 +1,5 @@
-@import "../../../../assets/styles/animations.scss";
-@import "../../../../assets/styles/mixins.scss";
+@use "../../../../assets/styles/animations.scss" as *;
+@use "../../../../assets/styles/mixins.scss" as *;
 
 .info-container {
   @include flex-center(column-reverse, flex-end, stretch);

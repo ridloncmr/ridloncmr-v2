@@ -2,7 +2,7 @@
 
 My personal site, built as a fake operating system. It boots into a glitchy terminal where you can `cd` around my work history, projects and horror stories. If you'd rather not type, run `gui` for a normal website.
 
-Built with Angular 17 and hosted on Firebase.
+Built with Angular 22 and hosted on Firebase.
 
 ## Running it
 

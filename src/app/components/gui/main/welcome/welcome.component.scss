@@ -1,5 +1,5 @@
-@import '../../../../../assets/styles/mixins.scss';
-@import '../../../../../assets/styles/animations.scss';
+@use '../../../../../assets/styles/mixins.scss' as *;
+@use '../../../../../assets/styles/animations.scss' as *;
 
 .article-wrapper {
   @include flex-center;

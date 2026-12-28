@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Location } from '@angular/common';
@@ -9,6 +9,7 @@ import { FileNode } from '../../../../core/models/file-node.model';
   selector: 'app-article',
   standalone: true,
   templateUrl: './article.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './article.component.scss'
 })
 export class ArticleComponent implements OnInit {
