@@ -57,17 +57,34 @@ describe('GUI pages', () => {
     expect(grids[1].querySelector('h2')?.textContent?.trim()).toBe('Ideas');
   });
 
-  it('folds long resume entries', async () => {
-    await open('/design-system');
-    await click(page.querySelectorAll('app-tabs button')[1]);
+  it('folds resume entries that are too long for their card', async () => {
+    // jsdom has no layout, so pretend each bullet is ten lines long
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private readonly callback: () => void) {}
+        observe = () => this.callback();
+        disconnect = () => {};
+      },
+    );
+    const rect = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, 0, 300, 200));
+    const style = vi
+      .spyOn(window, 'getComputedStyle')
+      .mockReturnValue({ lineHeight: '20px', flexGrow: '0' } as CSSStyleDeclaration);
+
+    await open('/ridloncmr');
     const card = page.querySelector('app-resume-card')!;
     const toggle = card.querySelector('.toggle')!;
     expect(card.querySelector('ul')?.classList).toContain('folded');
-    expect(card.querySelectorAll('app-tag')).toHaveLength(5);
     await click(toggle);
     expect(card.querySelector('ul')?.classList).not.toContain('folded');
-    expect(card.querySelectorAll('app-tag')).toHaveLength(6);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+    rect.mockRestore();
+    style.mockRestore();
+    vi.unstubAllGlobals();
   });
 
   it('switches design system pages', async () => {
@@ -77,7 +94,7 @@ describe('GUI pages', () => {
     expect(page.querySelectorAll('app-doc-example').length).toBeGreaterThan(0);
   });
 
-  it('shows newest jobs first, and expands long tag lists', async () => {
+  it('shows newest jobs first', async () => {
     await open('/ridloncmr');
     const names = [...page.querySelectorAll('app-resume-card')].map(
       (card) => card.querySelector('.role > a, .role > span')?.textContent,
@@ -85,12 +102,5 @@ describe('GUI pages', () => {
     expect(names[0]).toBe('CallRevu');
     expect(names).toContain('Minnesota State University Moorhead');
     expect(names.at(-1)).toBe('Walker Pilot Independent'); // community comes after work
-
-    const card = page.querySelector('app-resume-card')!;
-    const toggle = card.querySelector('.toggle')!;
-    expect(card.querySelectorAll('app-tag')).toHaveLength(5);
-    await click(toggle);
-    expect(card.querySelectorAll('app-tag').length).toBeGreaterThan(5);
-    expect(toggle.textContent?.trim()).toBe('Show less');
   });
 });

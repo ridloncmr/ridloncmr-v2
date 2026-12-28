@@ -44,7 +44,7 @@
 @media (min-width: 700px) {
   .card-grid:has(.expanded) app-resume-card {
     align-self: start;
-    min-height: 338px;
+    min-height: var(--folded-height);
   }
 }
 

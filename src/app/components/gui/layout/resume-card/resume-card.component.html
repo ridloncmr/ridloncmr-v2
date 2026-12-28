@@ -17,23 +17,27 @@
       <p class="dates">{{ job().dates }}</p>
     </div>
   </header>
-  <ul #list [class.folded]="!expanded()">
-    @for (bullet of bullets(); track $index) {
-      <li [innerHTML]="bullet"></li>
-    }
-  </ul>
+  <div #text class="text">
+    <ul [class.folded]="!expanded()" [style.-webkit-line-clamp]="expanded() ? null : lines()">
+      @for (bullet of bullets(); track $index) {
+        <li [innerHTML]="bullet"></li>
+      }
+    </ul>
+  </div>
   @if (job().tags.length) {
-    <app-tags [tags]="job().tags" [showToggle]="false" [collapsed]="!expanded()" />
+    <app-tags [tags]="job().tags" [collapsible]="false" />
   }
-  @if (canExpand()) {
-    <button
-      appButton
-      variant="link"
-      class="toggle"
-      [attr.aria-expanded]="expanded()"
-      [attr.aria-label]="(expanded() ? 'Show less' : 'Show more') + ' about ' + job().name"
-      (click)="expanded.set(!expanded())">
-      {{ expanded() ? 'Show less' : 'Show more' }}
-    </button>
-  }
+  <div class="toggle-row">
+    @if (canExpand()) {
+      <button
+        appButton
+        variant="link"
+        class="toggle"
+        [attr.aria-expanded]="expanded()"
+        [attr.aria-label]="(expanded() ? 'Show less' : 'Show more') + ' about ' + job().name"
+        (click)="expanded.set(!expanded())">
+        {{ expanded() ? 'Show less' : 'Show more' }}
+      </button>
+    }
+  </div>
 </app-card>

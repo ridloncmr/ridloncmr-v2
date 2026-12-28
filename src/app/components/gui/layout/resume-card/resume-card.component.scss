@@ -48,17 +48,31 @@ h3 {
   font-size: var(--text-sm);
 }
 
-ul {
+// Asks for four lines of height, then grows into any room left over in the row
+.text {
   margin: var(--space-4) 0;
-  padding-left: var(--space-4);
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
+
+  @media (min-width: 700px) {
+    flex: 1 0 calc(4lh + var(--space-1));
+    min-height: 0; // so the text can't make a folded card taller
+  }
+}
+
+:host(.expanded) .text {
+  flex-basis: auto;
+  min-height: auto;
+}
+
+ul {
+  margin: 0;
+  padding-left: var(--space-4);
 
   &.folded {
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
   }
 }
 
@@ -66,12 +80,15 @@ li + li {
   margin-top: var(--space-1);
 }
 
-// Tags sit at the bottom, level with the cards beside them
-app-tags {
-  margin-top: auto;
-}
-
-.toggle {
-  align-self: flex-start;
+// Always takes up space, so tags line up whether or not a card has the button
+.toggle-row {
+  min-height: 1.25rem;
   margin-top: var(--space-2);
+  line-height: 1.25rem;
+
+  @media (max-width: 699px) {
+    &:empty {
+      display: none;
+    }
+  }
 }

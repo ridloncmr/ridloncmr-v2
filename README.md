@@ -84,7 +84,7 @@ tags: [Angular, .NET, Azure]
 - Something else you did
 ```
 
-`name`, `title` and `dates` are required. `title` can be a list. Logos go in `src/assets/images/`, and square ones look best. If a logo is too pale for a white card, add `logoLight` with a darker version. Dates can be `Nov 2022 ~ Present`, `2019 ~ 2022` or a single `Nov 2026`. Jobs sort themselves by start date, and cards fold after four lines of text and five tags.
+`name`, `title` and `dates` are required. `title` can be a list. Logos go in `src/assets/images/`, and square ones look best. If a logo is too pale for a white card, add `logoLight` with a darker version. Dates can be `Nov 2022 ~ Present`, `2019 ~ 2022` or a single `Nov 2026`. Jobs sort themselves by start date, and cards fold long text, so put the strongest bullets first.
 
 In the terminal the bullets are in `CallRevu.txt`. To split them into several files, put a `## Some-Name.txt` line above each group. The GUI ignores those lines.
 
