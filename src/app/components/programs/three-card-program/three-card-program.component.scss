@@ -9,6 +9,11 @@
   }
 }
 
+// Your cards come first
+.dealer {
+  --first: 3;
+}
+
 .pair-plus {
   grid-column: 1 / -1;
 }

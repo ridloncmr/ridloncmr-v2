@@ -5,6 +5,7 @@ import { CasinoPayoutComponent } from '../casino/casino-payout.component';
 import { Action, betAction, BetResult, HandResult } from '../casino/casino-rules';
 import { CasinoSession } from '../casino/casino-session';
 import { CasinoShellComponent } from '../casino/casino-shell.component';
+import { CasinoSweep } from '../casino/casino-sweep';
 import { CasinoSpotComponent } from '../casino/casino-spot.component';
 import * as threeCard from './three-card-game';
 import { describeHand, rankHand } from './three-card-hand';
@@ -46,11 +47,23 @@ export class ThreeCardProgramComponent extends BaseProgramComponent {
           showdown: this.turned() < 2 ? 'The dealer has...' : 'And the last card...',
         })[phase],
       actions: (game) => this.actions(game),
-      result: ({ result }) => result && describeResult(result),
+      // Not while it's on its way off the table
+      result: ({ result }) =>
+        result && !this.sweep.isActive() ? describeResult(result) : undefined,
     },
     () => this.exitProgram(),
   );
   protected readonly game = this.session.game;
+  private readonly sweep = new CasinoSweep(
+    this.session,
+    ({ player }) => player.length > 0,
+    threeCard.clearTable,
+  );
+  /** What both hands do as they come and go. */
+  protected readonly tableEffect = computed((): HandEffect | undefined => {
+    if (this.sweep.isActive()) return 'swept';
+    return this.game().phase === 'playing' ? 'arriving' : undefined;
+  });
 
   protected readonly playerCards = computed(() => {
     const { player } = this.game();
@@ -78,9 +91,9 @@ export class ThreeCardProgramComponent extends BaseProgramComponent {
     return describeHand(result.dealer) + (result.dealerQualifies ? '' : " (doesn't qualify)");
   });
 
-  protected readonly raiseAnte = () => this.session.update(threeCard.raiseAnte(this.game()));
+  protected readonly raiseAnte = () => this.sweep.changeBet(threeCard.raiseAnte(this.game()));
   protected readonly raisePairPlus = () =>
-    this.session.update(threeCard.raisePairPlus(this.game()));
+    this.sweep.changeBet(threeCard.raisePairPlus(this.game()));
 
   constructor() {
     super();
@@ -116,7 +129,8 @@ export class ThreeCardProgramComponent extends BaseProgramComponent {
           key: 'd',
           label: 'Deal',
           startsRow: true,
-          run: () => this.session.update(threeCard.deal(game)),
+          run: () =>
+            this.sweep.deal(() => this.session.update(threeCard.deal(this.game()))),
         },
       ];
     }

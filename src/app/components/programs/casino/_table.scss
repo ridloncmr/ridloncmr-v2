@@ -7,6 +7,7 @@
   display: grid;
   gap: var(--space-1);
   text-align: center;
+  overflow-x: clip; // or cards on their way in could make a phone scroll sideways
 }
 
 .bets {

@@ -71,6 +71,11 @@ export function raisePairPlus(game: Game): Game {
   return { ...game, pairPlus: raiseBet(game.pairPlus, canRaise) };
 }
 
+/** Takes the last hand off the table. The bets stay. */
+export function clearTable(game: Game): Game {
+  return { ...game, play: 0, player: [], dealer: [], result: undefined };
+}
+
 /** Three cards each, the player's first. */
 export function deal(game: Game, deck: readonly Card[] = shuffledDeck()): Game {
   const { chips, ante, pairPlus } = game;

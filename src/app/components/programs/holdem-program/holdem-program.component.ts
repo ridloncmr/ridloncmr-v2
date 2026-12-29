@@ -6,6 +6,7 @@ import { CasinoPayoutComponent } from '../casino/casino-payout.component';
 import { Action, betAction, BetResult, HandResult } from '../casino/casino-rules';
 import { CasinoSession } from '../casino/casino-session';
 import { CasinoShellComponent } from '../casino/casino-shell.component';
+import { CasinoSweep } from '../casino/casino-sweep';
 import { CasinoSpotComponent } from '../casino/casino-spot.component';
 import * as holdem from './holdem-game';
 import { HELP, HOUSE_SCORES, PAY_TABLE, STEPS } from './holdem-rules';
@@ -50,11 +51,23 @@ export class HoldemProgramComponent extends BaseProgramComponent {
       isBroke: holdem.isBroke,
       hint: (game) => (this.isTurning() ? describeTurn(this.turned()) : describeNextStep(game)),
       actions: (game) => this.actions(game),
-      result: ({ result }) => result && describeResult(result),
+      // Not while it's on its way off the table
+      result: ({ result }) =>
+        result && !this.sweep.isActive() ? describeResult(result) : undefined,
     },
     () => this.exitProgram(),
   );
   protected readonly game = this.session.game;
+  private readonly sweep = new CasinoSweep(
+    this.session,
+    ({ player }) => player.length > 0,
+    holdem.clearTable,
+  );
+  /** What every hand does as it comes and goes. */
+  protected readonly tableEffect = computed((): HandEffect | undefined => {
+    if (this.sweep.isActive()) return 'swept';
+    return this.game().phase === 'preflop' ? 'arriving' : undefined;
+  });
 
   /** How many cards can be face up by now. */
   private readonly shown = computed(() => {
@@ -117,8 +130,8 @@ export class HoldemProgramComponent extends BaseProgramComponent {
     return describeHand(result.dealer) + (result.dealerQualifies ? '' : " (doesn't qualify)");
   });
 
-  protected readonly raiseAnte = () => this.session.update(holdem.raiseAnte(this.game()));
-  protected readonly raiseTrips = () => this.session.update(holdem.raiseTrips(this.game()));
+  protected readonly raiseAnte = () => this.sweep.changeBet(holdem.raiseAnte(this.game()));
+  protected readonly raiseTrips = () => this.sweep.changeBet(holdem.raiseTrips(this.game()));
 
   constructor() {
     super();
@@ -137,9 +150,11 @@ export class HoldemProgramComponent extends BaseProgramComponent {
     });
   }
 
-  private deal(game: holdem.Game): void {
-    this.turned.set(0);
-    this.session.update(holdem.deal(game));
+  private deal(): void {
+    this.sweep.deal(() => {
+      this.turned.set(0);
+      this.session.update(holdem.deal(this.game()));
+    });
   }
 
   /** Checks or bets. Any cards still turning over from the last check are done with that. */
@@ -163,7 +178,7 @@ export class HoldemProgramComponent extends BaseProgramComponent {
           key: 'd',
           label: 'Deal',
           startsRow: true,
-          run: () => this.deal(game),
+          run: () => this.deal(),
         },
       ];
     }

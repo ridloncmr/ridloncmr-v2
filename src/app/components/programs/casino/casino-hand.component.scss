@@ -60,6 +60,18 @@
   }
 }
 
+.arriving .card {
+  animation: deal 180ms calc((var(--first, 0) + var(--index)) * 70ms) ease-out backwards;
+}
+
+.swept {
+  animation: sweep 250ms ease-in forwards;
+}
+
+@keyframes sweep {
+  to { translate: -8ch; opacity: 0; }
+}
+
 .raised,
 .lowered {
   translate: 0 -0.5rem;

@@ -11,8 +11,10 @@ export type CardSlot = Card | 'hidden' | 'empty';
  * - `pounded`: the cards hit the table once, like a gavel, since it's final
  * - `folded`: the cards flip over and slide away. Pass them as `hidden`.
  * - `revealed`: they flip back
+ * - `arriving`: they're dealt one by one. `--first` says how many cards other hands get before it.
+ * - `swept`: they leave the table
  */
-export type HandEffect = 'broken' | 'pounded' | 'folded' | 'revealed';
+export type HandEffect = 'broken' | 'pounded' | 'folded' | 'revealed' | 'arriving' | 'swept';
 
 /** In characters. */
 const CARD_WIDTH = 5;
