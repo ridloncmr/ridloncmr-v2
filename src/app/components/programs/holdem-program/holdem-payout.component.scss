@@ -60,7 +60,7 @@
 }
 
 .on-play {
-  --y: calc(var(--spot-size) / 2 + 4rem);
+  --y: calc(var(--spot-size) + 1.5rem + var(--space-2));
 
   // The Play bets are off the table here, so it goes between Trips and the circles
   @include below(md) {

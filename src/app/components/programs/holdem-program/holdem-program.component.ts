@@ -22,12 +22,17 @@ interface Action {
   key: string;
   label: string;
   disabled?: boolean;
-  /** Out of sight until it applies. It keeps its place, so a double tap on Check can't hit Fold. */
-  hidden?: boolean;
+  /** What it costs, in brackets after the label. */
+  cost?: string;
+  /** One of the betting spots does the same, so wide screens don't need a button for it. */
+  hasSpot?: boolean;
   /** Starts a row of its own in the bar on small screens. */
   startsRow?: boolean;
   run: () => void;
 }
+
+/** How long clicks do nothing after a step, so a double tap on Check can't hit Fold. */
+const DOUBLE_TAP_TIME = 350;
 
 interface CardView {
   /** For screen readers. */
@@ -86,7 +91,6 @@ export class HoldemProgramComponent extends BaseProgramComponent {
   protected readonly board = computed(() =>
     leaderboard(this.scores()).map((score) => ({ ...score, mine: this.scores().includes(score) })),
   );
-  private readonly high = signal(this.saved.high);
   private name = this.saved.name;
   /** The payout playing out on the table. It's only for show: the chips have already moved. */
   protected readonly payout = signal<Payout | undefined>(undefined);
@@ -95,11 +99,6 @@ export class HoldemProgramComponent extends BaseProgramComponent {
   protected readonly started = signal(false);
   /** What it's asking you to confirm. Both end the run. */
   protected readonly confirming = signal<'restart' | 'bank' | undefined>(undefined);
-  /** The most chips ever held, banked or not. It waits for the payout too. */
-  protected readonly lifetimeHigh = computed(() =>
-    Math.max(this.payout() ? this.previousHigh : this.high(), this.bankroll()),
-  );
-  private previousHigh = 0;
   protected readonly bankroll = computed(() => this.payout()?.bankroll ?? this.game().chips);
   /** The run that just ended, while its summary is on screen. */
   protected readonly ended = signal<EndedRun | undefined>(undefined);
@@ -208,58 +207,45 @@ export class HoldemProgramComponent extends BaseProgramComponent {
     }
     if (game.phase === 'betting') {
       return [
-        { key: 'd', label: 'Deal', run: () => this.update(holdem.deal(game)) },
-        { key: 'a', label: `Ante (${this.format(game.ante)})`, run: () => this.raiseAnte() },
-        { key: 't', label: `Trips (${this.format(game.trips)})`, run: () => this.raiseTrips() },
+        {
+          key: 'a',
+          label: 'Ante',
+          cost: this.format(game.ante),
+          hasSpot: true,
+          run: () => this.raiseAnte(),
+        },
+        {
+          key: 't',
+          label: 'Trips',
+          cost: this.format(game.trips),
+          hasSpot: true,
+          run: () => this.raiseTrips(),
+        },
+        { key: 'd', label: 'Deal', startsRow: true, run: () => this.update(holdem.deal(game)) },
       ];
     }
 
     const bets = holdem.playOptions(game).map((multiple) => ({
       key: String(multiple),
-      label: `Play ${multiple}x (${this.format(multiple * game.ante)})`,
+      label: `Play ${multiple}x`,
+      cost: this.format(multiple * game.ante),
       disabled: multiple * game.ante > game.chips,
       run: () => this.finishHand(holdem.bet(game, multiple)),
     }));
     // You can only fold once you can't check
-    const isRiver = game.phase === 'river';
-    const check = { key: 'c', label: 'Check', run: () => this.update(holdem.check(game)) };
-    const fold = { key: 'f', label: 'Fold', run: () => this.finishHand(holdem.fold(game)) };
-    return [
-      ...bets,
-      { ...check, disabled: isRiver, hidden: isRiver, startsRow: true },
-      { ...fold, disabled: !isRiver, hidden: !isRiver },
-    ];
+    const last =
+      game.phase === 'river'
+        ? { key: 'f', label: 'Fold', run: () => this.finishHand(holdem.fold(game)) }
+        : { key: 'c', label: 'Check', run: () => this.update(holdem.check(game)) };
+    return [...bets, { ...last, startsRow: true }];
   });
-  /** Whether the table's own buttons cover every action, so wide screens need no others. */
+  /** Whether wide screens have the buttons beside the cards, rather than under the table. */
   protected readonly playing = computed(
-    () =>
-      this.inRun() && !this.closing() && !this.confirming() && !holdem.isBroke(this.game()),
+    () => this.inRun() && !this.closing() && !this.confirming(),
   );
-  /** The buttons beside the cards. Each has its own place. */
-  protected readonly handButtons = computed(() =>
-    ['Deal', 'Check', 'Fold'].map((label): Action => {
-      const key = label[0].toLowerCase();
-      const action = this.playing() && this.actions().find((action) => action.key === key);
-      return action || { key, label, disabled: true, hidden: true, run: () => {} };
-    }),
+  protected readonly tableButtons = computed(() =>
+    this.playing() ? this.actions().filter(({ hasSpot }) => !hasSpot) : [],
   );
-  /** The Play bets under the ante and blind. Hidden between hands, when the next ones hold their space. */
-  protected readonly playButtons = computed(() => {
-    const game = this.game();
-    const multiples = holdem.playOptions(
-      game.phase === 'betting' ? { ...game, phase: 'preflop' } : game,
-    );
-    return multiples.map((multiple) => {
-      const action =
-        this.playing() && this.actions().find(({ key }) => key === String(multiple));
-      return {
-        multiple,
-        cost: this.format(multiple * game.ante),
-        disabled: !action || !!action.disabled,
-        run: () => action && action.run(),
-      };
-    });
-  });
   protected readonly menu = computed<Action[]>(() => {
     const quit = { key: 'q', label: 'Quit', run: () => this.exitProgram() };
     if (this.banking()) return [quit];
@@ -294,6 +280,15 @@ export class HoldemProgramComponent extends BaseProgramComponent {
     if (action && !action.disabled) action.run();
   }
 
+  private lastStep = -Infinity;
+
+  protected click(action: Action): void {
+    const now = performance.now();
+    if (now - this.lastStep < DOUBLE_TAP_TIME) return;
+    if (!action.hasSpot) this.lastStep = now; // bets go up a click at a time, as fast as you like
+    action.run();
+  }
+
   /** `[D]eal`, or `[4] Play 4x` when the label doesn't start with its key. */
   protected buttonText({ key, label }: Action): string {
     const upperKey = key.toUpperCase();
@@ -324,17 +319,15 @@ export class HoldemProgramComponent extends BaseProgramComponent {
   private update(game: holdem.Game): void {
     this.stopPayout();
     this.game.set(game);
-    this.high.update((high) => Math.max(high, game.peak));
     this.save();
   }
 
   private save(game = this.game()): void {
-    save(game, { scores: this.scores(), high: this.high(), name: this.name });
+    save(game, { scores: this.scores(), name: this.name });
   }
 
   private finishHand(game: holdem.Game): void {
     const { ante } = this.game(); // the next ante can be smaller
-    this.previousHigh = this.high();
     this.update(game);
     const payout = startPayout(game.result!, ante, game.chips);
     // The buttons change when the hand ends, so measure once they have

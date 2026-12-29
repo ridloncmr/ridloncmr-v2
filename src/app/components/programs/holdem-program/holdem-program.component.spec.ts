@@ -91,47 +91,37 @@ describe('HoldemProgramComponent', () => {
     expect(hidden()).toBe(7);
   });
 
-  it('hides deal, check and fold until they apply', () => {
+  it('plays a hand with the buttons, ignoring double taps', () => {
     const { element, press } = setup();
-    const hidden = (bar: string) =>
-      [...element.querySelectorAll(`${bar} button.waiting`)].map((button) => button.textContent);
-    press('n');
-    expect(hidden('.field')).toEqual(['[C]heck', '[F]old']);
-    press('d');
-    expect(hidden('.field')).toEqual(['[D]eal', '[F]old']);
-    expect(hidden('.bar')).toEqual(['[F]old']);
-    press('fcc'); // the first key does nothing yet
-    expect(hidden('.field')).toEqual(['[D]eal', '[C]heck']);
-    expect(hidden('.bar')).toEqual(['[C]heck']);
-  });
-
-  it('plays a hand with the buttons on the table', () => {
-    const { element, text, press } = setup();
-    const enabled = () =>
-      [...element.querySelectorAll<HTMLButtonElement>('.field button:enabled')].map((button) =>
-        button.textContent!.trim(),
+    const labels = (bar = '.field') =>
+      [...element.querySelectorAll(`${bar} button`)].map((button) =>
+        button.textContent!.replace(/\s+/g, ' ').trim(),
       );
-    const click = (label: string) => {
-      const buttons = [...element.querySelectorAll<HTMLButtonElement>('.field button')];
-      buttons.find((button) => button.textContent!.trim() === label)!.click();
+    const click = (index: number) => {
+      element.querySelectorAll<HTMLButtonElement>('.field button')[index].click();
       TestBed.tick();
     };
     press('n');
-    expect(enabled()).toEqual(['[D]eal']);
-    expect(element.querySelector('.play.waiting')).not.toBeNull();
-    click('[D]eal');
-    expect(element.querySelector('.play.waiting')).toBeNull();
-    expect(enabled()).toEqual(['[C]heck', '[4]x40', '[3]x30']);
-    click('[C]heck');
-    expect(enabled()).toEqual(['[C]heck', '[2]x20']);
-    click('[C]heck');
-    expect(enabled()).toEqual(['[F]old', '[1]x10']);
+    expect(labels()).toEqual(['[D]eal']);
+    expect(labels('.bar')).toEqual(['[A]nte (10)', '[T]rips (0)', '[D]eal']);
+    click(0);
+    expect(labels()).toEqual(['[4] Play 4x (40)', '[3] Play 3x (30)', '[C]heck']);
+    expect(labels('.bar')).toEqual(labels());
+    wait(400);
+    click(2);
+    expect(labels()).toEqual(['[2] Play 2x (20)', '[C]heck']);
+    wait(400);
+    click(1);
+    expect(labels()).toEqual(['[1] Play 1x (10)', '[F]old']);
+    click(1); // the second tap on Check
+    expect(labels()).toEqual(['[1] Play 1x (10)', '[F]old']);
     press('r'); // waiting for an answer
-    expect(enabled()).toEqual([]);
+    expect(labels()).toEqual([]);
     press('n');
-    click('[1]x10');
-    expect(text()).toContain('Play');
-    expect(enabled()).toEqual(['[D]eal']);
+    wait(400);
+    click(0);
+    expect(labels()).toEqual(['[D]eal']);
+    expect(element.querySelector('.play .spot')!.textContent).toBe('10');
     expect(stored()).toMatchObject({ hands: 1 });
   });
 
@@ -148,7 +138,6 @@ describe('HoldemProgramComponent', () => {
       peak: 2500,
       hands: 41,
       scores: [mine],
-      high: 2600,
       name: 'CMR',
     });
     press('cdccf');
@@ -164,7 +153,6 @@ describe('HoldemProgramComponent', () => {
       peak: 1000,
       hands: 0,
       scores: [mine],
-      high: 2600,
       name: 'CMR',
     });
 
@@ -204,7 +192,6 @@ describe('HoldemProgramComponent', () => {
 
     press('n');
     expect(text()).toContain('Bankroll 1,000');
-    expect(text()).toContain('Lifetime high 9,000');
   });
 
   it('womps when a score misses the board', () => {
@@ -257,9 +244,7 @@ describe('HoldemProgramComponent', () => {
     });
     expect(text()).toContain('You have 1,500 chips after 7 hands.');
     press('c');
-    for (const stat of ['Bankroll 1,500', 'Lifetime high 3,000']) {
-      expect(text()).toContain(stat);
-    }
+    expect(text()).toContain('Bankroll 1,500');
   });
 
   it('asks before giving up a run, which scores nothing', () => {
@@ -273,13 +258,11 @@ describe('HoldemProgramComponent', () => {
 
     press('dry'); // in the middle of a hand
     expect(text()).toContain('Bankroll 1,000');
-    expect(text()).toContain('Lifetime high 2,000');
     expect(stored()).toEqual({
       chips: 1000,
       peak: 1000,
       hands: 0,
       scores: [],
-      high: 2000,
       name: 'YOU',
     });
   });
@@ -287,7 +270,7 @@ describe('HoldemProgramComponent', () => {
   it('raises the bets by clicking their spots, between hands', () => {
     const { element, text, press } = setup();
     press('n');
-    const spots = () => [...element.querySelectorAll('.spot')].map((spot) => spot.textContent);
+    const spots = () => [...element.querySelectorAll('.bet:not(.play) .spot')].map((spot) => spot.textContent);
     const buttons = element.querySelectorAll<HTMLButtonElement>('button.spot');
     for (const button of buttons) button.click();
     TestBed.tick();

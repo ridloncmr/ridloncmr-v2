@@ -13,8 +13,6 @@ export interface Score {
 export interface Records {
   /** Your own best runs, best first. */
   scores: Score[];
-  /** The most chips ever held, banked or not. */
-  high: number;
   /** What you last signed a score with. */
   name: string;
 }
@@ -73,13 +71,11 @@ export function load(): SavedGame {
   }
   const scores = Array.isArray(saved?.scores) ? rank(saved.scores.flatMap(readScore)) : [];
   const name = cleanName(String(saved?.name ?? '')) || DEFAULT_NAME;
-  const { chips, peak, hands, high } = saved ?? {};
-  const best = Math.max(STARTING_CHIPS, ...scores.map((score) => score.chips));
+  const { chips, peak, hands } = saved ?? {};
   if (!isCount(chips) || !isCount(peak) || !isCount(hands)) {
-    const records = { scores, high: isCount(high) ? high : best, name };
-    return { chips: STARTING_CHIPS, peak: STARTING_CHIPS, hands: 0, ...records };
+    return { chips: STARTING_CHIPS, peak: STARTING_CHIPS, hands: 0, scores, name };
   }
-  return { chips, peak, hands, scores, high: isCount(high) ? high : Math.max(best, peak), name };
+  return { chips, peak, hands, scores, name };
 }
 
 export function save({ chips, peak, hands }: Game, records: Records): void {

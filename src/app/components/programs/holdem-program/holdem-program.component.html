@@ -38,7 +38,7 @@
     <div class="actions main field">
       <ng-container
         [ngTemplateOutlet]="buttons"
-        [ngTemplateOutletContext]="{ actions: handButtons() }"
+        [ngTemplateOutletContext]="{ actions: tableButtons() }"
       />
     </div>
     <div class="hands">
@@ -88,22 +88,14 @@
         <span class="spot">{{ format(game().ante) }}</span>
         <span class="name">Blind</span>
       </div>
-      <div class="actions main field play" [class.waiting]="!playing() || game().phase === 'betting'">
-        @for (play of playButtons(); track play.multiple) {
-          <button
-            type="button"
-            [attr.aria-label]="'Play ' + play.multiple + 'x, ' + play.cost + ' chips'"
-            [disabled]="play.disabled"
-            (click)="play.run()"
-          >[{{ play.multiple }}]x<br />{{ play.cost }}</button>
-        }
+      <div class="bet play">
+        <span class="spot">{{ game().play ? format(game().play) : '' }}</span>
         <span class="name">Play</span>
       </div>
     </div>
 
     <div class="status">
       <span>Bankroll <b class="bankroll">{{ format(bankroll()) }}</b></span>
-      <span>Lifetime high <b>{{ format(lifetimeHigh()) }}</b></span>
     </div>
   </div>
 }
@@ -219,7 +211,12 @@
     @if (action.startsRow) {
       <span class="row-break"></span>
     }
-    <button type="button" [class.waiting]="action.hidden" [disabled]="action.disabled" (click)="action.run()">{{ buttonText(action) }}</button>
+    <button type="button" [disabled]="action.disabled" (click)="click(action)">
+      {{ buttonText(action) }}
+      @if (action.cost) {
+        <span class="cost">({{ action.cost }})</span>
+      }
+    </button>
   }
 </ng-template>
 

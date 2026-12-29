@@ -207,6 +207,19 @@ ol {
   margin-bottom: var(--space-1);
 }
 
+// Under a table that fills the screen, everything lines up with its middle
+.controls,
+.menu {
+  @include below(md) {
+    justify-content: center;
+    text-align: center;
+
+    .actions {
+      justify-content: center;
+    }
+  }
+}
+
 .headline {
   font-weight: var(--weight-bold);
 }
@@ -272,28 +285,24 @@ button {
 
 .field {
   flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
   gap: var(--space-2);
+  width: 14ch; // so the cards stay put as the buttons change
+
+  .cost {
+    display: block;
+  }
 
   @include below(md) {
     display: none;
   }
 }
 
+// Phones have the Play bets in the bar, and no room for the spot
 .play {
-  flex-direction: row;
-  width: 0; // keeps two buttons from pushing the circles apart
-  min-width: 100%;
-  justify-content: center;
-  gap: 0 1ch;
-
-  button {
-    min-width: 8ch;
-    line-height: var(--leading-tight);
-  }
-
-  .name {
-    flex-basis: 100%;
-    text-align: center;
+  @include below(md) {
+    display: none;
   }
 }
 
@@ -303,10 +312,6 @@ button {
   .field & {
     display: none;
   }
-}
-
-.waiting {
-  visibility: hidden;
 }
 
 .menu {
@@ -386,13 +391,12 @@ aside {
     min-height: 1lh;
   }
 
+  // Small enough for all of it to share a line
   .menu {
+    flex-wrap: nowrap;
     column-gap: 1ch;
-  }
-
-  // Small enough for both to share a line
-  .status {
-    font-size: var(--text-xs);
+    font-size: min(var(--text-sm), 3.3vw);
+    white-space: nowrap;
   }
 }
 
