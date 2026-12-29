@@ -10,6 +10,9 @@
         #terminalInput
         type="text"
         [formField]="commandField"
+        (keydown.tab)="handleTab($event, 1)"
+        (keydown.shift.tab)="handleTab($event, -1)"
+        (keydown.enter)="handleCommand()"
         (keyup.enter)="handleCommand()"
         autofocus
       />

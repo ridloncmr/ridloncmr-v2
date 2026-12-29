@@ -6,7 +6,6 @@ import {
   ElementRef,
   inject,
   Injector,
-  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -19,10 +18,6 @@ import { CommandService } from '../../../core/services/command.service';
   imports: [FormField],
   templateUrl: './terminal-prompt.component.html',
   styleUrl: './terminal-prompt.component.scss',
-  host: {
-    '(document:keydown.tab)': 'handleTab($event)',
-    '(document:keydown.enter)': 'handleEnter($event)',
-  },
 })
 export class TerminalPromptComponent {
   private readonly commandService = inject(CommandService);
@@ -38,20 +33,16 @@ export class TerminalPromptComponent {
   private readonly commandInput = signal('');
   protected readonly commandField = form(this.commandInput);
 
-  // Both start over whenever the input changes. Accepting a suggestion clears the list.
-  private readonly suggestions = linkedSignal(() =>
+  private readonly options = computed(() =>
     this.commandService.getAutoCompleteOptions(this.commandInput()),
   );
-  private readonly suggestionIndex = linkedSignal({
-    source: this.suggestions,
-    computation: () => 0,
-  });
+  // What Tab is cycling through, and what it last filled in. Editing the line ends the cycle.
+  private cycle?: { options: string[]; index: number; filled: string };
 
-  /** The part of the current suggestion that hasn't been typed yet. */
+  /** The rest of the first match, shown as a hint of what Tab will fill in. */
   protected readonly inlineSuggestion = computed(() => {
     const [, ...args] = this.commandInput().trim().split(' ');
-    const lastWord = args.at(-1) ?? '';
-    return this.suggestions()[this.suggestionIndex()]?.slice(lastWord.length) ?? '';
+    return this.options()[0]?.slice(args.join(' ').length) ?? '';
   });
 
   constructor() {
@@ -61,7 +52,7 @@ export class TerminalPromptComponent {
     afterRenderEffect({
       earlyRead: () => {
         const input = this.commandInput();
-        const text = input.includes(' ') ? input : `${input} `; // same as applySuggestion
+        const text = input.includes(' ') ? input : `${input} `; // Tab adds this space too
         return measureTextWidth(text, this.terminalInput().nativeElement);
       },
       write: (textWidth) => {
@@ -71,23 +62,23 @@ export class TerminalPromptComponent {
     });
   }
 
-  protected handleTab(event: Event): void {
+  /** Fills in the next match, or the previous one, like the Windows command prompt. */
+  protected handleTab(event: Event, step: 1 | -1): void {
+    const input = this.commandInput();
+    if (!input.trim()) return; // nothing to complete, so let Tab reach the buttons
     event.preventDefault();
 
-    const { length } = this.suggestions();
-    if (length === 1) {
-      this.applySuggestion();
-    } else if (length > 1) {
-      this.suggestionIndex.update((index) => (index + 1) % length);
+    if (this.cycle?.filled !== input) {
+      this.cycle = { options: this.options(), index: step === 1 ? -1 : 0, filled: input };
     }
-  }
+    const { options, index } = this.cycle;
+    if (!options.length) return;
 
-  protected handleEnter(event: Event): void {
-    if (this.inlineSuggestion()) {
-      event.preventDefault();
-      this.applySuggestion();
-    }
-    this.handleCommand();
+    const next = (index + step + options.length) % options.length;
+    const [commandName] = input.trim().split(' ');
+    const filled = `${commandName} ${options[next]}`;
+    this.cycle = { options, index: next, filled };
+    this.setInput(filled);
   }
 
   protected handleCommand(): void {
@@ -100,6 +91,7 @@ export class TerminalPromptComponent {
       this.commandService.printTrustedHtml(`${this.prompt()} ${formattedCommand}`);
       this.commandService.executeCommand(command);
       this.setInput('');
+      this.cycle = undefined;
     }
     this.focusInput();
   }
@@ -109,15 +101,6 @@ export class TerminalPromptComponent {
     afterNextRender(() => this.terminalInput().nativeElement.focus(), {
       injector: this.injector,
     });
-  }
-
-  private applySuggestion(): void {
-    const suggestion = this.inlineSuggestion();
-    if (!suggestion) return;
-
-    const input = this.commandInput();
-    this.setInput(input.includes(' ') ? input + suggestion : `${input} ${suggestion}`);
-    this.suggestions.set([]);
   }
 
   // Writes the element too: if the signal returns to its last rendered value before the next

@@ -37,9 +37,11 @@ describe('TerminalPromptComponent', () => {
     await fixture.whenStable();
   }
 
-  async function press(key: string) {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key }));
+  async function press(key: string, shiftKey = false) {
+    const event = new KeyboardEvent('keydown', { key, shiftKey, cancelable: true });
+    input.dispatchEvent(event);
     await fixture.whenStable();
+    return event;
   }
 
   const suggestion = () => element.querySelector('.suggestion-inline')?.textContent?.trim();
@@ -52,18 +54,52 @@ describe('TerminalPromptComponent', () => {
     expect(suggestion()).toBeUndefined();
   });
 
-  it('cycles through several matches with Tab, then runs the chosen one with Enter', async () => {
+  it('fills in each match in turn with Tab, then runs the one on the line with Enter', async () => {
     await type('cd');
     expect(suggestion()).toBe('stories');
-    await press('Tab');
-    expect(suggestion()).toBe('projects');
-    await press('Tab');
-    expect(suggestion()).toBe('stories');
+    for (const name of ['stories', 'projects', 'stories']) {
+      await press('Tab');
+      expect(input.value).toBe(`cd ${name}`);
+      expect(suggestion()).toBeUndefined();
+    }
 
     await press('Enter');
     expect(TestBed.inject(CommandService).currentPath()).toEqual(['stories']);
     expect(element.querySelector('.prompt')?.textContent).toBe('c:\\stories>');
     expect(input.value).toBe('');
+  });
+
+  it('goes back through the matches with Shift+Tab', async () => {
+    await type('cd');
+    await press('Tab', true);
+    expect(input.value).toBe('cd projects');
+    await press('Tab', true);
+    expect(input.value).toBe('cd stories');
+    await press('Tab');
+    expect(input.value).toBe('cd projects');
+  });
+
+  it('starts matching again after an edit', async () => {
+    await type('cd');
+    await press('Tab');
+    await type('cd p');
+    await press('Tab');
+    expect(input.value).toBe('cd projects');
+    await press('Tab');
+    expect(input.value).toBe('cd projects');
+  });
+
+  it('only runs what is on the line, not the hint', async () => {
+    await type('cd');
+    await press('Enter');
+    expect(TestBed.inject(CommandService).currentPath()).toEqual([]);
+    expect([...element.querySelectorAll('.output')].at(-1)?.textContent).toContain('Usage: cd');
+  });
+
+  it('leaves Tab alone on an empty line, so the keyboard can reach the buttons', async () => {
+    expect((await press('Tab')).defaultPrevented).toBe(false);
+    await type('cd');
+    expect((await press('Tab')).defaultPrevented).toBe(true);
   });
 
   it('echoes the command, then its output', async () => {
