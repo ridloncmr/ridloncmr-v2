@@ -42,7 +42,7 @@ The GUI uses that data as is. The terminal's folders and files are generated fro
 | `dir [folder]`, `ls` | List the current folder (dates are made up, and so are sizes other than text) |
 | `cd <folder>`, `cd ..`, `cd \` | Change folder |
 | `open <file>`, `cat`, `type` | Print a file, show an image, or open a link in a new tab |
-| `run <program.exe>` | Run a program from any folder. `holdem.exe` and `3card.exe` need administrator privileges |
+| `run <program.exe>` | Run a program from any folder. `holdem.exe`, `3card.exe` and `blackjack.exe` need administrator privileges |
 | `glitch on`, `glitch off` | Turn the glitch effects on or off |
 | `theme light`, `theme dark`, `theme system` | Change the color theme |
 | `cls`, `clear` | Clear the screen |

@@ -96,6 +96,8 @@ export class CasinoSession<Game extends CasinoGame> {
     const quit = { key: 'q', label: 'Quit', run: this.quit };
     if (this.banking()) return [quit];
     const game = this.game();
+    // The game's own keys come first, such as H for hit rather than help
+    const taken = new Set(this.actions().map(({ key }) => key));
     // Only between hands, and only once there's something to show for it
     const canBank = this.rules.isBetting(game) && game.hands > 0 && !this.rules.isBroke(game);
     return [
@@ -108,15 +110,15 @@ export class CasinoSession<Game extends CasinoGame> {
         ? [{ key: 'r', label: 'Restart', run: () => this.askToStartOver() }]
         : []),
       quit,
-    ];
+    ].map((item) => (taken.has(item.key) ? { ...item, key: '' } : item));
   });
 
   constructor(
     readonly rules: CasinoRules<Game>,
     private readonly quit: () => void,
   ) {
-    const { chips, peak, hands, scores, name } = load(rules.storageKey);
-    this.game = signal(rules.newGame(chips, peak, hands));
+    const { chips, peak, hands, shoe, scores, name } = load(rules.storageKey);
+    this.game = signal(rules.newGame(chips, peak, hands, shoe));
     this.scores = signal(scores);
     this.name = name;
 

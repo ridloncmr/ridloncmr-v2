@@ -20,6 +20,11 @@
   font: inherit;
   line-height: 1.2;
 
+  & + & {
+    margin-left: calc(var(--step) - 5ch);
+    background: var(--color-bg); // covers the card before it when they overlap
+  }
+
   // A four-color deck, so a flush is easy to spot. Spades keep the text color.
   &.hearts {
     color: var(--color-accent);
@@ -49,7 +54,7 @@
 
 // Phones need the room, so that every hand fits above the buttons. Names go beside the cards.
 @include below(sm) {
-  :host {
+  :host(:not(.stacked)) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;

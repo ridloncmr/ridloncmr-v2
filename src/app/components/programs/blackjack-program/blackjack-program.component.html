@@ -1,0 +1,53 @@
+<app-casino-shell [session]="session">
+  <div class="felt">
+    <app-casino-hand
+      stacked
+      name="Dealer"
+      [cards]="dealerCards()"
+      [description]="dealerTotal()"
+      [maxWidth]="30"
+    />
+    <div class="middle">
+      @if (insurance(); as insurance) {
+        <span data-bet="Insurance">{{ insurance }}</span>
+      } @else if (isCutting()) {
+        <input
+          #cutSlider
+          class="cut"
+          type="range"
+          aria-label="Where to cut the cards"
+          [min]="smallestCut"
+          [max]="shoeSize - smallestCut"
+          [value]="cutAt()"
+          (input)="cutAt.set(cutSlider.valueAsNumber)"
+        />
+        <div>{{ cutAt() }} from the top</div>
+      } @else {
+        Blackjack 3:2, {{ shoe() }}
+      }
+      @if (session.payout(); as payout) {
+        <app-casino-payout [payout]="payout" />
+      }
+    </div>
+    <div class="players" [class.many]="hands().length > 2" [class.rows]="hands().length > 4">
+      @for (hand of hands(); track $index) {
+        <div class="player" [class.active]="hand.isActive">
+          <app-casino-hand
+            stacked
+            [name]="hand.title"
+            [cards]="hand.cards"
+            [description]="hand.total"
+            [maxWidth]="maxWidth()"
+          />
+          <app-casino-spot
+            [name]="hand.name"
+            [label]="hands().length > 2 ? '' : 'Wager'"
+            [amount]="hand.bet"
+            [raise]="raiseWager"
+            [disabled]="!session.canSetBets()"
+          />
+        </div>
+      }
+    </div>
+  </div>
+</app-casino-shell>

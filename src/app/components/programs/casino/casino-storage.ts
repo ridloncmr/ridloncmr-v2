@@ -1,3 +1,4 @@
+import { Card, isCard } from './cards';
 import { CasinoGame, STARTING_CHIPS } from './casino-rules';
 
 /** A run you banked, or one of the house's. */
@@ -21,6 +22,8 @@ export interface SavedGame extends Records {
   chips: number;
   peak: number;
   hands: number;
+  /** Empty for games that shuffle every hand. */
+  shoe: readonly Card[];
 }
 
 const SCORE_LIMIT = 10;
@@ -62,18 +65,19 @@ export function load(storageKey: string): SavedGame {
   const name = cleanName(String(saved?.name ?? '')) || DEFAULT_NAME;
   const { chips, peak, hands } = saved ?? {};
   if (!isCount(chips) || !isCount(peak) || !isCount(hands)) {
-    return { chips: STARTING_CHIPS, peak: STARTING_CHIPS, hands: 0, scores, name };
+    return { chips: STARTING_CHIPS, peak: STARTING_CHIPS, hands: 0, shoe: [], scores, name };
   }
-  return { chips, peak, hands, scores, name };
+  const shoe = Array.isArray(saved?.shoe) && saved.shoe.every(isCard) ? saved.shoe : [];
+  return { chips, peak, hands, shoe, scores, name };
 }
 
 export function save(
   storageKey: string,
-  { chips, peak, hands }: CasinoGame,
+  { chips, peak, hands, shoe }: CasinoGame,
   records: Records,
 ): void {
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ chips, peak, hands, ...records }));
+    localStorage.setItem(storageKey, JSON.stringify({ chips, peak, hands, shoe, ...records }));
   } catch {
     // Storage can be blocked. The game still works until the page closes.
   }

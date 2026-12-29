@@ -214,7 +214,7 @@ export const COMMANDS: Command[] = [
       }
 
       const programName = args[0].toLowerCase();
-      const validPrograms = ['hacker.exe', 'holdem.exe', '3card.exe'];
+      const validPrograms = ['hacker.exe', 'holdem.exe', '3card.exe', 'blackjack.exe'];
 
       if (!validPrograms.includes(programName)) {
         service.print(`Error: ${escapeHtml(programName)} not found.`);

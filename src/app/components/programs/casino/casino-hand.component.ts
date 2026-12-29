@@ -1,8 +1,13 @@
-import { Component, computed, input } from '@angular/core';
+import { booleanAttribute, Component, computed, input } from '@angular/core';
 import { Card, rankLabel, rankName, Suit } from './cards';
 
 /** A card to show, one that's face down, or an empty slot that marks where one will go. */
 export type CardSlot = Card | 'hidden' | 'empty';
+
+/** In characters. */
+const CARD_WIDTH = 5;
+/** Enough of a covered card to read its rank. */
+const NARROWEST_STEP = 2;
 
 const SUIT_NAMES: Record<Suit, string> = {
   '♠': 'spades',
@@ -16,14 +21,24 @@ const SUIT_NAMES: Record<Suit, string> = {
   selector: 'app-casino-hand',
   templateUrl: './casino-hand.component.html',
   styleUrl: './casino-hand.component.scss',
+  host: { '[class.stacked]': 'stacked()', '[style.--step.ch]': 'step()' },
 })
 export class CasinoHandComponent {
   readonly name = input.required<string>();
   readonly cards = input.required<readonly CardSlot[]>();
   /** What the cards make, beside the name. */
   readonly description = input('');
+  /** Keeps the name above the cards on phones too, for hands that sit side by side. */
+  readonly stacked = input(false, { transform: booleanAttribute });
+  /** In characters. Cards overlap when there are too many to fit. */
+  readonly maxWidth = input(Infinity);
 
   protected readonly views = computed(() => this.cards().map(viewCard));
+  /** From the edge of one card to the next. */
+  protected readonly step = computed(() => {
+    const room = (this.maxWidth() - CARD_WIDTH) / Math.max(1, this.cards().length - 1);
+    return Math.max(NARROWEST_STEP, Math.min(CARD_WIDTH, Math.floor(room)));
+  });
 }
 
 export function emptySlots(count: number): CardSlot[] {

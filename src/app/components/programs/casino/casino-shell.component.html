@@ -129,7 +129,8 @@
 </ng-template>
 
 <ng-template #buttons let-actions="actions">
-  @for (action of actions; track $index) {
+  <!-- By label, so the focus on one button can't end up on another that takes its place -->
+  @for (action of actions; track action.label) {
     @if (action.startsRow) {
       <span class="row-break"></span>
     }

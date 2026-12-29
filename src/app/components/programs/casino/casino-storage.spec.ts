@@ -1,6 +1,19 @@
-import { addScore, leaderboard } from './casino-storage';
+import { parseCards } from './parse-cards';
+import { addScore, leaderboard, load, save } from './casino-storage';
 
 describe('casino storage', () => {
+  it('saves the shoe, and does without one that is missing or broken', () => {
+    const game = { chips: 500, peak: 900, hands: 7 };
+    const shoe = parseCards('Ts 2h');
+    save('test', { ...game, shoe }, { scores: [], name: 'CMR' });
+    expect(load('test')).toMatchObject({ ...game, shoe });
+    for (const broken of [undefined, 'cards', [null], [{ rank: 15, suit: '♠' }], [{ rank: 2 }]]) {
+      localStorage.setItem('test', JSON.stringify({ ...game, shoe: broken }));
+      expect(load('test')).toMatchObject({ ...game, shoe: [] });
+    }
+    localStorage.removeItem('test');
+  });
+
   const HOUSE = [25_000, 15_000, 10_000, 7500, 5000, 4000, 3000, 2500, 1750, 1250].map((chips) => ({
     name: 'CPU',
     chips,

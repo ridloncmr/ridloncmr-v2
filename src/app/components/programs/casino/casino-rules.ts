@@ -1,3 +1,4 @@
+import { Card } from './cards';
 import { Score } from './casino-storage';
 
 export const STARTING_CHIPS = 1000;
@@ -10,6 +11,8 @@ export interface CasinoGame {
   peak: number;
   /** Hands dealt since the last time you went broke. */
   hands: number;
+  /** The cards still to be dealt, if they carry over from one hand to the next. */
+  shoe?: readonly Card[];
 }
 
 /** What one bet won or lost. */
@@ -34,6 +37,7 @@ export interface HandResult {
 
 /** A button, and the key that does the same. */
 export interface Action {
+  /** Nothing if it can only be clicked. */
   key: string;
   label: string;
   disabled?: boolean;
@@ -75,7 +79,7 @@ export interface CasinoRules<Game extends CasinoGame> {
   /** The scores to beat. A full board has ten. */
   houseScores: Score[];
 
-  newGame(chips?: number, peak?: number, hands?: number): Game;
+  newGame(chips?: number, peak?: number, hands?: number, shoe?: readonly Card[]): Game;
   /** Whether it's between hands, with bets to set. */
   isBetting(game: Game): boolean;
   /** Between hands, without enough left for another. */

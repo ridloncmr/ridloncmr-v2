@@ -1,0 +1,94 @@
+@use 'mixins' as *;
+
+@mixin cut-card {
+  width: 1ch;
+  height: 2.5rem;
+  border: none;
+  border-radius: 0;
+  background: var(--color-accent);
+}
+
+// The whole table beside the buttons, with the bets under their hands
+.felt {
+  --spot-size: 4rem;
+  grid-column: 2 / -1;
+  display: grid;
+  gap: var(--space-2);
+  text-align: center;
+
+  @include below(md) {
+    --spot-size: 3rem;
+    grid-column: 1 / -1;
+    gap: var(--space-1);
+  }
+}
+
+// Where the bets smash together after a hand
+.middle {
+  position: relative;
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+}
+
+// The edges of the cards, with a cut card to slide between them
+.cut {
+  @include focus-ring;
+  appearance: none;
+  width: min(100%, 36ch);
+  height: 2.5rem;
+  margin: 0;
+  border: 2px solid var(--color-border);
+  background: repeating-linear-gradient(
+    to right,
+    var(--color-border) 0 1px,
+    transparent 1px 4px
+  );
+  cursor: grab;
+
+  // Browsers skip a rule with a selector they don't know, so these can't share one
+  &::-webkit-slider-thumb {
+    appearance: none;
+    @include cut-card;
+  }
+
+  &::-moz-range-thumb {
+    @include cut-card;
+  }
+}
+
+.players {
+  display: flex;
+  justify-content: center;
+  gap: 1ch;
+}
+
+.player {
+  flex: 0 1 17ch; // room for the total, so nothing moves as it changes
+  min-width: 0;
+  padding: var(--space-1) 0;
+  border: 2px dashed transparent;
+
+  &.active {
+    border-color: var(--color-accent-alt);
+  }
+
+  // Scrolls clear of the buttons, which cover the bottom of the table
+  @include below(md) {
+    scroll-margin-bottom: 10rem;
+  }
+}
+
+// Four to a row, since both hands can split into that many
+.rows {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 17ch));
+}
+
+.many {
+  // Two rows of two
+  @include below(md) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 1ch;
+  }
+}

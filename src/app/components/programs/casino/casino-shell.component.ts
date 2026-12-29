@@ -86,7 +86,8 @@ export class CasinoShellComponent<Game extends CasinoGame = CasinoGame> {
   }
 
   protected handleKey(event: KeyboardEvent): void {
-    if (event.target instanceof HTMLInputElement) return; // typing a name
+    const { target } = event;
+    if (target instanceof HTMLInputElement && target.type !== 'range') return; // typing a name
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
     const { actions, menu } = this.session();
@@ -103,6 +104,7 @@ export class CasinoShellComponent<Game extends CasinoGame = CasinoGame> {
 
   /** `[D]eal`, or `[4] Play 4x` when the label doesn't start with its key. */
   protected buttonText({ key, label }: Action): string {
+    if (!key) return label;
     const upperKey = key.toUpperCase();
     return `[${upperKey}]${label.startsWith(upperKey) ? label.slice(1) : ` ${label}`}`;
   }

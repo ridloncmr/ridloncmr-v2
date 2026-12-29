@@ -12,13 +12,21 @@ const RANK_NAMES = [
   'Nine', 'Ten', 'Jack', 'Queen', 'King', 'Ace',
 ];
 
-export function shuffledDeck(): Card[] {
-  const deck = SUITS.flatMap((suit) => RANK_NAMES.map((_, index) => ({ rank: index + 2, suit })));
+export function shuffledDeck(decks = 1): Card[] {
+  const deck = Array.from({ length: decks }, () =>
+    SUITS.flatMap((suit) => RANK_NAMES.map((_, index) => ({ rank: index + 2, suit }))),
+  ).flat();
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
   }
   return deck;
+}
+
+/** Whether something from storage is a real card. */
+export function isCard(value: unknown): value is Card {
+  const { rank, suit } = (value ?? {}) as Partial<Card>;
+  return Number.isInteger(rank) && rank! >= 2 && rank! <= 14 && SUITS.includes(suit!);
 }
 
 export function rankLabel(rank: number): string {

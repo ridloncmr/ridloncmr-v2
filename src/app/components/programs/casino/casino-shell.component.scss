@@ -132,9 +132,12 @@ button {
   border: 2px solid;
   color: var(--color-accent);
 
-  &:hover:enabled {
-    background: var(--color-accent);
-    color: var(--color-bg);
+  // Touch screens leave the last spot you tapped hovered, whatever button is there now
+  @media (hover: hover) {
+    &:hover:enabled {
+      background: var(--color-accent);
+      color: var(--color-bg);
+    }
   }
 
   &:disabled {
