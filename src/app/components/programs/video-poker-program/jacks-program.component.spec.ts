@@ -1,0 +1,79 @@
+import { TestBed } from '@angular/core/testing';
+import { parseCards } from '../casino/parse-cards';
+import { JacksProgramComponent } from './jacks-program.component';
+
+describe('JacksProgramComponent', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  function setup(cards?: string) {
+    if (cards) {
+      const extra = { phase: 'holding', wager: 20, cards: parseCards(cards), held: [] };
+      const saved = { chips: 980, peak: 1000, hands: 1, extra };
+      localStorage.setItem('jacks', JSON.stringify(saved));
+    }
+    const element: HTMLElement = TestBed.createComponent(JacksProgramComponent).nativeElement;
+    TestBed.tick();
+    const cardButtons = () => [...element.querySelectorAll<HTMLButtonElement>('.holdable')];
+    return {
+      element,
+      cardButtons,
+      labels: () => cardButtons().map((button) => button.getAttribute('aria-label')),
+      text: () => element.textContent!.replace(/\s+/g, ' '),
+      press: (keys: string) => {
+        for (const key of keys) {
+          document.dispatchEvent(new KeyboardEvent('keydown', { key }));
+          TestBed.tick();
+        }
+      },
+    };
+  }
+
+  it('deals, holds and draws with the keyboard', () => {
+    const { text, press, labels, cardButtons } = setup();
+    press('nwd');
+    expect(text()).toContain('Bankroll 980');
+    const before = labels();
+    press('134');
+    press('3');
+    expect(text()).toContain('Holding 2, drawing 3.');
+    press('d');
+    const after = labels();
+    expect([after[0], after[3]]).toEqual([before[0], before[3]]);
+    for (const position of [1, 2, 4]) expect(before).not.toContain(after[position]);
+    expect(cardButtons().every(({ disabled }) => disabled)).toBe(true);
+  });
+
+  it('holds a card when you click it, without a button in the bar', () => {
+    const { element, text, press, cardButtons } = setup('Ks Kh Kd Kc 2s');
+    press('c');
+    expect(text()).not.toContain('Hold 1');
+    cardButtons()[0].click();
+    TestBed.tick();
+    expect(cardButtons()[0].getAttribute('aria-pressed')).toBe('true');
+    expect(element.querySelectorAll('.held')).toHaveLength(1);
+    cardButtons()[0].click();
+    TestBed.tick();
+    expect(element.querySelectorAll('.held')).toHaveLength(0);
+  });
+
+  it('pays for the hand you finish with', () => {
+    const { text, press } = setup('Ks Kh Kd Kc 2s');
+    press('c1234d');
+    vi.advanceTimersByTime(4000);
+    TestBed.tick();
+    expect(text()).toContain('Four Kings');
+    expect(text()).toContain('Big win. +480 chips.');
+    expect(text()).toContain('Bankroll 1,480');
+  });
+
+  it('gives the wager back for a high pair', () => {
+    const { text, press } = setup('Ks Kh 7d 4c 2s');
+    press('c12345d');
+    expect(text()).toContain('You get your wager back. Deal again.');
+    expect(text()).toContain('Bankroll 1,000');
+  });
+});

@@ -47,6 +47,8 @@ export interface Action {
   cost?: string;
   /** One of the betting spots does the same, so wide screens don't need a button for it. */
   hasSpot?: boolean;
+  /** The table has its own button for it at every size, so this only adds the key. */
+  isKeyOnly?: boolean;
   /** Starts a row of its own in the bar on small screens. */
   startsRow?: boolean;
   run: () => void;

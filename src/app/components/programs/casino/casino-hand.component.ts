@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, Component, computed, input } from '@angular/core';
 import { Card, rankLabel, rankName, Suit } from './cards';
 
@@ -19,6 +20,7 @@ const SUIT_NAMES: Record<Suit, string> = {
 /** Someone's cards, under their name. */
 @Component({
   selector: 'app-casino-hand',
+  imports: [NgTemplateOutlet],
   templateUrl: './casino-hand.component.html',
   styleUrl: './casino-hand.component.scss',
   host: { '[class.stacked]': 'stacked()', '[style.--step.ch]': 'step()' },
@@ -32,6 +34,13 @@ export class CasinoHandComponent {
   readonly stacked = input(false, { transform: booleanAttribute });
   /** In characters. Cards overlap when there are too many to fit. */
   readonly maxWidth = input(Infinity);
+
+  /** Keeps a card, or lets it go. Makes every card a button, for games that let you choose. */
+  readonly toggleHold = input<(position: number) => void>();
+  /** Whether you can choose right now. */
+  readonly canHold = input(false);
+  /** The positions of the cards that are being kept. */
+  readonly held = input<readonly number[]>([]);
 
   protected readonly views = computed(() => this.cards().map(viewCard));
   /** From the edge of one card to the next. */

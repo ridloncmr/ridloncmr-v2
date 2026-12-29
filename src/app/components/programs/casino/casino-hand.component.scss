@@ -43,6 +43,31 @@
   }
 }
 
+// A card you can keep, with its key or HELD under it
+.holdable {
+  @include focus-ring;
+  padding: 0 0.5ch;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.hold {
+  display: block;
+  color: var(--color-text-subtle);
+
+  &.held {
+    color: var(--color-accent-alt);
+    font-weight: var(--weight-bold);
+  }
+}
+
 // The font has no suits, and the one that stands in can be wider
 .suit {
   display: inline-block;

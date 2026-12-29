@@ -1,5 +1,5 @@
-import { compareHands } from '../casino/hands';
-import { parseCards } from '../casino/parse-cards';
+import { compareHands } from './hands';
+import { parseCards } from './parse-cards';
 import { bestHand, describeHand } from './poker';
 
 describe('poker', () => {

@@ -1,0 +1,23 @@
+<app-casino-shell [session]="session">
+  <div class="hand" data-bet="Hand">
+    <app-casino-hand
+      stacked
+      name="You"
+      [cards]="cards()"
+      [description]="description()"
+      [held]="session.game().held"
+      [toggleHold]="toggleHold"
+      [canHold]="canHold()"
+    />
+    @if (session.payout(); as payout) {
+      <app-casino-payout [payout]="payout" />
+    }
+  </div>
+
+  <app-casino-spot
+    name="Wager"
+    [amount]="session.game().wager"
+    [raise]="raiseWager"
+    [disabled]="!session.canSetBets()"
+  />
+</app-casino-shell>

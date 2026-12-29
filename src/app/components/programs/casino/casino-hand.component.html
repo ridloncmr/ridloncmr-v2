@@ -1,7 +1,29 @@
 <div class="hand"><span class="name">{{ name() }}</span> {{ description() }}</div>
 <div class="cards">
   @for (card of views(); track $index) {
-    <pre class="card" role="img" [attr.aria-label]="card.label" [class]="card.className"
+    @if (toggleHold(); as toggle) {
+      @let isHeld = held().includes($index);
+      <button
+        type="button"
+        class="holdable"
+        [attr.aria-label]="'Hold ' + card.label"
+        [attr.aria-pressed]="isHeld"
+        [disabled]="!canHold()"
+        (click)="toggle($index)"
+      >
+        <ng-container [ngTemplateOutlet]="face" [ngTemplateOutletContext]="{ card }" />
+        <span class="hold" [class.held]="isHeld">{{
+          isHeld ? 'HELD' : canHold() ? '[' + ($index + 1) + ']' : '&nbsp;'
+        }}</span>
+      </button>
+    } @else {
+      <ng-container [ngTemplateOutlet]="face" [ngTemplateOutletContext]="{ card }" />
+    }
+  }
+</div>
+
+<ng-template #face let-card="card">
+  <pre class="card" role="img" [attr.aria-label]="card.label" [class]="card.className"
       >.---.
 @if (card.rank) {|{{ card.rank.padEnd(3) }}|
 | <span class="suit">{{ card.suit }}</span> |
@@ -10,5 +32,4 @@
 } @else {|:::|
 |:::|
 }'---'</pre>
-  }
-</div>
+</ng-template>

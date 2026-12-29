@@ -1,5 +1,5 @@
-import { Card, rankName, rankPlural } from '../casino/cards';
-import { compareHands, groupByRank, isOneSuit, RankedHand } from '../casino/hands';
+import { Card, rankName, rankPlural } from './cards';
+import { compareHands, groupByRank, isOneSuit, RankedHand } from './hands';
 
 /** Hand types from worst to best, so they can be compared. */
 export enum HandType {

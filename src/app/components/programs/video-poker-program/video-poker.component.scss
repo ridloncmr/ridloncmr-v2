@@ -1,0 +1,15 @@
+@use 'mixins' as *;
+
+:host {
+  --spot-size: 5rem;
+
+  @include below(md) {
+    --spot-size: 4rem;
+  }
+}
+
+// Also where the payout smashes together
+.hand {
+  position: relative;
+  text-align: center;
+}
