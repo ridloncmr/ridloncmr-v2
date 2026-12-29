@@ -5,6 +5,7 @@ export type ThemePreference = Theme | 'system';
 
 // Also read by the script in index.html, which sets the theme before the app loads
 const STORAGE_KEY = 'theme';
+const DEFAULT_PREFERENCE: ThemePreference = 'dark';
 
 @Service()
 export class ThemeService {
@@ -16,7 +17,7 @@ export class ThemeService {
   private readonly systemPrefersDark = signal(this.darkQuery?.matches ?? false);
   private readonly storedPreference = signal<ThemePreference>(readPreference());
 
-  /** What the visitor picked. `system` follows their device. */
+  /** What the visitor picked, or dark until they do. `system` follows their device. */
   readonly preference = this.storedPreference.asReadonly();
 
   /** The theme on screen. */
@@ -49,8 +50,10 @@ export class ThemeService {
 function readPreference(): ThemePreference {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return stored === 'light' || stored === 'dark' ? stored : 'system';
+    return stored === 'light' || stored === 'dark' || stored === 'system'
+      ? stored
+      : DEFAULT_PREFERENCE;
   } catch {
-    return 'system';
+    return DEFAULT_PREFERENCE;
   }
 }

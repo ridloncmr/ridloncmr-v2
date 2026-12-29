@@ -11,8 +11,10 @@
     (function () {
       var theme;
       try { theme = localStorage.getItem('theme'); } catch (e) {}
-      if (theme !== 'light' && theme !== 'dark') {
+      if (theme === 'system') {
         theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      } else if (theme !== 'light') {
+        theme = 'dark';
       }
       document.documentElement.dataset.theme = theme;
     })();

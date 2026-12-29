@@ -28,7 +28,13 @@ describe('ThemeService', () => {
 
   const themeOnPage = () => document.documentElement.dataset['theme'];
 
-  it('follows the device until the visitor picks a theme', () => {
+  it('starts dark, whatever the device prefers', () => {
+    expect(setup().preference()).toBe('dark');
+    expect(themeOnPage()).toBe('dark');
+  });
+
+  it('follows the device when the visitor picked that', () => {
+    localStorage.setItem('theme', 'system');
     const service = setup();
     expect(themeOnPage()).toBe('light');
 
@@ -45,12 +51,12 @@ describe('ThemeService', () => {
   });
 
   it('remembers the choice', () => {
-    localStorage.setItem('theme', 'dark');
-    expect(setup().theme()).toBe('dark');
+    localStorage.setItem('theme', 'light');
+    expect(setup().theme()).toBe('light');
   });
 
   it('ignores a stored value it does not know', () => {
     localStorage.setItem('theme', 'banana');
-    expect(setup().preference()).toBe('system');
+    expect(setup().preference()).toBe('dark');
   });
 });

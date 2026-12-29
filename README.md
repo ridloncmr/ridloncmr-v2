@@ -59,7 +59,7 @@ The live reference is the **Design** page (`/design-system`).
 
 Components use the tokens in `src/styles/_tokens.scss`, never raw colors. Two attributes pick the values, and they work on any element:
 
-- `data-theme="light"` or `"dark"`. `ThemeService` sets it on `<html>`. It follows the visitor's device until they choose.
+- `data-theme="light"` or `"dark"`. `ThemeService` sets it on `<html>`. It's dark until the visitor chooses. `theme system` follows their device.
 - `data-surface="terminal"` for the terminal look. Everything else is the GUI.
 
 Text is Roboto, with Roboto Mono for page headings and code. Both are bundled from npm. The terminal uses Lucida Console, or Monaco on a Mac, from the visitor's device. Body text is inherited from `body`; for anything else use a role mixin from `src/styles/_mixins.scss` rather than setting a size and weight yourself: `type-heading`, `type-subheading`, `type-title` or `type-small`.
