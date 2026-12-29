@@ -26,6 +26,8 @@ export interface Variant {
   houseScores: Score[];
   /** What five cards win, if anything. */
   payFor(cards: readonly Card[]): Pay | undefined;
+  /** Whether a card is part of what makes the hand, rather than along for the ride. */
+  counts(card: Card, cards: readonly Card[]): boolean;
   /** Such as "Pair of Jacks". */
   describe(cards: readonly Card[]): string;
 }

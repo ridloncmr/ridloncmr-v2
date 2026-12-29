@@ -18,4 +18,17 @@ describe('jacks or better', () => {
   ])('pays for %s', (cards, pays) => {
     expect(JACKS_OR_BETTER.payFor(parseCards(cards))?.pays ?? 0).toBe(pays);
   });
+
+  it.each([
+    ['Js 2h Jd 9c 4s', 'Js Jd'],
+    ['3s 2h 2d 3c 9s', '3s 2h 2d 3c'],
+    ['5s 5h 5d Kc 9s', '5s 5h 5d'],
+    ['7s 7h Kd 7c 7d', '7s 7h 7c 7d'],
+    ['7s 7h 7d Kc Ks', '7s 7h 7d Kc Ks'],
+    ['As 2h 3d 4c 5s', 'As 2h 3d 4c 5s'],
+  ])('knows which cards count in %s', (text, counting) => {
+    const cards = parseCards(text);
+    const result = cards.filter((card) => JACKS_OR_BETTER.counts(card, cards));
+    expect(result).toEqual(parseCards(counting));
+  });
 });

@@ -8,6 +8,8 @@
           [name]="hand.win"
           [cards]="hand.cards"
           [maxWidth]="17"
+          [effect]="hand.effect"
+          [raised]="hand.raised"
         />
       }
     </div>
@@ -17,6 +19,8 @@
       [attr.data-bet]="mainSpot"
       [cards]="cards()"
       [description]="description()"
+      [effect]="outcome().effect"
+      [raised]="outcome().raised"
       [held]="session.game().held"
       [toggleHold]="toggleHold"
       [canHold]="canHold()"

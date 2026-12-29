@@ -46,6 +46,8 @@ export class CasinoHandComponent {
   readonly effect = input<HandEffect>();
   /** Cards from this position on slide in as they're dealt. */
   readonly slidesFrom = input(Infinity);
+  /** The positions of cards that slide up, to stand out from the rest. */
+  readonly raised = input<readonly number[]>([]);
   /** Turns the last card on its side, like the one you get for doubling. */
   readonly isLastSideways = input(false);
 

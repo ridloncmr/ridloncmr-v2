@@ -1,5 +1,5 @@
 import { Card } from '../casino/cards';
-import { bestHand, describeHand, HandType } from '../casino/poker';
+import { bestHand, describeHand, HandType, keyRanks } from '../casino/poker';
 import { Pay, Variant } from './video-poker-game';
 
 const JACK = 11;
@@ -52,6 +52,7 @@ export const JACKS_OR_BETTER: Variant = {
     { name: 'MEH', chips: 1100, hands: 5 },
   ],
   payFor,
+  counts: ({ rank }, cards) => keyRanks(bestHand(cards))?.includes(rank) ?? true,
   describe: (cards) => describeHand(bestHand(cards)),
 };
 
