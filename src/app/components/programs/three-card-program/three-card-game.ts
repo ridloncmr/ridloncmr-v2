@@ -38,7 +38,8 @@ export interface Result {
 }
 
 export interface Game extends CasinoGame {
-  phase: 'betting' | 'playing';
+  /** `showdown`: the Play bet is in, and the dealer's cards are turning over */
+  phase: 'betting' | 'playing' | 'showdown';
   ante: number;
   pairPlus: number;
   /** Matches the ante once you play. */
@@ -85,9 +86,14 @@ export function deal(game: Game, deck: readonly Card[] = shuffledDeck()): Game {
   };
 }
 
-/** Matches the ante and shows the dealer's cards. */
+/** Matches the ante, which is your last decision. */
 export function play(game: Game): Game {
-  return finish({ ...game, play: game.ante, chips: game.chips - game.ante }, false);
+  return { ...game, phase: 'showdown', play: game.ante, chips: game.chips - game.ante };
+}
+
+/** Compares the hands and pays the bets. */
+export function showDown(game: Game): Game {
+  return finish(game, false);
 }
 
 export function fold(game: Game): Game {
