@@ -48,7 +48,7 @@ describe('BlackjackProgramComponent', () => {
     const { element, labels, press } = setup();
     const spots = () => [...element.querySelectorAll('.spot')].map((spot) => spot.textContent);
     press('n');
-    expect(labels('.bar')).toEqual(['[W]ager (10)', '[T]wo hands', '[D]eal']);
+    expect(labels('.bar')).toEqual(['[W]ager (10)', '[T]wo hands', '[M]ax', '[D]eal']);
     press('tw');
     expect(spots()).toEqual(['20', '20']);
     press('t');

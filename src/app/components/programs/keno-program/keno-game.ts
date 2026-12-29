@@ -1,4 +1,4 @@
-import { BET_SIZES, largestBet, lowerBet, raiseBet, SMALLEST_BET } from '../casino/bets';
+import { BET_SIZES, largestBet, lowerBet, maxBet, raiseBet, SMALLEST_BET } from '../casino/bets';
 import { CasinoGame, STARTING_CHIPS } from '../casino/casino-rules';
 
 /** The board goes from 1 to this. */
@@ -86,6 +86,11 @@ export function isBroke({ phase, chips }: Game): boolean {
 /** Moves the wager to the next size you can afford, then back to the smallest. */
 export function raiseWager(game: Game): Game {
   return { ...game, wager: raiseBet(game.wager, (size) => size <= game.chips) || SMALLEST_BET };
+}
+
+/** Moves the wager to the largest size you can afford. */
+export function maxWager(game: Game): Game {
+  return { ...game, wager: maxBet(game.wager, (size) => size <= game.chips) };
 }
 
 /** Moves the wager down a size, and stops at the smallest. */

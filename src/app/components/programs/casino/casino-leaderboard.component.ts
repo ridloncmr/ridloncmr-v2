@@ -13,6 +13,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { RunStats } from './casino-stats';
+import { CasinoStatsComponent } from './casino-stats.component';
 import { cleanName, NAME_LENGTH, Score } from './casino-storage';
 
 export interface BankedRun {
@@ -25,6 +27,10 @@ export interface BankedRun {
   handName: string;
   /** The score already has its name, so there's no need to ask. */
   isSigned?: boolean;
+  /** The most chips held. */
+  peak: number;
+  /** Missing for a run that started before these were counted. */
+  stats?: RunStats;
 }
 
 /**
@@ -39,7 +45,7 @@ const ROWS_SHOWN = 6;
 /** An arcade leaderboard, for a run that was just banked. */
 @Component({
   selector: 'app-casino-leaderboard',
-  imports: [DecimalPipe],
+  imports: [CasinoStatsComponent, DecimalPipe],
   templateUrl: './casino-leaderboard.component.html',
   styleUrl: './casino-leaderboard.component.scss',
 })

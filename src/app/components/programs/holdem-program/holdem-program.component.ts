@@ -4,7 +4,7 @@ import { Card } from '../casino/cards';
 import { CardSlot, CasinoHandComponent, emptySlots, HandEffect } from '../casino/casino-hand.component';
 import { signed } from '../casino/casino-payout';
 import { CasinoPayoutComponent } from '../casino/casino-payout.component';
-import { Action, betAction, BetResult, HandResult } from '../casino/casino-rules';
+import { Action, betAction, BetResult, HandResult, maxAction } from '../casino/casino-rules';
 import { CasinoSession } from '../casino/casino-session';
 import { CasinoShellComponent } from '../casino/casino-shell.component';
 import { CasinoSweep } from '../casino/casino-sweep';
@@ -184,13 +184,14 @@ export class HoldemProgramComponent extends BaseProgramComponent {
   private actions(game: holdem.Game): Action[] {
     const { ante, trips, phase, chips } = game;
     if (phase === 'betting') {
+      const max = holdem.maxAnte(game);
       return [
         betAction('Ante', ante, this.raiseAnte, this.lowerAnte),
         betAction('Trips', trips, this.raiseTrips, this.lowerTrips),
+        maxAction(ante, max.ante, () => this.sweep.changeBet(max)),
         {
           key: 'd',
           label: 'Deal',
-          startsRow: true,
           run: () => this.deal(),
         },
       ];

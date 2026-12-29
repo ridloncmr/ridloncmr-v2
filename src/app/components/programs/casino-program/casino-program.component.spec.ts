@@ -266,6 +266,7 @@ describe('CasinoProgramComponent', () => {
     press('c');
     expect(has('app-casino-busted')).toBe(true);
     expect(text()).toContain('peaked at 1,000 chips and lasted 2 hands');
+    expect(text()).toMatch(/Biggest win\s*none\s*Chips wagered\s*20\s*Rounds played\s*2\s*Win rate\s*0%/);
     expect(saved().run).toBeUndefined();
     press('n');
     expect(has('form')).toBe(true);
@@ -281,11 +282,13 @@ describe('CasinoProgramComponent', () => {
     press('d');
     press('c');
     expect(text()).toContain('YOU BANKRUPTED THE CASINO');
+    expect(has('app-casino-stats')).toBe(true);
     expect(saved().scores).toEqual([{ name: 'CHRISTIAN', chips: 5010, hands: 1 }]);
     press('c');
     expect(has('app-casino-leaderboard')).toBe(true);
     wait(6000);
     expect(text()).toContain('Nice run, CHRISTIAN.');
+    expect(text()).toMatch(/Biggest win\s*\+10\s*Chips wagered\s*10\s*Rounds played\s*1\s*Win rate\s*100%/);
     expect(text()).toContain('[N]ew night');
   });
 
@@ -309,6 +312,34 @@ describe('CasinoProgramComponent', () => {
     expect(saved().run).toBeUndefined();
     wait(6000);
     expect(text()).toContain('Nice run, CHRISTIAN.');
+  });
+
+  it('sums up the whole night, from every table, when you cash out', () => {
+    const { element, walkIn, sit, playBlackjack, press, wait, run } = setup();
+    walkIn();
+    sit('3');
+    playBlackjack(WIN);
+    playBlackjack(LOSS);
+    press('l');
+    sit('5');
+    press('d');
+    wait(400);
+    press('d');
+    wait(8000);
+    const { stats, peak } = run();
+    expect(stats).toMatchObject({ rounds: 3, wagered: 70 }); // 10, 10, and 5 hands of 10
+    press('l');
+    sit('9');
+    press('y');
+    wait(6000);
+    const shown = [...element.querySelectorAll('app-casino-stats dd')].map((dd) => dd.textContent);
+    expect(shown).toEqual([
+      peak.toLocaleString('en-US'),
+      `+${stats!.biggestWin.toLocaleString('en-US')}`,
+      '70',
+      '3',
+      `${Math.round((100 * stats!.wins) / 3)}%`,
+    ]);
   });
 
   it('sells snacks at concessions', () => {

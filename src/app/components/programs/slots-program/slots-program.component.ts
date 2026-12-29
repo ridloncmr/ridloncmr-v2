@@ -3,7 +3,7 @@ import { Component, computed, effect, signal, untracked } from '@angular/core';
 import { BaseProgramComponent } from '../base-program.component';
 import { CasinoPayoutComponent } from '../casino/casino-payout.component';
 import { payoutPower, Payout } from '../casino/casino-payout';
-import { Action, betAction, BetResult, HandResult } from '../casino/casino-rules';
+import { Action, betAction, BetResult, HandResult, maxAction } from '../casino/casino-rules';
 import { CasinoSession } from '../casino/casino-session';
 import { CasinoShellComponent } from '../casino/casino-shell.component';
 import { LowerBetDirective } from '../casino/lower-bet.directive';
@@ -314,11 +314,15 @@ export class SlotsProgramComponent extends BaseProgramComponent {
       return [{ key: 'f', label: 'Flip any', run: () => this.flipAny(board) }];
     }
 
-    // The same two all the way through, so they stay put
+    // The same ones all the way through, so they stay put
+    const isBetting = game.phase === 'betting';
+    const max = isBetting ? slots.maxWager(game) : game;
     const run = game.phase === 'spinning' ? () => this.settle() : () => this.spin();
     return [
-      { ...betAction('Wager', game.wager, this.raiseWager, this.lowerWager), disabled: game.phase !== 'betting' },
-      { key: 's', label: this.isCounting() ? 'Skip' : 'Spin', startsRow: true, run },
+      { ...betAction('Wager', game.wager, this.raiseWager, this.lowerWager), disabled: !isBetting },
+      maxAction(game.wager, max.wager, () => this.session.update(max)),
+      // Stopping the reels a moment too late would bet on another spin
+      { key: 's', label: this.isCounting() ? 'Skip' : 'Spin', isGuarded: isBetting, run },
     ];
   }
 

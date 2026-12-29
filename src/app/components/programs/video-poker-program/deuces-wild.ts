@@ -4,16 +4,16 @@ import { Pay, Variant } from './video-poker-game';
 
 /** The best hands first. Players know this table as "Not So Ugly Deuces". */
 const PAYS: (Pay & { type: DeucesHand['type'] })[] = [
-  { type: HandType.RoyalFlush, name: 'Natural royal flush', pays: 800 },
+  { type: HandType.RoyalFlush, name: 'Natural royal flush', shortName: 'Nat. royal', pays: 800 },
   { type: 'four-deuces', name: 'Four deuces', pays: 200 },
-  { type: 'wild-royal', name: 'Wild royal flush', pays: 25 },
-  { type: 'five-of-a-kind', name: 'Five of a kind', pays: 16 },
-  { type: HandType.StraightFlush, name: 'Straight flush', pays: 10 },
-  { type: HandType.FourOfAKind, name: 'Four of a kind', pays: 4 },
+  { type: 'wild-royal', name: 'Wild royal flush', shortName: 'Wild royal', pays: 25 },
+  { type: 'five-of-a-kind', name: 'Five of a kind', shortName: '5 of a kind', pays: 16 },
+  { type: HandType.StraightFlush, name: 'Straight flush', shortName: 'Str. flush', pays: 10 },
+  { type: HandType.FourOfAKind, name: 'Four of a kind', shortName: '4 of a kind', pays: 4 },
   { type: HandType.FullHouse, name: 'Full house', pays: 4 },
   { type: HandType.Flush, name: 'Flush', pays: 3 },
   { type: HandType.Straight, name: 'Straight', pays: 2 },
-  { type: HandType.ThreeOfAKind, name: 'Three of a kind', pays: 1 },
+  { type: HandType.ThreeOfAKind, name: 'Three of a kind', shortName: '3 of a kind', pays: 1 },
 ];
 
 export const DEUCES_WILD: Variant = {

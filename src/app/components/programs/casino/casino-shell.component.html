@@ -83,6 +83,7 @@
       <p>{{ paragraph }}</p>
     }
     <p>Click a bet to raise it. Right-click it, or hold it down, to lower it.</p>
+    <p>Max raises the main bet as high as you can afford, with enough left to finish the hand.</p>
     @if (rules().fullPayTable; as table) {
       <div class="chart" tabindex="0" role="region" aria-label="All payouts">
         <ng-container [ngTemplateOutlet]="payTableRows" [ngTemplateOutletContext]="{ table }" />

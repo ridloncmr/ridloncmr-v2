@@ -13,7 +13,7 @@ import { BaseProgramComponent } from '../base-program.component';
 import { Card } from '../casino/cards';
 import { CardSlot, CasinoHandComponent, emptySlots, HandEffect } from '../casino/casino-hand.component';
 import { CasinoPayoutComponent } from '../casino/casino-payout.component';
-import { Action, betAction, BetResult, HandResult } from '../casino/casino-rules';
+import { Action, betAction, BetResult, HandResult, maxAction } from '../casino/casino-rules';
 import { CasinoSession } from '../casino/casino-session';
 import { CasinoShellComponent } from '../casino/casino-shell.component';
 import { CasinoSpotComponent } from '../casino/casino-spot.component';
@@ -147,6 +147,7 @@ export class BlackjackProgramComponent extends BaseProgramComponent {
   private actions(game: blackjack.Game): Action[] {
     if (game.phase === 'betting') {
       const isOne = game.handCount === 1;
+      const max = blackjack.maxWager(game);
       return [
         betAction('Wager', game.wager, this.raiseWager, this.lowerWager),
         {
@@ -155,7 +156,8 @@ export class BlackjackProgramComponent extends BaseProgramComponent {
           disabled: isOne && !blackjack.canPlayTwo(game),
           run: () => this.session.update(blackjack.switchHandCount(game)),
         },
-        { key: 'd', label: 'Deal', startsRow: true, run: () => this.deal(game) },
+        maxAction(game.wager, max.wager, () => this.session.update(max)),
+        { key: 'd', label: 'Deal', isGuarded: true, run: () => this.deal(game) },
       ];
     }
 
@@ -276,7 +278,7 @@ function describeNextStep({ phase, player, active }: blackjack.Game): string {
   return player.length > 1 ? `Hand ${active + 1}: hit or stand?` : 'Hit or stand?';
 }
 
-function describeResult({ result, dealer, player }: blackjack.Game): HandResult | undefined {
+function describeResult({ result, dealer, player, insurance: insured }: blackjack.Game): HandResult | undefined {
   if (!result) return undefined;
   const { hands, insurance, total } = result;
   // A hand that goes against the first clashes with it
@@ -287,7 +289,13 @@ function describeResult({ result, dealer, player }: blackjack.Game): HandResult 
     isSide: amount * direction < 0,
   }));
   if (insurance) bets.push({ name: 'Insurance', amount: insurance, isSide: true });
-  return { outcome: describeOutcome(result), bets, total, lastHand: describeLoss(player, dealer) };
+  return {
+    outcome: describeOutcome(result),
+    bets,
+    total,
+    staked: player.reduce((sum, { bet }) => sum + bet, insured),
+    lastHand: describeLoss(player, dealer),
+  };
 }
 
 function describeLoss(player: readonly blackjack.PlayerHand[], dealer: readonly Card[]): string {

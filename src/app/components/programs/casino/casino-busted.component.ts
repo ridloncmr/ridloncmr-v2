@@ -1,5 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, input } from '@angular/core';
+import { RunStats } from './casino-stats';
+import { CasinoStatsComponent } from './casino-stats.component';
 
 export interface EndedRun {
   /** The most chips held. */
@@ -10,6 +12,8 @@ export interface EndedRun {
   message: string;
   /** What finished you off, if it's known. */
   lastHand: string;
+  /** Missing for a run that started before these were counted. */
+  stats?: RunStats;
 }
 
 const BUSTED_ART = `
@@ -23,7 +27,7 @@ const BUSTED_ART = `
 /** The screen for going broke. */
 @Component({
   selector: 'app-casino-busted',
-  imports: [DecimalPipe],
+  imports: [CasinoStatsComponent, DecimalPipe],
   template: `
     <div class="snow" aria-hidden="true">
       @for (chip of fallingChips; track $index) {
@@ -41,6 +45,9 @@ const BUSTED_ART = `
         {{ run().handName }}{{ run().hands === 1 ? '' : 's' }}.
       </div>
       <div>You never banked it, so none of it counts.</div>
+      @if (run().stats; as stats) {
+        <app-casino-stats [stats]="stats" [peak]="run().peak" />
+      }
     </div>
   `,
   styleUrl: './casino-busted.component.scss',

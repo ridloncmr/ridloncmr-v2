@@ -1,4 +1,4 @@
-import { BET_SIZES, largestBet, lowerBet, raiseBet, SMALLEST_BET } from '../casino/bets';
+import { BET_SIZES, largestBet, lowerBet, maxBet, raiseBet, SMALLEST_BET } from '../casino/bets';
 import { Card, isCard, shuffledDeck } from '../casino/cards';
 import { CasinoGame, PayTable, STARTING_CHIPS } from '../casino/casino-rules';
 import { Score } from '../casino/casino-storage';
@@ -14,6 +14,8 @@ export interface Pay {
   name: string;
   /** Times the wager on that hand. It includes the wager itself, so 1 breaks even. */
   pays: number;
+  /** For the hands that are too narrow for the name and what it won. */
+  shortName?: string;
 }
 
 /** What sets one kind of video poker apart from another. */
@@ -97,6 +99,11 @@ export function isBroke({ phase, chips }: Game): boolean {
 export function raiseWager(game: Game): Game {
   const wager = raiseBet(game.wager, (size) => canAfford(game.chips, size)) || SMALLEST_BET;
   return { ...game, wager };
+}
+
+/** Moves the wager to the largest size you can afford on every hand. */
+export function maxWager(game: Game): Game {
+  return { ...game, wager: maxBet(game.wager, (size) => canAfford(game.chips, size)) };
 }
 
 /** Moves the wager down a size, and stops at the smallest. */

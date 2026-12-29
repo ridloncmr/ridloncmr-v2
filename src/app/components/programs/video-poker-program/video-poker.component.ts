@@ -2,11 +2,19 @@ import { computed, Directive } from '@angular/core';
 import { BaseProgramComponent } from '../base-program.component';
 import { Card } from '../casino/cards';
 import { CardSlot, emptySlots, HandEffect } from '../casino/casino-hand.component';
-import { Action, betAction, HandResult } from '../casino/casino-rules';
+import { signed } from '../casino/casino-payout';
+import { Action, betAction, HandResult, maxAction } from '../casino/casino-rules';
 import { CasinoSession } from '../casino/casino-session';
 import * as videoPoker from './video-poker-game';
 
 const WAGER_LABEL = `Wager x${videoPoker.HAND_COUNT}`;
+
+/** Such as +4.9K. The small hands have no room for more, and the result has the exact amount. */
+const SHORT_AMOUNT = new Intl.NumberFormat('en-US', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+  signDisplay: 'exceptZero',
+});
 
 /** One video poker machine. Every variant extends it, and shares its template and styles. */
 @Directive()
@@ -19,7 +27,16 @@ export abstract class VideoPokerComponent extends BaseProgramComponent {
   });
   protected readonly description = computed(() => {
     const { cards, drawn } = this.session.game();
-    return cards.length ? this.variant.describe(drawn[0] ?? cards) : '';
+    if (!cards.length) return '';
+    const payout = this.payouts()[0];
+    const won = payout === undefined ? '' : payout ? signed(payout) : 'even';
+    return `${this.variant.describe(drawn[0] ?? cards)} ${won}`.trim();
+  });
+  /** What each winning hand came out ahead, once the payout is done showing it. */
+  private readonly payouts = computed((): (number | undefined)[] => {
+    const { result } = this.session.game();
+    if (!result || this.session.payout()) return [];
+    return netAmounts(result).map((amount, i) => (result.won[i] ? amount : undefined));
   });
   protected readonly outcome = computed(() => this.describeOutcome(this.session.game().drawn[0]));
   /** The hands that only join in for the draw. Until then they show the cards you're holding. */
@@ -30,9 +47,11 @@ export abstract class VideoPokerComponent extends BaseProgramComponent {
       : emptySlots(videoPoker.HAND_SIZE);
     return Array.from({ length: videoPoker.HAND_COUNT - 1 }, (_, i) => {
       const final = drawn[i + 1];
+      const payout = this.payouts()[i + 1];
       return {
         spot: spotName(i + 1),
         cards: final ?? waiting,
+        payout: payout === undefined ? '' : payout ? SHORT_AMOUNT.format(payout) : 'even',
         ...this.describeOutcome(final),
       };
     });
@@ -79,7 +98,7 @@ export abstract class VideoPokerComponent extends BaseProgramComponent {
     const effect: HandEffect | undefined = cards && !pay ? 'broken' : undefined;
     return {
       // Something has to hold the line's height
-      win: pay?.name ?? '\u00A0',
+      win: pay ? (pay.shortName ?? pay.name) : '\u00A0',
       effect,
       raised: pay
         ? cards.flatMap((card, i) => (this.variant.counts(card, cards) ? [i] : []))
@@ -89,11 +108,14 @@ export abstract class VideoPokerComponent extends BaseProgramComponent {
 
   private actions(game: videoPoker.Game): Action[] {
     if (game.phase === 'betting') {
+      const max = videoPoker.maxWager(game);
       return [
         { ...betAction('Wager', game.wager, this.raiseWager, this.lowerWager), label: WAGER_LABEL },
+        maxAction(game.wager, max.wager, () => this.session.update(max)),
         {
           key: 'd',
           label: 'Deal',
+          isGuarded: true,
           run: () => this.session.update(videoPoker.deal(game)),
         },
       ];
@@ -105,7 +127,7 @@ export abstract class VideoPokerComponent extends BaseProgramComponent {
         isKeyOnly: true,
         run: () => this.toggleHold(position),
       })),
-      { key: 'd', label: 'Draw', run: () => this.draw(game) },
+      { key: 'd', label: 'Draw', isGuarded: true, run: () => this.draw(game) },
     ];
   }
 
@@ -116,16 +138,20 @@ export abstract class VideoPokerComponent extends BaseProgramComponent {
 
   private describeResult({ result, drawn }: videoPoker.Game): HandResult | undefined {
     if (!result) return undefined;
-    const { won, stake, total } = result;
+    const { stake, total } = result;
     return {
       outcome: total >= 5 * stake ? 'Big win' : 'You win',
-      // What each hand came out ahead or behind, with its share of the wager taken off
-      bets: won.map((amount, i) => ({ name: spotName(i), amount: amount - stake / won.length })),
+      bets: netAmounts(result).map((amount, i) => ({ name: spotName(i), amount })),
       total,
       lastHand: `Your last hand: ${this.variant.describe(drawn[0])}.`,
       isQuiet: total <= 0,
     };
   }
+}
+
+/** What each hand came out ahead or behind, with its share of the wager taken off. */
+function netAmounts({ won, stake }: NonNullable<videoPoker.Game['result']>): number[] {
+  return won.map((amount) => amount - stake / won.length);
 }
 
 /** Where what a hand won or lost pops up. */

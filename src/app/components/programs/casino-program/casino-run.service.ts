@@ -6,6 +6,7 @@ import { signed } from '../casino/casino-payout';
 import { CasinoGame, Extra } from '../casino/casino-rules';
 import { ActivePerk, CasinoSeat, SeatedGame } from '../casino/casino-seat';
 import { brokeMessage } from '../casino/casino-session';
+import { addRound } from '../casino/casino-stats';
 import { addScore, leaderboard, Score } from '../casino/casino-storage';
 import * as casino from './casino-run';
 import { AMBIENCE, ARRIVAL, BIG_WIN, LEGENDARY, NEW_HOUR, RETURN, TOSSED } from './flavor';
@@ -141,7 +142,7 @@ export class CasinoRunService extends CasinoSeat {
     const { scores, place } = addScore(HOUSE_SCORES, this.scores(), score);
     this.scores.set(scores);
     this.update(undefined); // so leaving now can't bank it twice
-    return { score, board, place, handName: 'hand', isSigned: true };
+    return { score, board, place, handName: 'hand', isSigned: true, peak: run.peak, stats: run.stats };
   }
 
   // Concessions
@@ -188,12 +189,13 @@ export class CasinoRunService extends CasinoSeat {
     this.update({ ...run, chips, peak, hands, chipsBefore });
   }
 
-  override finishRound(table: string, chipsBefore: number, chips: number): Extra[] {
+  override finishRound(table: string, chipsBefore: number, chips: number, staked: number): Extra[] {
     const before = this.run()!;
     const { run, extras } = casino.finishRound(before, table as TableId, chipsBefore, chips);
-    this.run.set(run); // the table saves it along with the chips
-
     const total = extras.reduce((sum, { amount }) => sum + amount, chips - chipsBefore);
+    // The table saves it along with the chips
+    this.run.set({ ...run, stats: run.stats && addRound(run.stats, staked, total) });
+
     this.say(
       `${casino.clock(run)} ${tableName(table as TableId)}: ${total ? signed(total) : 'even'}.` +
         extras.map(({ name, label, amount }) => ` ${name} ${label}, ${signed(amount)}.`).join(''),
@@ -212,9 +214,9 @@ export class CasinoRunService extends CasinoSeat {
     if (!run?.at) return;
     this.lastPlace.set(run.at);
     if (casino.isBroke(run)) {
-      const { peak, hands } = run;
+      const { peak, hands, stats } = run;
       this.update(undefined);
-      const ended = { peak, hands, handName: 'hand', message: brokeMessage(), lastHand };
+      const ended = { peak, hands, handName: 'hand', message: brokeMessage(), lastHand, stats };
       this.ending.set({ type: 'busted', run: ended });
     } else if (casino.isOver(run)) {
       this.ending.set({ type: 'vault', banked: this.bank()! });

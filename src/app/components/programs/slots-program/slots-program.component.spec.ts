@@ -68,7 +68,7 @@ describe('SlotsProgramComponent', () => {
   it('spins, stops by itself, and says how it went without a fuss', () => {
     const { element, game, text, labels, press, spin, wait } = setup();
     press('nw');
-    expect(labels('.bar')).toEqual(['[W]ager (20)', '[S]pin']);
+    expect(labels('.bar')).toEqual(['[W]ager (20)', '[M]ax', '[S]pin']);
     expect(labels('.menu')).toContain('Scores'); // its key spins
     spin(LOSS);
     expect(game().phase).toBe('spinning');
@@ -213,12 +213,12 @@ describe('SlotsProgramComponent', () => {
       REST[1],
     ]);
     press('s');
-    expect(labels('.bar')).toEqual(['[W]ager (10)', '[S]kip']);
+    expect(labels('.bar')).toEqual(['[W]ager (10)', '[M]ax', '[S]kip']);
     expect(element.querySelector('.chip')!.textContent).toBe('+16'); // 64 ways, a few at a time
     press('s');
     expect(game()).toMatchObject({ phase: 'betting', chips: 990 + 256 });
     expect(element.querySelector('.chip')!.textContent).toBe('+256');
-    expect(labels('.bar')).toEqual(['[W]ager (10)', '[S]pin']);
+    expect(labels('.bar')).toEqual(['[W]ager (10)', '[M]ax', '[S]pin']);
   });
 
   it('explains the bonuses under the payouts', () => {
@@ -230,11 +230,16 @@ describe('SlotsProgramComponent', () => {
   });
 
   it('stops early when you press it again', () => {
-    const { game, press, spin } = setup();
+    const { game, press, spin, wait } = setup();
     press('n');
     spin(LOSS);
     press('s');
     expect(game().phase).toBe('betting');
+    press('s'); // too soon, so it was meant for the reels
+    expect(game()).toMatchObject({ phase: 'betting', chips: 990 });
+    wait(400);
+    press('s');
+    expect(game()).toMatchObject({ phase: 'spinning', chips: 980 });
   });
 
   it('pays a jackpot pick', () => {

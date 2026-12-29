@@ -1,4 +1,5 @@
 import { Extra, STARTING_CHIPS } from '../casino/casino-rules';
+import { NO_STATS, readStats, RunStats } from '../casino/casino-stats';
 import { basePrice, BROKE_BELOW, fives, HotTable, newPerk, Perk, PERK_IDS, PerkId, PERKS, rollPerk, usePerks } from './perks';
 import { isTable, TableId, TABLES } from './tables';
 
@@ -58,6 +59,8 @@ export interface Run {
   at?: TableId;
   /** The chips before the hand you're in the middle of. */
   chipsBefore: number;
+  /** For the summary at the end. Missing for a night that started before these were counted. */
+  stats?: RunStats;
 }
 
 export function newRun(name: string, role: RoleId, random: Random = Math.random): Run {
@@ -75,6 +78,7 @@ export function newRun(name: string, role: RoleId, random: Random = Math.random)
     restocks: 0,
     perks: role === 'tourist' ? [newPerk(rollPerk(['mystery'], random), chips)] : [],
     chipsBefore: chips,
+    stats: NO_STATS,
   };
   return { ...run, stock: rollStock(run, random) };
 }
@@ -215,7 +219,7 @@ export function readRun(value: unknown): Run | undefined {
         isCount(perk.left) &&
         (perk.tables === undefined || Array.isArray(perk.tables)),
     );
-  return isValid ? (run as Run) : undefined;
+  return isValid ? { ...(run as Run), stats: readStats(run.stats) } : undefined;
 }
 
 function isPerkId(value: unknown): value is PerkId {

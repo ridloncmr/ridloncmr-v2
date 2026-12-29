@@ -58,5 +58,8 @@
     } @else {
       <span class="prompt">Nice run, {{ name() }}.</span>
     }
+    @if (run().stats; as stats) {
+      <app-casino-stats [stats]="stats" [peak]="run().peak" />
+    }
   }
 </div>

@@ -1,4 +1,4 @@
-import { largestBet, lowerBet, raiseBet, SMALLEST_BET } from '../casino/bets';
+import { largestBet, lowerBet, maxBet, raiseBet, SMALLEST_BET } from '../casino/bets';
 import { Card, shuffledDeck } from '../casino/cards';
 import { CasinoGame, STARTING_CHIPS } from '../casino/casino-rules';
 import { compareHands } from '../casino/hands';
@@ -76,6 +76,14 @@ export function raiseAnte(game: Game): Game {
 /** Moves the Trips bet to the next size you can afford, then back to none. */
 export function raiseTrips(game: Game): Game {
   return { ...game, trips: raiseBet(game.trips, (size) => canAfford(game, game.ante, size)) };
+}
+
+/**
+ * Moves the ante to the largest size that still leaves you every choice: the ante, the blind, and
+ * playing 4x. Raising it by hand can go further than that. The Trips bet stays.
+ */
+export function maxAnte(game: Game): Game {
+  return { ...game, ante: maxBet(game.ante, (size) => 6 * size + game.trips <= game.chips) };
 }
 
 /** Moves the ante down a size, and stops at the smallest. */

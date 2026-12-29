@@ -44,11 +44,14 @@ const EXTRA_TIME = 1300;
 /** Any more than fit in this go faster. */
 const ALL_EXTRAS_TIME = 4500;
 
-/** The stake is the main bet, which the size of the total is measured against. */
+/**
+ * The stake is the main bet, which the size of the total is measured against. The bankroll is what was
+ * on show when the hand ended, with the bets already taken out.
+ */
 export function startPayout(
   { bets, total: finalTotal, extras = [], isPartial = false }: HandResult,
   stake: number,
-  chipsAfter: number,
+  bankroll: number,
   isCounted = false,
 ): Payout {
   const total = finalTotal - sum(extras);
@@ -66,7 +69,7 @@ export function startPayout(
     stake,
     isPartial,
     power: payoutPower(total, stake),
-    bankroll: chipsAfter - finalTotal,
+    bankroll,
   };
 }
 

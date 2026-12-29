@@ -22,6 +22,14 @@ import { LowerBetDirective } from './lower-bet.directive';
 /** How long clicks do nothing after a step, so a double tap on Check can't hit Fold. */
 const DOUBLE_TAP_TIME = 350;
 
+/** The same, for a guarded action after its key or button did something else. */
+const GUARD_TIME = 350;
+
+interface Meaning {
+  meaning: string;
+  since: number;
+}
+
 /**
  * Everything around a casino game: its title, buttons, menu, help, and the screens before and after a
  * run. The game's own content goes on the table, in two columns on wide screens: cards, then bets.
@@ -47,6 +55,8 @@ export class CasinoShellComponent<Game extends CasinoGame = CasinoGame> {
 
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private lastStep = -Infinity;
+  /** What each key does right now, and when it started doing that instead of something else. */
+  private meanings = new Map<string, Meaning>();
 
   protected readonly startingChips = STARTING_CHIPS;
   protected readonly buttonText = buttonText;
@@ -82,6 +92,8 @@ export class CasinoShellComponent<Game extends CasinoGame = CasinoGame> {
 
   constructor() {
     const injector = inject(Injector);
+    // For when the game moves on by itself
+    effect(() => this.updateMeanings());
     // Panels open under the table, which can fill the screen
     effect(() => {
       if (!this.session().panel()) return;
@@ -109,13 +121,51 @@ export class CasinoShellComponent<Game extends CasinoGame = CasinoGame> {
     const key = event.key.toLowerCase();
     const { actions, menu } = this.session();
     const action = [...actions(), ...menu()].find((action) => action.key === key);
-    if (action && !action.disabled) action.run();
+    if (action && !action.disabled && !this.isTooSoon(action)) this.run(action);
+  }
+
+  private run(action: Action): void {
+    action.run();
+    this.updateMeanings(action.key);
+  }
+
+  /**
+   * Notes which keys do something new. If that's because you pressed another one, you know what you're
+   * doing, so there's no need to guard them.
+   */
+  private updateMeanings(pressed?: string): void {
+    const actions = this.session().actions();
+    this.meanings = new Map(
+      actions.map((action): [string, Meaning] => {
+        const { key } = action;
+        const meaning = describeMeaning(action);
+        const before = this.meanings.get(key);
+        if (before?.meaning === meaning) return [key, before];
+        const isSurprise = before && (pressed === undefined || pressed === key);
+        return [key, { meaning, since: isSurprise ? performance.now() : -Infinity }];
+      }),
+    );
+  }
+
+  /** Whether it's likely a press that was meant for whatever was here a moment ago. */
+  private isTooSoon(action: Action): boolean {
+    if (!action.isGuarded) return false;
+    const known = this.meanings.get(action.key);
+    if (!known) return false;
+    return (
+      known.meaning !== describeMeaning(action) || performance.now() - known.since < GUARD_TIME
+    );
   }
 
   protected click(action: Action): void {
     const now = performance.now();
-    if (now - this.lastStep < DOUBLE_TAP_TIME) return;
+    if (now - this.lastStep < DOUBLE_TAP_TIME || this.isTooSoon(action)) return;
     if (!action.hasSpot) this.lastStep = now; // bets go up a click at a time, as fast as you like
-    action.run();
+    this.run(action);
   }
+}
+
+/** The label alone can stay the same, such as when Spin goes from stopping the reels to betting. */
+function describeMeaning({ label, isGuarded }: Action): string {
+  return `${label} ${!!isGuarded}`;
 }

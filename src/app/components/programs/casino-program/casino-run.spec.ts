@@ -159,6 +159,13 @@ describe('casino run', () => {
     expect(new Set(rolls).size).toBe(PERK_IDS.length);
   });
 
+  it('keeps a night from before the stats were counted, without them', () => {
+    const { stats, ...old } = start();
+    expect(stats).toMatchObject({ rounds: 0 });
+    expect(casino.readRun(old)).toEqual(old);
+    expect(casino.readRun({ ...old, stats: { rounds: 'lots' } })).toEqual(old);
+  });
+
   it('does without a saved run that is broken', () => {
     const run = holding('pretzel');
     expect(casino.readRun(JSON.parse(JSON.stringify(run)))).toEqual(run);

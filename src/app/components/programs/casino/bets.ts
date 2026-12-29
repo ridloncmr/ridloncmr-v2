@@ -13,6 +13,11 @@ export function lowerBet(bet: number): number {
   return BET_SIZES.filter((size) => size < bet).at(-1) ?? 0;
 }
 
+/** The largest size you can afford. It never lowers a bet you already have. */
+export function maxBet(bet: number, canAfford: (size: number) => boolean): number {
+  return Math.max(bet, largestBet(Infinity, canAfford));
+}
+
 /** The largest size you can afford, up to a limit. */
 export function largestBet(limit: number, canAfford: (size: number) => boolean): number {
   return BET_SIZES.filter((size) => size <= limit && canAfford(size)).at(-1) ?? SMALLEST_BET;

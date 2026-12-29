@@ -41,6 +41,8 @@ export interface HandResult {
   /** Only the bets that were made, in the order they pop up. */
   bets: BetResult[];
   total: number;
+  /** Everything that was bet. Only for games where the move that ends a hand can add to it. */
+  staked?: number;
   /** What happened after the bets were added up, in order. The total has them in it. */
   extras?: Extra[];
   /** What finished you off, in case this was your last hand. */
@@ -65,6 +67,11 @@ export interface Action {
   isKeyOnly?: boolean;
   /** Starts a row of its own in the bar on small screens. */
   startsRow?: boolean;
+  /**
+   * It bets chips or can't be taken back. Right after its key or button did something else, pressing it
+   * does nothing, since that was probably meant for the other one.
+   */
+  isGuarded?: boolean;
   run: () => void;
   /** Right-clicking or holding the button does this instead. */
   lower?: () => void;
@@ -92,6 +99,11 @@ export function betAction(
     run: raise,
     lower,
   };
+}
+
+/** Raises the main bet as far as it goes. It shares a row with the button that deals, since phones have no room for another. */
+export function maxAction(bet: number, max: number, run: () => void): Action {
+  return { key: 'm', label: 'Max', startsRow: true, disabled: bet >= max, run };
 }
 
 export interface Bonus {

@@ -7,14 +7,14 @@ const JACK = 11;
 /** The best hands first. This is the "9/6" table, named after its full house and flush. */
 const PAYS: (Pay & { type: HandType })[] = [
   { type: HandType.RoyalFlush, name: 'Royal flush', pays: 800 },
-  { type: HandType.StraightFlush, name: 'Straight flush', pays: 50 },
-  { type: HandType.FourOfAKind, name: 'Four of a kind', pays: 25 },
+  { type: HandType.StraightFlush, name: 'Straight flush', shortName: 'Str. flush', pays: 50 },
+  { type: HandType.FourOfAKind, name: 'Four of a kind', shortName: '4 of a kind', pays: 25 },
   { type: HandType.FullHouse, name: 'Full house', pays: 9 },
   { type: HandType.Flush, name: 'Flush', pays: 6 },
   { type: HandType.Straight, name: 'Straight', pays: 4 },
-  { type: HandType.ThreeOfAKind, name: 'Three of a kind', pays: 3 },
+  { type: HandType.ThreeOfAKind, name: 'Three of a kind', shortName: '3 of a kind', pays: 3 },
   { type: HandType.TwoPair, name: 'Two pair', pays: 2 },
-  { type: HandType.Pair, name: 'Jacks or better', pays: 1 },
+  { type: HandType.Pair, name: 'Jacks or better', shortName: 'High pair', pays: 1 },
 ];
 
 export const JACKS_OR_BETTER: Variant = {

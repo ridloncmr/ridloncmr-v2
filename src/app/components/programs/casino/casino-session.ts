@@ -5,6 +5,7 @@ import { SMALLEST_BET } from './bets';
 import { applyExtra, Payout, payoutTimeline, startPayout } from './casino-payout';
 import { Action, CasinoGame, CasinoRules, Extra, HandResult, STARTING_CHIPS } from './casino-rules';
 import { CasinoSeat } from './casino-seat';
+import { addRound, NO_STATS, RunStats } from './casino-stats';
 import { addScore, leaderboard, load, save, Score } from './casino-storage';
 
 const BROKE_MESSAGES = [
@@ -73,6 +74,8 @@ export class CasinoSession<Game extends CasinoGame> {
   private chipsBefore: number;
   /** How many hands there were when the last one ended. */
   private settledHands: number;
+  /** How the run is going. Missing for one that started before these were counted, or if there's a seat. */
+  private stats?: RunStats;
   private payoutTimers: ReturnType<typeof setTimeout>[] = [];
   readonly bankroll = computed(() => this.payout()?.bankroll ?? this.game().chips);
 
@@ -178,15 +181,17 @@ export class CasinoSession<Game extends CasinoGame> {
     private readonly quit: () => void,
   ) {
     const saved = this.seat?.open(rules.storageKey);
-    const { chips, peak, hands, shoe, extra } = saved ?? load(rules.storageKey);
-    const { scores, name } = saved ? { scores: [], name: '' } : load(rules.storageKey);
+    const records = load(rules.storageKey);
+    const { chips, peak, hands, shoe, extra, chipsBefore } = saved ?? records;
+    const { scores, name } = saved ? { scores: [], name: '' } : records;
+    this.stats = saved ? undefined : records.stats;
     this.game = signal(rules.newGame(chips, peak, hands, shoe, extra));
     this.handName = rules.handName ?? 'hand';
     this.scores = signal(scores);
     this.name = name;
     // Coming back in the middle of a hand, it still has to be settled
     const isBetting = rules.isBetting(this.game());
-    this.chipsBefore = isBetting ? chips : (saved?.chipsBefore ?? chips);
+    this.chipsBefore = isBetting ? chips : (chipsBefore ?? chips);
     this.settledHands = isBetting ? hands : -1;
     if (this.seat) this.started.set(true);
 
@@ -197,8 +202,11 @@ export class CasinoSession<Game extends CasinoGame> {
 
   /** Moves the game along. Anything you do next cuts the payout short. */
   update(game: Game): void {
+    const { chips } = this.game();
     // There's nothing to add up in a hand the game didn't make a fuss over
-    if (this.apply(game)) this.playPayout(Math.max(SMALLEST_BET, this.chipsBefore - game.chips), true);
+    if (this.apply(game)) {
+      this.playPayout(Math.max(SMALLEST_BET, this.chipsBefore - game.chips), chips, true);
+    }
   }
 
   /** Returns whether the casino paid anything on top, which only happens when a hand ends. */
@@ -213,11 +221,17 @@ export class CasinoSession<Game extends CasinoGame> {
     else if (game.hands !== this.settledHands) {
       isOver = true;
       this.settledHands = game.hands;
-      extras = this.seat?.finishRound(this.rules.storageKey, this.chipsBefore, game.chips) ?? [];
+      const result = this.rules.result(game);
+      const staked = result?.staked ?? this.chipsBefore - before.chips;
+      extras =
+        this.seat?.finishRound(this.rules.storageKey, this.chipsBefore, game.chips, staked) ?? [];
+      // Without a result it's a new run, not the end of a hand
+      if (result && this.stats) {
+        this.stats = addRound(this.stats, staked, game.chips - this.chipsBefore);
+      }
       if (extras.length) {
         const chips = game.chips + sum(extras);
-        const { total } = this.rules.result(game)!;
-        const wager = total - (game.chips - this.chipsBefore);
+        const wager = result!.total - (game.chips - this.chipsBefore);
         // Some games count what came back, wager and all. The extras only go by what you won.
         if (wager) extras = [{ ...WAGER, amount: -wager }, ...extras];
         game = { ...game, chips, peak: Math.max(game.peak, chips) };
@@ -234,17 +248,16 @@ export class CasinoSession<Game extends CasinoGame> {
    * small one. Leave out the adding up if the game has already done that.
    */
   finishHand(game: Game, stake: number, isCounted = false): void {
+    const { chips } = this.game();
     this.apply(game);
-    this.playPayout(stake, isCounted);
+    this.playPayout(stake, chips, isCounted);
   }
 
-  private playPayout(stake: number, isCounted: boolean): void {
+  /** Counts from the chips that were left while the bets were out, so a loss never looks like a win. */
+  private playPayout(stake: number, chipsLeft: number, isCounted: boolean): void {
     const game = this.game();
-    const result = this.result()!;
-    // The bankroll is already short the wager if that's one of the extras
-    const wager = result.extras?.find(({ name }) => name === WAGER.name)?.amount ?? 0;
-    const gain = result.total - wager;
-    const payout = { ...startPayout(result, stake, game.chips, isCounted), bankroll: game.chips - gain };
+    const gain = game.chips - chipsLeft;
+    const payout = startPayout(this.result()!, stake, chipsLeft, isCounted);
 
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       const final = payout.extras.reduce(applyExtra, payout);
@@ -266,7 +279,7 @@ export class CasinoSession<Game extends CasinoGame> {
           });
         }, time),
       ),
-      // The bankroll counts up or down as the total reaches it
+      // The bankroll counts up as the total reaches it, or down if the last move cost something
       ...Array.from({ length: ticks }, (_, i) =>
         setTimeout(
           () => {
@@ -312,7 +325,8 @@ export class CasinoSession<Game extends CasinoGame> {
       this.seat.save(this.rules.storageKey, game, this.chipsBefore, this.rules.extra?.(game));
       return;
     }
-    const records = { scores: this.scores(), name: this.name };
+    const { stats, chipsBefore } = this;
+    const records = { scores: this.scores(), name: this.name, stats, chipsBefore };
     save(this.rules.storageKey, game, records, this.rules.extra?.(game));
   }
 
@@ -321,7 +335,7 @@ export class CasinoSession<Game extends CasinoGame> {
     const message = brokeMessage();
     // Nothing to say about the last hand if the page closed before the run was over
     const lastHand = this.result()?.lastHand ?? '';
-    this.ended.set({ peak, hands, handName: this.handName, message, lastHand });
+    this.ended.set({ peak, hands, handName: this.handName, message, lastHand, stats: this.stats });
     this.panel.set(undefined);
     this.update(this.freshGame());
   }
@@ -339,7 +353,8 @@ export class CasinoSession<Game extends CasinoGame> {
 
   /** Ends the run with the chips in hand as its score, then shows where that lands. */
   private bankScore(): void {
-    const { chips, hands } = this.game();
+    const { chips, hands, peak } = this.game();
+    const { stats } = this;
     const score: Score = { name: this.name, chips, hands };
     const board = leaderboard(this.rules.houseScores, this.scores());
     const { scores, place } = addScore(this.rules.houseScores, this.scores(), score);
@@ -354,7 +369,7 @@ export class CasinoSession<Game extends CasinoGame> {
         this.update(this.freshGame());
         this.closing.set(false);
         this.boardDone.set(false);
-        this.banked.set({ score, board, place, handName: this.handName });
+        this.banked.set({ score, board, place, handName: this.handName, peak, stats });
       }, CLOSING_TIME),
     ];
   }
@@ -369,7 +384,9 @@ export class CasinoSession<Game extends CasinoGame> {
     this.panel.set(undefined);
   }
 
+  /** For the next run, which starts its own stats. */
   private freshGame(): Game {
+    this.stats = NO_STATS;
     return this.rules.nextRun?.(this.game()) ?? this.rules.newGame(STARTING_CHIPS);
   }
 }
