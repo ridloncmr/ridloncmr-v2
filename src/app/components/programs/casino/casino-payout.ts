@@ -17,6 +17,8 @@ export interface Payout {
   chips: PayoutChip[];
   subtotal: number;
   total: number;
+  /** The game added the bets up by itself, so it starts from the total. */
+  isCounted: boolean;
   /** The total is less than it cost to play. */
   isPartial: boolean;
   /** How big a deal the total is next to the main bet, from 0 to 1. */
@@ -33,24 +35,34 @@ export function startPayout(
   { bets, total, isPartial = false }: HandResult,
   stake: number,
   chipsAfter: number,
+  isCounted = false,
 ): Payout {
   const main = sum(bets.filter(({ isSide }) => !isSide));
   const chips = bets.map((bet) => ({ ...bet, opposed: !!bet.isSide && bet.amount * main < 0 }));
   const subtotal = total - sum(chips.filter(({ opposed }) => opposed));
   return {
-    stage: 'pop',
+    stage: isCounted ? 'total' : 'pop',
+    isCounted,
     chips,
     subtotal,
     total,
     isPartial,
-    // Losing or winning just that barely registers. 500 to 1 maxes it out.
-    power: Math.min(1, Math.log10(1 + Math.abs(total) / stake) / 2.7),
+    power: payoutPower(total, stake),
     bankroll: chipsAfter - total,
   };
 }
 
+/** Losing or winning just the stake barely registers. 500 to 1 maxes it out. */
+export function payoutPower(total: number, stake: number): number {
+  return Math.min(1, Math.log10(1 + Math.abs(total) / stake) / 2.7);
+}
+
 /** When each stage starts, in milliseconds. The payout is over at `end`. */
-export function payoutTimeline({ chips }: Payout): { stages: [PayoutStage, number][]; end: number } {
+export function payoutTimeline({ chips, isCounted }: Payout): {
+  stages: [PayoutStage, number][];
+  end: number;
+} {
+  if (isCounted) return { stages: [['bank', 700]], end: 1150 };
   const smash = chips.length * POP_GAP + 250;
   const stages: [PayoutStage, number][] = [['smash', smash]];
   let total = smash + 200;

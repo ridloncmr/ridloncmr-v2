@@ -140,11 +140,11 @@ export class CasinoSession<Game extends CasinoGame> {
 
   /**
    * Ends a hand and plays its payout. The stake is what the main bet was, to tell a big win from a
-   * small one.
+   * small one. Leave out the adding up if the game has already done that.
    */
-  finishHand(game: Game, stake: number): void {
+  finishHand(game: Game, stake: number, isCounted = false): void {
     this.update(game);
-    const payout = startPayout(this.rules.result(game)!, stake, game.chips);
+    const payout = startPayout(this.rules.result(game)!, stake, game.chips, isCounted);
 
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       this.payout.set({ ...payout, stage: 'total', bankroll: game.chips });

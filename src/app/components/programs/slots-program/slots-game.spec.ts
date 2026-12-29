@@ -28,7 +28,7 @@ describe('slots', () => {
     expect(findWins(grid('kcccc', 'kffff', 'khhhh', 'kssss')).pays).toBe(0);
     // All 1,024
     expect(findWins(grid('sssss', 'sssss', 'sssss', 'sssss')).pays).toBe(1024 * 10);
-    expect(findWins(NOTHING)).toEqual({ pays: 0, cells: [] });
+    expect(findWins(NOTHING)).toEqual({ pays: 0, cells: [], lines: [] });
   });
 
   it('takes the wager and pays the reels', () => {
