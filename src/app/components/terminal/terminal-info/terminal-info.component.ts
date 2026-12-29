@@ -34,6 +34,7 @@ interface InfoLine {
   imports: [NgTemplateOutlet],
   templateUrl: './terminal-info.component.html',
   styleUrl: './terminal-info.component.scss',
+  host: { '[hidden]': 'isProgramOpen()' },
 })
 export class TerminalInfoComponent {
   private readonly commandService = inject(CommandService);
@@ -63,10 +64,10 @@ export class TerminalInfoComponent {
 
   protected readonly isGlitching = signal(false);
   protected readonly isBootComplete = signal(false);
-  /** Remembered between visits. Programs collapse it too, since they need the room. */
-  protected readonly isCollapsed = signal(
-    readFlag(STORAGE_KEY) || isProgram(inject(Location).path()),
-  );
+  /** Programs get the whole terminal. The panel comes back as it was when they quit. */
+  protected readonly isProgramOpen = signal(isProgram(inject(Location).path()));
+  /** Remembered between visits. */
+  protected readonly isCollapsed = signal(readFlag(STORAGE_KEY));
   /** Off until it's toggled, so a page load doesn't replay the collapse. */
   protected readonly isAnimated = signal(false);
   /** Says so in place of the session ID for a moment. */
@@ -83,12 +84,10 @@ export class TerminalInfoComponent {
 
     inject(Router)
       .events.pipe(
-        filter((event) => event instanceof NavigationEnd && isProgram(event.url)),
+        filter((event) => event instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => {
-        if (!this.isCollapsed()) this.setCollapsed(true);
-      });
+      .subscribe(({ urlAfterRedirects }) => this.isProgramOpen.set(isProgram(urlAfterRedirects)));
 
     // Glitch every 3-10 seconds
     interval(Math.random() * 7000 + 3000)
@@ -115,14 +114,10 @@ export class TerminalInfoComponent {
   }
 
   protected toggleCollapse(): void {
-    this.setCollapsed(!this.isCollapsed());
-    saveFlag(STORAGE_KEY, this.isCollapsed());
-  }
-
-  private setCollapsed(collapsed: boolean): void {
     this.isAnimated.set(true);
-    this.isCollapsed.set(collapsed);
-    if (collapsed) this.skipIntro();
+    this.isCollapsed.update((collapsed) => !collapsed);
+    if (this.isCollapsed()) this.skipIntro();
+    saveFlag(STORAGE_KEY, this.isCollapsed());
   }
 
   private skipIntro(): void {

@@ -49,15 +49,20 @@ describe('TerminalInfoComponent', () => {
     expect(element.querySelector('.cursor')).toBeNull();
   });
 
-  it('makes room when a program starts', async () => {
+  it('gets out of the way while a program runs', async () => {
     const { element, advance } = setup();
     const router = TestBed.inject(Router);
     router.navigateByUrl('/');
     await advance(100);
-    expect(element.querySelector('.collapsed')).toBeNull();
+    expect(element.hidden).toBe(false);
     router.navigateByUrl('/program?executable=holdem.exe');
     await advance(100);
-    expect(element.querySelector('.collapsed')).not.toBeNull();
+    expect(element.hidden).toBe(true);
+
+    router.navigateByUrl('/');
+    await advance(100);
+    expect(element.hidden).toBe(false);
+    expect(element.querySelector('.collapsed')).toBeNull();
   });
 
   it('copies the session ID when clicked, without opening the panel', async () => {
