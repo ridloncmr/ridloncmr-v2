@@ -4,7 +4,7 @@ folder: Terminal App
 subtitle: Personal website
 order: 5
 url: /
-logo: terminal.svg
+logo: VMM-logo.png
 files:
   logo: Terminal.logo
   url: Terminal.url
