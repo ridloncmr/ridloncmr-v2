@@ -20,7 +20,7 @@ describe('three card game', () => {
     ['a bonus on a win', '7s 7h 7d Ks Kh 2d', { ante: 100, play: 100, bonus: 400, pairPlus: 300 }],
     ['a bonus on a loss', '4s 5h 6d 9s 9h 9d', { ante: -100, play: -100, bonus: 100, pairPlus: 60 }],
   ])('settles %s', (_, cards, expected) => {
-    const { result, chips } = threeCard.play(deal(cards));
+    const { result, chips } = threeCard.showDown(threeCard.play(deal(cards)));
     expect(result).toMatchObject(expected);
     const { ante, play, bonus, pairPlus, total } = result!;
     expect(total).toBe(ante + play + bonus + pairPlus);

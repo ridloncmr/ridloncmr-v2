@@ -1,6 +1,6 @@
-import { Component, computed } from '@angular/core';
+import { Component, computed, effect, signal } from '@angular/core';
 import { BaseProgramComponent } from '../base-program.component';
-import { CardSlot, CasinoHandComponent, emptySlots } from '../casino/casino-hand.component';
+import { CardSlot, CasinoHandComponent, emptySlots, HandEffect } from '../casino/casino-hand.component';
 import { CasinoPayoutComponent } from '../casino/casino-payout.component';
 import { Action, betAction, BetResult, HandResult } from '../casino/casino-rules';
 import { CasinoSession } from '../casino/casino-session';
@@ -9,6 +9,9 @@ import { CasinoSpotComponent } from '../casino/casino-spot.component';
 import * as threeCard from './three-card-game';
 import { describeHand, rankHand } from './three-card-hand';
 import { HELP, HOUSE_SCORES, PAY_TABLE, STEPS } from './three-card-rules';
+
+/** In milliseconds, before each of the dealer's cards turns over, then before the payout. */
+const PAUSES = [600, 600, 1000, 500];
 
 @Component({
   selector: 'app-three-card-program',
@@ -22,7 +25,10 @@ import { HELP, HOUSE_SCORES, PAY_TABLE, STEPS } from './three-card-rules';
   styleUrl: './three-card-program.component.scss',
 })
 export class ThreeCardProgramComponent extends BaseProgramComponent {
-  protected readonly session = new CasinoSession<threeCard.Game>(
+  /** How many of the dealer's cards have turned over in the showdown. */
+  private readonly turned = signal(0);
+
+  protected readonly session: CasinoSession<threeCard.Game> = new CasinoSession(
     {
       title: '3-CARD POKER',
       steps: STEPS,
@@ -34,7 +40,11 @@ export class ThreeCardProgramComponent extends BaseProgramComponent {
       isBetting: ({ phase }) => phase === 'betting',
       isBroke: threeCard.isBroke,
       hint: ({ phase }) =>
-        phase === 'betting' ? 'Set your bets, then deal.' : 'Match your ante to play, or fold.',
+        ({
+          betting: 'Set your bets, then deal.',
+          playing: 'Match your ante to play, or fold.',
+          showdown: this.turned() < 2 ? 'The dealer has...' : 'And the last card...',
+        })[phase],
       actions: (game) => this.actions(game),
       result: ({ result }) => result && describeResult(result),
     },
@@ -44,12 +54,19 @@ export class ThreeCardProgramComponent extends BaseProgramComponent {
 
   protected readonly playerCards = computed(() => {
     const { player } = this.game();
-    return player.length ? player : emptySlots(3);
+    if (!player.length) return emptySlots(3);
+    return this.foldEffect() === 'folded' ? player.map((): CardSlot => 'hidden') : player;
+  });
+  /** A hand you folded stays face down until the payout is over, then shows what it was. */
+  protected readonly foldEffect = computed((): HandEffect | undefined => {
+    if (this.game().result?.outcome !== 'fold') return undefined;
+    return this.session.payout() ? 'folded' : 'revealed';
   });
   protected readonly dealerCards = computed(() => {
     const { dealer, phase } = this.game();
     if (!dealer.length) return emptySlots(3);
-    return dealer.map((card): CardSlot => (phase === 'betting' ? card : 'hidden'));
+    const shown = { betting: 3, playing: 0, showdown: this.turned() }[phase];
+    return dealer.map((card, i): CardSlot => (i < shown ? card : 'hidden'));
   });
   protected readonly playerHand = computed(() => {
     const { player } = this.game();
@@ -65,6 +82,30 @@ export class ThreeCardProgramComponent extends BaseProgramComponent {
   protected readonly raisePairPlus = () =>
     this.session.update(threeCard.raisePairPlus(this.game()));
 
+  constructor() {
+    super();
+    // Turns the dealer's cards over one at a time, then pays. It waits while you're asked about starting over.
+    effect((onCleanup) => {
+      if (!this.session.playing() || this.game().phase !== 'showdown') return;
+      const turned = this.turned();
+      const timer = setTimeout(
+        () => (turned === 3 ? this.showDown() : this.turned.set(turned + 1)),
+        PAUSES[turned],
+      );
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
+
+  private play(game: threeCard.Game): void {
+    this.turned.set(0);
+    this.session.update(threeCard.play(game));
+  }
+
+  private showDown(): void {
+    const game = this.game();
+    this.session.finishHand(threeCard.showDown(game), game.ante);
+  }
+
   private actions(game: threeCard.Game): Action[] {
     const { phase, ante, pairPlus } = game;
     if (phase === 'betting') {
@@ -79,12 +120,15 @@ export class ThreeCardProgramComponent extends BaseProgramComponent {
         },
       ];
     }
+    if (phase === 'showdown') {
+      return [{ key: 's', label: 'Skip', run: () => this.showDown() }];
+    }
     return [
       {
         key: 'p',
         label: 'Play',
         cost: ante.toLocaleString('en-US'),
-        run: () => this.session.finishHand(threeCard.play(game), ante),
+        run: () => this.play(game),
       },
       {
         key: 'f',
