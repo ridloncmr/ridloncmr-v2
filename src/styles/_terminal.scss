@@ -11,7 +11,8 @@
 
 .terminal-highlight {
   padding: 3px;
-  outline: 1px solid var(--color-border);
+  border-radius: 3px; // on purpose, though the terminal's other corners are square
+  box-shadow: 0 0 0 1px var(--color-border); // an outline would bulge around a link inside
   background-color: var(--color-surface);
   color: var(--color-accent-alt);
 }

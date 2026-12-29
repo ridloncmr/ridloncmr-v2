@@ -167,6 +167,11 @@ export class TerminalPromptComponent {
     this.run(command);
     if (command.startsWith('cd ')) this.run('dir'); // show what's there, to keep browsing
 
+    if (this.isAskingPassword()) {
+      // Right away, since iPhones only open the keyboard during the tap itself
+      this.terminalInput().nativeElement.focus({ preventScroll: true });
+      return;
+    }
     // Focusing would open the keyboard over the output on a touch screen
     if (!window.matchMedia?.('(pointer: coarse)').matches) this.focusInput();
   }

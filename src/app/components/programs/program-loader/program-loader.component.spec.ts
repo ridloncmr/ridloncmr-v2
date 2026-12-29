@@ -16,7 +16,7 @@ describe('ProgramLoaderComponent', () => {
     const { element, navigate } = open('holdem.exe');
     expect(element.querySelector('app-holdem-program')).toBeNull();
     expect(navigate).toHaveBeenCalledWith(['/']);
-    expect(TestBed.inject(CommandService).outputHistory().at(-1)).toContain('Access denied');
+    expect(TestBed.inject(CommandService).outputHistory().at(-2)).toContain('Access denied');
   });
 
   it('opens it for root', () => {

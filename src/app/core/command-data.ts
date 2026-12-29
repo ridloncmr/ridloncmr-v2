@@ -46,12 +46,30 @@ function hangBullets(text: string): string {
     .join('');
 }
 
-export function accessDenied(program: string): string {
-  return `Access denied: ${program} requires administrator privileges.`;
+/** Says a program needs sudo, with a link to it for those who'd rather not type. */
+export function denyAccess(program: string, service: CommandService): void {
+  const link = commandLink(`sudo run ${program}`, 'Run as administrator');
+  service.print(`Access denied: ${program} requires administrator privileges.`);
+  service.printTrustedHtml(`<span class="terminal-highlight">${link}</span>`);
 }
 
-/** Asks for the password up to three times, then runs the command if there is one. */
-function askForSudo(command: string, service: CommandService, triesLeft = 3): void {
+/** One for each wrong password, from least to most helpful. */
+function passwordHints(sessionId: string): string[] {
+  // Every number is a sum of 1 to n plus a little more, so there's a puzzle for any ID
+  const id = Number(sessionId);
+  const n = Math.floor((Math.sqrt(8 * id + 1) - 1) / 2);
+  const rest = id - (n * (n + 1)) / 2;
+  const format = (value: number) => value.toLocaleString('en-US');
+
+  return [
+    'What kind of idiot puts something behind a password? Did you try 1-2-3-4-5? That works on my luggage.',
+    `Hint: add up every whole number from 1 to ${format(n)}, then add ${format(rest)}. Gauss did this sort of thing in grade school.`,
+    'Hint: this <span class="terminal-highlight">Session ID</span> was made just for you!!',
+  ];
+}
+
+/** Runs the command, if there is one, once the password is right. There's a try after every hint. */
+function askForSudo(command: string, service: CommandService, triesLeft = 4): void {
   service.askPassword('[sudo] password for guest:', (password) => {
     const outcome = service.sudo.tryPassword(password);
     if (outcome === 'granted') {
@@ -60,14 +78,15 @@ function askForSudo(command: string, service: CommandService, triesLeft = 3): vo
       return;
     }
 
-    if (triesLeft > 1) service.print('Sorry, try again.');
-    else service.print('guest is not in the sudoers file. This incident will be reported.');
+    if (triesLeft === 1) {
+      service.print('guest is not in the sudoers file. This incident will be reported.');
+      return;
+    }
 
+    service.print('Sorry, try again.');
     // Failures count across commands, so the big hint keeps showing once it's earned
-    if (outcome >= 3) service.print('Hint: look at the top of the terminal. Which ID is yours?');
-    else if (outcome === 1) service.print('Hint: your password was issued for this session only.');
-
-    if (triesLeft > 1) askForSudo(command, service, triesLeft - 1);
+    service.print(passwordHints(service.sudo.sessionId)[Math.min(outcome, 3) - 1]);
+    askForSudo(command, service, triesLeft - 1);
   });
 }
 
@@ -203,7 +222,7 @@ export const COMMANDS: Command[] = [
       }
 
       if (!service.sudo.canRun(programName)) {
-        service.print(accessDenied(programName));
+        denyAccess(programName, service);
         return;
       }
 

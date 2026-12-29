@@ -1,7 +1,7 @@
 import { NgComponentOutlet } from '@angular/common';
 import { Component, computed, effect, inject, input, Type } from '@angular/core';
 import { Router } from '@angular/router';
-import { accessDenied } from '../../../core/command-data';
+import { denyAccess } from '../../../core/command-data';
 import { CommandService } from '../../../core/services/command.service';
 import { BaseProgramComponent } from '../base-program.component';
 import { HackerProgramComponent } from '../hacker-program/hacker-program.component';
@@ -33,7 +33,7 @@ export class ProgramLoaderComponent {
     effect(() => {
       if (this.program()) return;
       const name = this.executable() ?? '';
-      if (PROGRAMS.has(name)) this.commandService.print(accessDenied(name));
+      if (PROGRAMS.has(name)) denyAccess(name, this.commandService);
       this.router.navigate(['/']);
     });
   }

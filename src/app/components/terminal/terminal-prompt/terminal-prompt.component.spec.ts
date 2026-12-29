@@ -214,6 +214,19 @@ describe('TerminalPromptComponent', () => {
     expect(element.querySelector('.prompt')?.textContent).toBe('c:\\>');
   });
 
+  it('offers sudo for a locked program, ready for the password even on a phone', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true })); // a touch screen
+    document.body.append(element); // only attached elements can take focus
+    await type('run holdem.exe');
+    await press('Enter');
+    input.blur();
+    [...element.querySelectorAll<HTMLElement>('.terminal-link')].at(-1)!.click();
+    expect(document.activeElement).toBe(input);
+    await fixture.whenStable();
+    expect(element.querySelector('.prompt')?.textContent).toBe('[sudo] password for guest:');
+    vi.unstubAllGlobals();
+  });
+
   it('clears the input when Enter arrives before the typed text has rendered', async () => {
     input.value = 'help';
     input.dispatchEvent(new Event('input'));

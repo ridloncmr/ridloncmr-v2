@@ -174,7 +174,9 @@ describe('CommandService', () => {
 
     it('keeps guests out of holdem.exe, but not hacker.exe', () => {
       service.executeCommand('run holdem.exe');
-      expect(last()).toBe('Access denied: holdem.exe requires administrator privileges.');
+      expect(service.outputHistory().at(-2)).toBe(
+        'Access denied: holdem.exe requires administrator privileges.',
+      );
       service.executeCommand('run hacker.exe');
       expect(last()).toBe('Executing hacker.exe...');
     });
@@ -198,18 +200,44 @@ describe('CommandService', () => {
       expect(last()).toBe('Executing holdem.exe...');
     });
 
-    it('gives hints, and gives up after three tries', () => {
+    it('gives hints, and leaves a try after the last one', () => {
       service.executeCommand('sudo');
       service.submitPassword('hunter2');
-      expect(last()).toContain('issued for this session');
+      expect(last()).toContain('1-2-3-4-5');
+      service.submitPassword('12345');
+      expect(last()).toContain('add up every whole number');
       service.submitPassword('hunter2');
-      expect(last()).toBe('Sorry, try again.');
+      expect(last()).toContain('Session ID</span> was made just for you!!');
+      expect(service.isAskingPassword()).toBe(true);
       service.submitPassword('hunter2');
-      expect(service.outputHistory().at(-2)).toContain('not in the sudoers file');
-      expect(last()).toContain('look at the top');
+      expect(last()).toContain('not in the sudoers file');
       expect(service.isAskingPassword()).toBe(false);
       expect(service.sudo.isRoot()).toBe(false);
     });
+
+    it('lets you in right after the last hint', () => {
+      service.executeCommand('sudo');
+      for (let i = 0; i < 3; i++) service.submitPassword('nope');
+      service.submitPassword(service.sudo.sessionId);
+      expect(last()).toBe('Access granted.');
+    });
+
+    it.each(['1000000', '9999999', '1000405', '1000404', '4798163'])(
+      'has a math puzzle whose answer is %s',
+      (sessionId) => {
+        Object.assign(service.sudo, { sessionId });
+        service.executeCommand('sudo');
+        service.submitPassword('nope');
+        service.submitPassword('nope');
+        const [, n, rest] = String(last())
+          .replaceAll(',', '')
+          .match(/1 to (\d+) then add (\d+)/)!
+          .map(Number);
+        let sum = rest;
+        for (let i = 1; i <= n; i++) sum += i;
+        expect(String(sum)).toBe(sessionId);
+      },
+    );
 
     it('completes the command after it', () => {
       service.executeCommand('cd ridloncmr');
