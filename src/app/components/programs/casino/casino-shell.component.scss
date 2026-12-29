@@ -222,6 +222,17 @@ td {
   }
 }
 
+// Too wide for phones, so it scrolls
+.chart {
+  @include focus-ring;
+  overflow-x: auto;
+
+  th,
+  td {
+    padding-right: 1.5ch;
+  }
+}
+
 // The pay table, beside the field where there's room and below it where there isn't
 aside {
   margin-top: var(--space-4);

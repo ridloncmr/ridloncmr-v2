@@ -1,0 +1,66 @@
+<app-casino-shell [session]="session">
+  <div class="machine">
+    <app-keno-tube [rolling]="rolling()" [latest]="latest()" [stepTime]="stepTime()" />
+
+    <div class="screen">
+      <div
+        class="board"
+        role="group"
+        aria-label="Numbers"
+        [class.full]="isFull()"
+        [class.locked]="!session.canSetBets()"
+        [class.done]="game().result"
+        (keydown)="moveFocus($event)"
+      >
+        @for (cell of cells(); track cell.number) {
+          <!-- Not disabled during a draw, or the board would lose the keyboard's place -->
+          <button
+            type="button"
+            class="cell"
+            [class.picked]="cell.isPicked"
+            [class.drawn]="cell.isDrawn"
+            [class.hit]="cell.isHit"
+            [class.cracked]="cell.isCracked"
+            [attr.aria-label]="cell.label"
+            [attr.aria-pressed]="cell.isPicked"
+            [attr.aria-disabled]="!session.canSetBets() || (isFull() && !cell.isPicked)"
+            [tabindex]="cell.number === focused() ? 0 : -1"
+            (click)="toggle(cell.number)"
+          >
+            <span class="face">{{ cell.number }}</span>
+            @if (cell.isCracked) {
+              <!-- The same again, for its bottom half -->
+              <span class="face bottom">{{ cell.number }}</span>
+            }
+          </button>
+        }
+      </div>
+      <!-- By draw, so each one starts over -->
+      @for (cost of cost() ? [cost()!] : []; track cost.draw) {
+        <span class="taken" aria-hidden="true">-{{ cost.amount | number }}</span>
+      }
+      @if (session.payout(); as payout) {
+        <app-casino-payout [payout]="payout" />
+      }
+    </div>
+
+    <div class="readout">
+      <button
+        type="button"
+        class="wager"
+        data-bet="Wager"
+        [attr.aria-label]="'Wager, ' + (game().wager | number) + '. Raise'"
+        [disabled]="!session.canSetBets()"
+        [appLowerBet]="lowerWager"
+        (click)="raiseWager()"
+        >[W]ager <b>{{ game().wager | number }}</b></button
+      >
+      @if (game().drawn.length) {
+        <span class="hits">Hits <b>{{ hits() }} of {{ game().picks.length }}</b></span>
+        <span>Pays <b>{{ pays() }}</b></span>
+      } @else {
+        <span>Picked <b>{{ game().picks.length }} of {{ maxPicks }}</b></span>
+      }
+    </div>
+  </div>
+</app-casino-shell>

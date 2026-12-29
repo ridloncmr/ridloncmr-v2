@@ -7,6 +7,7 @@ import { BaseProgramComponent } from '../base-program.component';
 import { BlackjackProgramComponent } from '../blackjack-program/blackjack-program.component';
 import { HackerProgramComponent } from '../hacker-program/hacker-program.component';
 import { HoldemProgramComponent } from '../holdem-program/holdem-program.component';
+import { KenoProgramComponent } from '../keno-program/keno-program.component';
 import { SlotsProgramComponent } from '../slots-program/slots-program.component';
 import { ThreeCardProgramComponent } from '../three-card-program/three-card-program.component';
 import { DeucesProgramComponent } from '../video-poker-program/deuces-program.component';
@@ -20,6 +21,7 @@ const PROGRAMS = new Map<string, Type<BaseProgramComponent>>([
   ['slots.exe', SlotsProgramComponent],
   ['jacks.exe', JacksProgramComponent],
   ['deuces.exe', DeucesProgramComponent],
+  ['keno.exe', KenoProgramComponent],
 ]);
 
 @Component({

@@ -1,0 +1,92 @@
+@use 'mixins' as *;
+
+// Down the side of the board, or across the top of it on phones
+:host {
+  --ball: 2.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  @include below(md) {
+    --ball: 2rem;
+    flex-direction: row;
+  }
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  width: var(--ball);
+  border: solid var(--color-border);
+  border-width: 0 2px;
+  overflow: hidden;
+
+  @include below(md) {
+    width: auto;
+    height: var(--ball);
+    border-width: 2px 0;
+  }
+}
+
+.ball {
+  @include flex;
+  box-sizing: border-box;
+  width: var(--ball);
+  height: var(--ball);
+  border: 2px solid var(--color-accent-alt);
+  border-radius: 50%;
+  color: var(--color-accent-alt);
+  font-weight: var(--weight-bold);
+}
+
+// From just out of sight at one end to just out of sight at the other
+.track .ball {
+  $along: calc(var(--progress) * (100% + var(--ball)) - var(--ball));
+  position: absolute;
+  top: $along;
+  left: 0;
+  rotate: calc(var(--progress) * 540deg);
+  transition: var(--step-time) linear;
+  transition-property: top, left, rotate;
+
+  @include below(md) {
+    top: 0;
+    left: $along;
+  }
+}
+
+// Where they come out, and turn out to be a number
+.exit {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: calc(var(--ball) + 1rem);
+  height: calc(var(--ball) + 1rem);
+  border: 2px solid var(--color-border);
+
+  @include below(md) {
+    width: calc(var(--ball) + 0.5rem);
+    height: calc(var(--ball) + 0.5rem);
+  }
+}
+
+.out {
+  color: var(--color-text);
+  animation: flip 180ms ease-out;
+}
+
+@keyframes flip {
+  from { scale: 0 1; }
+}
+
+.out.hit {
+  border-color: var(--color-success);
+  background: var(--color-success);
+  color: var(--color-bg);
+  animation: hit 350ms ease-out;
+}
+
+@keyframes hit {
+  from { scale: 0.6; }
+  40% { scale: 1.5; }
+}

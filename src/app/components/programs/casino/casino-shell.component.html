@@ -80,8 +80,12 @@
       <p>{{ paragraph }}</p>
     }
     <p>Click a bet to raise it. Right-click it, or hold it down, to lower it.</p>
-    @if (!casino.inRun()) {
-      <ng-container [ngTemplateOutlet]="payTableRows" />
+    @if (rules().fullPayTable; as table) {
+      <div class="chart" tabindex="0" role="region" aria-label="All payouts">
+        <ng-container [ngTemplateOutlet]="payTableRows" [ngTemplateOutletContext]="{ table }" />
+      </div>
+    } @else if (!casino.inRun()) {
+      <ng-container [ngTemplateOutlet]="payTableRows" [ngTemplateOutletContext]="{ table: payTable() }" />
     }
     <p>
       Bank your score between {{ casino.handName }}s to end the run and put your chips on the leaderboard. Go broke
@@ -99,26 +103,26 @@
 @if (casino.inRun()) {
   <aside>
     <div class="heading">Payouts</div>
-    <ng-container [ngTemplateOutlet]="payTableRows" />
-    @if (rules().payTable.bonuses; as bonuses) {
+    <ng-container [ngTemplateOutlet]="payTableRows" [ngTemplateOutletContext]="{ table: payTable() }" />
+    @if (payTable().bonuses; as bonuses) {
       <app-casino-bonuses [bonuses]="bonuses" />
     }
   </aside>
 }
 
-<ng-template #payTableRows>
+<ng-template #payTableRows let-table="table">
   <table>
     <thead>
       <tr>
-        @for (heading of rules().payTable.headings; track $index) {
+        @for (heading of table.headings; track $index) {
           <th>{{ heading }}</th>
         }
       </tr>
     </thead>
     <tbody>
-      @for (row of rules().payTable.rows; track $index) {
-        <tr>
-          @let color = rules().payTable.colors?.[$index];
+      @for (row of table.rows; track $index) {
+        <tr [class.won]="$index === table.litRow">
+          @let color = table.colors?.[$index];
           @for (cell of row; track $index) {
             <td [style.color]="$first ? color : null">{{ cell }}</td>
           }

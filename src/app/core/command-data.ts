@@ -222,6 +222,7 @@ export const COMMANDS: Command[] = [
         'slots.exe',
         'jacks.exe',
         'deuces.exe',
+        'keno.exe',
       ];
 
       if (!validPrograms.includes(programName)) {

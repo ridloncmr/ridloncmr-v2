@@ -7,6 +7,7 @@ const ROOT_PROGRAMS = [
   'slots.exe',
   'jacks.exe',
   'deuces.exe',
+  'keno.exe',
 ];
 const STORAGE_KEY = 'sudo';
 

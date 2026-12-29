@@ -87,6 +87,8 @@ export interface PayTable {
   rows: string[][];
   /** CSS colors for the first cell of each row, for games that color what they pay for. */
   colors?: string[];
+  /** The row that applies right now, counting from 0. */
+  litRow?: number;
   /** What doesn't fit in the table, listed under it during a run. */
   bonuses?: Bonus[];
 }
@@ -99,6 +101,10 @@ export interface CasinoRules<Game extends CasinoGame> {
   /** The finer points, a paragraph each. */
   help: string[];
   payTable: PayTable;
+  /** What to show instead during a run, for games where it depends on what you're playing. */
+  livePayTable?(game: Game): PayTable | undefined;
+  /** All of it at once, for the help in games where the pay table only shows a part. */
+  fullPayTable?: PayTable;
   /** Where the chips and scores are saved. Each game has its own. */
   storageKey: string;
   /** The scores to beat. A full board has ten. */

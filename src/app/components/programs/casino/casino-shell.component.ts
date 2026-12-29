@@ -48,6 +48,11 @@ export class CasinoShellComponent<Game extends CasinoGame = CasinoGame> {
 
   protected readonly startingChips = STARTING_CHIPS;
   protected readonly rules = computed(() => this.session().rules);
+  protected readonly payTable = computed(() => {
+    const { inRun, game } = this.session();
+    const { payTable, livePayTable } = this.rules();
+    return (inRun() && livePayTable?.(game())) || payTable;
+  });
   protected readonly buttons = computed(() =>
     this.session()
       .actions()
