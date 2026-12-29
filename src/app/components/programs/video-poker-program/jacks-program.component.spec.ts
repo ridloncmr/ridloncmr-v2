@@ -88,9 +88,28 @@ describe('JacksProgramComponent', () => {
     expect(text()).toContain('Bankroll 3,400');
   });
 
+  it.each([
+    ['Ks 9h 7d 4c 2s', '-20', '-100', 'Bankroll 900', 'No win. Deal again.'],
+    ['Ks Kh Kd 4c 2s', '+40', '+200', 'Bankroll 1,200', 'You win. +200 chips.'],
+  ])('shows what each hand did with %s', (cards, each, total, bankroll, message) => {
+    const { element, text, press } = setup(cards);
+    const chips = () => [...element.querySelectorAll('.chip')].map((chip) => chip.textContent);
+    press('c12345d');
+    expect(chips()).toEqual(Array(5).fill(each));
+    vi.advanceTimersByTime(1200);
+    TestBed.tick();
+    expect(chips()).toEqual([total]);
+    vi.advanceTimersByTime(4000);
+    TestBed.tick();
+    expect(text()).toContain(bankroll);
+    expect(text()).toContain(message);
+  });
+
   it('gives the wager back for a high pair', () => {
     const { text, press } = setup('Ks Kh 7d 4c 2s');
     press('c12345d');
+    vi.advanceTimersByTime(4000);
+    TestBed.tick();
     expect(text()).toContain('You get your wager back. Deal again.');
     expect(text()).toContain('Bankroll 1,000');
   });

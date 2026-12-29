@@ -92,12 +92,9 @@ export abstract class VideoPokerComponent extends BaseProgramComponent {
     ];
   }
 
-  /** Only a draw that comes out ahead gets the whole show. Anything less would slow the game down. */
   private draw(game: videoPoker.Game): void {
     const drawn = videoPoker.draw(game, this.variant.payFor);
-    const { total, stake } = drawn.result!;
-    if (total > 0) this.session.finishHand(drawn, stake);
-    else this.session.update(drawn);
+    this.session.finishHand(drawn, drawn.result!.stake);
   }
 
   private describeResult({ result, drawn }: videoPoker.Game): HandResult | undefined {
@@ -105,11 +102,8 @@ export abstract class VideoPokerComponent extends BaseProgramComponent {
     const { won, stake, total } = result;
     return {
       outcome: total >= 5 * stake ? 'Big win' : 'You win',
-      // The wager crashes into what the hands won
-      bets: [
-        ...won.flatMap((amount, i) => (amount ? [{ name: spotName(i), amount }] : [])),
-        { name: 'Wager', amount: -stake, isSide: true },
-      ],
+      // What each hand came out ahead or behind, with its share of the wager taken off
+      bets: won.map((amount, i) => ({ name: spotName(i), amount: amount - stake / won.length })),
       total,
       lastHand: `Your last hand: ${this.variant.describe(drawn[0])}.`,
       isQuiet: total <= 0,
@@ -117,7 +111,7 @@ export abstract class VideoPokerComponent extends BaseProgramComponent {
   }
 }
 
-/** Where a hand's winnings pop up. */
+/** Where what a hand won or lost pops up. */
 function spotName(hand: number): string {
   return `Hand ${hand + 1}`;
 }
