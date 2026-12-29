@@ -32,7 +32,7 @@
   <div
     class="table"
     [class.closing]="casino.closing()"
-    [class.shake-win]="casino.payout()?.stage === 'total' && casino.payout()!.total > 0"
+    [class.shake-win]="casino.payout()?.stage === 'total' && casino.payout()!.total > 0 && !casino.payout()!.isPartial"
     [class.shake-loss]="casino.payout()?.stage === 'total' && casino.payout()!.total < 0"
     [style.--power]="casino.payout()?.power"
   >

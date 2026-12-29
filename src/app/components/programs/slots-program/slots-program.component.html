@@ -47,6 +47,10 @@
           <span class="edge">{{ edge }}</span>
         </div>
       }
+      <!-- By spin, so each one starts over -->
+      @for (cost of cost() ? [cost()!] : []; track cost.spin) {
+        <span class="taken" aria-hidden="true">-{{ cost.amount | number }}</span>
+      }
       @if (session.payout(); as payout) {
         <app-casino-payout [payout]="payout" />
       }
