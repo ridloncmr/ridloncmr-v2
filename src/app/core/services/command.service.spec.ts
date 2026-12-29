@@ -256,6 +256,7 @@ describe('CommandService', () => {
         'slots.exe',
         'jacks.exe',
         'deuces.exe',
+        'keno.exe',
       ]) {
         expect(JSON.stringify(last())).toContain(`run ${game}`);
       }
