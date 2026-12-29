@@ -138,6 +138,9 @@ export class SlotsProgramComponent extends BaseProgramComponent {
       chips: [],
       subtotal: 0,
       total,
+      extras: [],
+      applied: 0,
+      stake: game.wager,
       isCounted: true,
       // Until it makes up for the wager, along with the rest of the round
       isPartial: slots.amountWon(game) + total < game.wager,
@@ -344,7 +347,9 @@ export class SlotsProgramComponent extends BaseProgramComponent {
     const { result } = game;
     if (result && slots.amountWon(game)) {
       // Bonuses still have to be added to what the reels won
-      const isCounted = Object.keys(result.won).join() === 'reels' && !prefersReducedMotion();
+      // unless it all comes to nothing
+      const isCounted =
+        (Object.keys(result.won).join() === 'reels' || !result.total) && !prefersReducedMotion();
       this.session.finishHand(game, result.wager, isCounted);
     } else this.session.update(game);
   }
@@ -392,6 +397,7 @@ function describeNextStep(game: slots.Game): string {
     if (slots.isBroke(game)) return 'That was your last spin.';
     if (!result) return 'Set your wager, then spin.';
     const won = slots.amountWon(game);
+    if (won && !result.total) return 'You break even. Spin again.';
     return won ? `Paid ${format(won)}. Spin again.` : 'No win. Spin again.';
   }
   const free = round!.free;
@@ -427,8 +433,9 @@ function describeResult({ result }: slots.Game): HandResult | undefined {
   return {
     outcome: total >= 20 * wager ? 'Big win' : 'You win',
     bets,
-    // The wager was taken when the reels started, so this is only what came back
-    total: total + wager,
+    // The wager was taken when the reels started, so this is only what came back. If that's just the
+    // wager, it's not a win.
+    total: total && total + wager,
     lastHand: 'Finished off by a one-armed bandit.',
     isQuiet: total <= 0,
     isPartial: total < 0,

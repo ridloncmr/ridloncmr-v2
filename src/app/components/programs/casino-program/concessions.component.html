@@ -1,0 +1,30 @@
+<p>{{ greeting }}</p>
+<div class="items">
+  @for (item of items(); track item.id) {
+    <section [class]="item.tier" [class.sold]="item.isSold" [style.--tier]="item.color">
+      <div class="tier">{{ item.tierName }}</div>
+      <h3>{{ item.name }}</h3>
+      <p class="pitch">{{ item.pitch }}</p>
+      <p>{{ item.effect }}</p>
+      <button type="button" [disabled]="item.problem" (click)="casino.buy($index)">{{ item.button }}</button>
+      @if (item.problem) {
+        <div class="problem">{{ item.problem }}</div>
+      }
+    </section>
+  }
+</div>
+<button type="button" class="restock" [disabled]="!canRestock()" (click)="casino.restock()">
+  [R]estock for {{ restockPrice() | number }}
+</button>
+
+<div class="heading">Your hands ({{ tray().length }} of {{ traySize }})</div>
+@for (perk of tray(); track perk.id) {
+  <div class="held">
+    <span>
+      <b [style.color]="perk.color">{{ perk.name }}{{ perk.left ? ' x' + perk.left : '' }}.</b> {{ perk.effect }}
+    </span>
+    <button type="button" class="toss" [attr.aria-label]="'Toss ' + perk.name" (click)="casino.toss(perk.id)">Toss</button>
+  </div>
+} @empty {
+  <p>Empty. Like the promise of a hot meal.</p>
+}

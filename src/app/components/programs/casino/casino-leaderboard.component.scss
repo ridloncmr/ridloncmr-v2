@@ -18,7 +18,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 3ch 6ch 1fr 7ch;
+  grid-template-columns: 3ch var(--name-width, 6ch) 1fr 7ch;
   gap: 1ch;
   height: var(--row);
   line-height: var(--row);

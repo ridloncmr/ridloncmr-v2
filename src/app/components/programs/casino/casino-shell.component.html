@@ -46,6 +46,9 @@
 
     <div class="status">
       <span>Bankroll <b class="bankroll">{{ casino.bankroll() | number }}</b></span>
+      @if (casino.seat; as seat) {
+        <app-casino-perks [perks]="seat.perks()" />
+      }
     </div>
   </div>
 }
@@ -58,7 +61,7 @@
       } @else if (casino.payout() || casino.closing()) {
         <!-- Not until it's over. The text would push the buttons up into it on phones. -->
       } @else if (result(); as result) {
-        <app-casino-result [headline]="result.headline" [payouts]="result.payouts" [total]="result.total">
+        <app-casino-result [headline]="result.headline" [payouts]="result.payouts" [extras]="result.extras ?? []" [total]="result.total">
           {{ casino.hint() }}
         </app-casino-result>
       } @else {
@@ -87,14 +90,21 @@
     } @else if (!casino.inRun()) {
       <ng-container [ngTemplateOutlet]="payTableRows" [ngTemplateOutletContext]="{ table: payTable() }" />
     }
-    <p>
-      Bank your score between {{ casino.handName }}s to end the run and put your chips on the leaderboard. Go broke
-      first and you get nothing.
-    </p>
-    <p>
-      Your chips are saved between visits.
-      {{ rules().extra ? 'You can leave at any time.' : 'Leaving mid-hand forfeits your bets.' }}
-    </p>
+    @if (casino.seat; as seat) {
+      @for (perk of seat.perks(); track perk.name) {
+        <p><b [style.color]="perk.color">{{ perk.name }}.</b> {{ perk.text }}</p>
+      }
+      <p>Your chips come with you from table to table. You can leave between {{ casino.handName }}s.</p>
+    } @else {
+      <p>
+        Bank your score between {{ casino.handName }}s to end the run and put your chips on the leaderboard. Go broke
+        first and you get nothing.
+      </p>
+      <p>
+        Your chips are saved between visits.
+        {{ rules().extra ? 'You can leave at any time.' : 'Leaving mid-hand forfeits your bets.' }}
+      </p>
+    }
   </div>
 } @else if (casino.panel() === 'scores') {
   <ng-container [ngTemplateOutlet]="highScores" />

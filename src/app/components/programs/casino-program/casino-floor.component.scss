@@ -1,0 +1,139 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+
+  // The log goes beside the map where there's room, so short screens fit both
+  @media (min-width: 900px) {
+    display: grid;
+    grid-template-columns: 51ch 1fr;
+    gap: 2ch;
+  }
+
+  @media (min-width: 1200px) {
+    grid-template-columns: 84ch 1fr;
+  }
+}
+
+// The narrow map is 51 characters wide, and each is about 0.6 of the font size
+.frame {
+  container-type: inline-size;
+}
+
+.map {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto;
+  font-size: min(1rem, 3.25cqw);
+  line-height: 1.2;
+
+  @media (min-width: 1200px) {
+    font-size: 1rem;
+  }
+}
+
+pre {
+  margin: 0;
+  color: var(--color-border);
+  font: inherit;
+}
+
+// Everything on the carpet goes by character, like the carpet
+.at {
+  position: absolute;
+  top: calc(var(--y) * 1lh);
+  left: calc(var(--x) * 1ch);
+  background: var(--color-bg);
+}
+
+// Only as wide as the row, so the carpet shows in the cut-off corners
+.row {
+  display: block;
+  width: fit-content;
+  background: var(--color-bg);
+}
+
+.door {
+  color: var(--color-success);
+}
+
+.block {
+  @include focus-ring;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-subtle);
+  font: inherit;
+  text-align: left;
+  white-space: pre;
+  cursor: pointer;
+
+  // Not bold, since those letters are wider than spaces and would push the walls out of line
+  .name {
+    color: var(--color-accent-alt);
+  }
+
+  &:hover,
+  &:focus-visible {
+    color: var(--color-text);
+
+    .row {
+      background: linear-gradient(var(--color-highlight) 0 0), var(--color-bg);
+    }
+  }
+}
+
+.service .name {
+  color: var(--color-success);
+}
+
+.hot {
+  color: var(--color-accent);
+
+  .name {
+    color: inherit;
+  }
+
+  .note {
+    animation: blink 1.2s steps(2, jump-none) infinite;
+  }
+}
+
+.short {
+  opacity: 0.5;
+}
+
+.patron {
+  color: var(--color-text-muted);
+}
+
+.you {
+  z-index: 1;
+  // Not bold either, or its `ch` would be wider than the map's and it would drift off course
+  color: var(--color-success);
+}
+
+.log {
+  @include focus-ring;
+  height: 7lh;
+  box-sizing: border-box;
+  margin-top: var(--space-2);
+  padding: var(--space-1) 1ch;
+  border: 2px dashed var(--color-border);
+  overflow-y: auto;
+  font-size: var(--text-sm);
+
+  @media (min-width: 900px) {
+    height: 100%;
+    max-height: calc(28 * 1.2rem); // as tall as the map
+    margin-top: 0;
+  }
+
+  @media (min-width: 1200px) {
+    max-height: calc(24 * 1.2rem);
+  }
+
+  > :last-child {
+    font-weight: var(--weight-bold);
+  }
+}

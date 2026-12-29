@@ -1,4 +1,6 @@
 import { Component, input, signal } from '@angular/core';
+import { signed } from './casino-payout';
+import { Extra } from './casino-rules';
 
 /** How far to drag the toast before letting go dismisses it, in pixels. */
 const SWIPE_DISTANCE = 40;
@@ -26,7 +28,12 @@ const SWIPE_DISTANCE = 40;
       (pointercancel)="reset()"
     >
       <div class="headline">{{ headline() }}</div>
-      <div class="payouts">{{ payouts() }}</div>
+      <div class="payouts">
+        <span>{{ payouts() }}</span>
+        @for (extra of extras(); track extra.name) {
+          <span [style.color]="extra.color">{{ extra.name }} {{ extra.label }} {{ signed(extra.amount) }}</span>
+        }
+      </div>
       <button type="button" aria-label="Dismiss">x</button>
     </div>
     <div class="instead"><ng-content /></div>
@@ -36,9 +43,12 @@ const SWIPE_DISTANCE = 40;
 export class CasinoResultComponent {
   readonly headline = input.required<string>();
   readonly payouts = input.required<string>();
+  /** What the casino did on top of that. */
+  readonly extras = input<readonly Extra[]>([]);
   /** Chips won or lost, for the color. */
   readonly total = input.required<number>();
 
+  protected readonly signed = signed;
   /** Only hides the toast. */
   protected readonly dismissed = signal(false);
   protected readonly start = signal<{ x: number; y: number } | undefined>(undefined);

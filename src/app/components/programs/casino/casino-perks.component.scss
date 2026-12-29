@@ -1,0 +1,51 @@
+@use 'mixins' as *;
+
+// The names line up with whatever is beside them
+:host {
+  display: contents;
+}
+
+button {
+  @include focus-ring;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: help;
+  // Now and then each one swells up like it's about to pop, out of step with the rest
+  animation: perk-swell 15s calc(var(--order) * -3.7s) linear infinite;
+}
+
+[role='tooltip'] {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  left: 50%;
+  z-index: 3;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(100%, 48ch);
+  padding: var(--space-2) 1.5ch;
+  border: 2px solid;
+  background: var(--color-surface-alt);
+  box-shadow: 0 4px 12px var(--color-shadow);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  translate: -50%;
+  pointer-events: none;
+
+  &.below {
+    top: calc(100% + var(--space-1));
+    bottom: auto;
+  }
+}
+
+// Trembles as it grows, holds it in, then lets go. All in the last second and a half.
+@keyframes perk-swell {
+  0%, 90%, to { scale: 1; translate: 0; rotate: 0deg; text-shadow: none; }
+  91.5% { scale: 1.03; translate: -0.5px; rotate: -0.4deg; }
+  93% { scale: 1.05; translate: 0.5px; rotate: 0.4deg; }
+  94.5% { scale: 1.08; translate: -1px; rotate: -0.7deg; }
+  96% { scale: 1.1; translate: 1px; rotate: 0.7deg; }
+  97.5% { scale: 1.12; translate: 0; rotate: 0deg; text-shadow: 0 0 0.5em currentColor; }
+  99% { scale: 0.97; text-shadow: none; }
+}

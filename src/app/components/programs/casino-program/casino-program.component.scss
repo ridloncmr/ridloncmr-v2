@@ -1,0 +1,186 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  position: relative;
+  z-index: 1; // keeps the falling chips behind the text but in front of the terminal
+  max-width: 80ch;
+  color: var(--color-text-muted);
+
+  @include below(sm) {
+    font-size: var(--text-sm);
+  }
+}
+
+// The big map takes all the room there is
+:host(.roomy) {
+  @media (min-width: 1200px) {
+    max-width: none;
+  }
+}
+
+p {
+  max-width: 70ch;
+  margin: var(--space-2) 0;
+}
+
+.title {
+  color: var(--color-accent-alt);
+  font-weight: var(--weight-bold);
+}
+
+.sheet,
+.actions,
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) 2ch;
+}
+
+// The tooltips go by its width
+.sheet {
+  position: relative;
+  z-index: 2;
+  margin: var(--space-1) 0 var(--space-2);
+}
+
+.banner {
+  width: fit-content;
+  margin: var(--space-4) 0;
+  color: var(--color-accent);
+  font-family: inherit;
+  font-size: min(1.5rem, 4vw);
+  line-height: 1;
+}
+
+.vault {
+  text-align: center;
+
+  p {
+    margin-inline: auto;
+  }
+}
+
+.safe {
+  margin-inline: auto;
+  color: var(--color-tier-legendary);
+  text-align: left;
+}
+
+.board {
+  --name-width: 10ch;
+
+  // Longer names have to fit on a phone too
+  @include below(sm) {
+    font-size: min(1rem, 4.2vw);
+  }
+}
+
+.hot,
+.warning {
+  color: var(--color-accent);
+}
+
+.won,
+.perk {
+  color: var(--color-success);
+}
+
+button {
+  @include focus-ring;
+  padding: var(--space-1) 1ch;
+  border: 2px solid;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-accent);
+    color: var(--color-bg);
+  }
+}
+
+.actions {
+  margin: var(--space-3) 0;
+}
+
+.centered {
+  justify-content: center;
+}
+
+.menu {
+  // Across from the title, or at the bottom where there isn't room
+  position: absolute;
+  top: 0;
+  right: 0;
+
+  @include below(md) {
+    position: static;
+    justify-content: center;
+    margin-top: var(--space-2);
+  }
+
+  button {
+    @include link;
+    padding: 0;
+    border: none;
+    color: var(--color-text-subtle);
+
+    &:hover {
+      background: none;
+    }
+  }
+}
+
+.name input {
+  width: 11ch;
+  margin-left: 1ch;
+  padding: 0;
+  border: none;
+  border-bottom: 2px solid var(--color-success);
+  outline: none;
+  background: none;
+  color: var(--color-success);
+  font: inherit;
+  text-transform: uppercase;
+}
+
+fieldset {
+  margin: var(--space-4) 0;
+  padding: 0;
+  border: none;
+}
+
+.role {
+  display: flex;
+  align-items: start;
+  gap: 1ch;
+  margin-top: var(--space-2);
+  padding: var(--space-2) 1ch;
+  border: 2px dashed var(--color-border);
+  cursor: pointer;
+
+  input {
+    @include focus-ring;
+    accent-color: var(--color-success);
+  }
+}
+
+.chosen {
+  border-color: var(--color-success);
+}
+
+.panel {
+  margin: var(--space-3) 0;
+}
+
+th,
+td {
+  padding: 0 3ch 0 0;
+  text-align: right;
+
+  &:nth-child(-n + 2) {
+    text-align: left;
+  }
+}

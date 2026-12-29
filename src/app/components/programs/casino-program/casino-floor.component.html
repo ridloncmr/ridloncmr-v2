@@ -1,0 +1,28 @@
+<div class="frame">
+  <div class="map">
+    <pre aria-hidden="true">{{ map().carpet }}</pre>
+    @for (block of blocks(); track block.place.id) {
+      <!-- No line breaks in the rows, since they'd show -->
+      <button
+        type="button"
+        class="block at"
+        [class.hot]="block.isHot"
+        [class.short]="block.isShort"
+        [class.service]="!block.place.table"
+        [style.--x]="block.x"
+        [style.--y]="block.y"
+        [attr.aria-label]="block.label"
+        (click)="goTo(block.place.id)"
+      >@for (row of block.rows; track $index) {<span class="row" [style.margin-left.ch]="row.indent">@for (part of row.parts; track $index) {<span [class]="part.kind">{{ part.text }}</span>}</span>}</button>
+    }
+    @for (patron of patrons(); track patron.name) {
+      <span class="patron at" aria-hidden="true" [title]="patron.name" [style.--x]="patron.x" [style.--y]="patron.y">{{ patron.glyph }}</span>
+    }
+    <span class="you at" aria-hidden="true" [style.--x]="position().x" [style.--y]="position().y">@</span>
+  </div>
+</div>
+<div #log class="log" role="log" tabindex="0" aria-label="What's happening">
+  @for (line of casino.log(); track line.id) {
+    <div [style.color]="line.color">{{ line.text }}</div>
+  }
+</div>

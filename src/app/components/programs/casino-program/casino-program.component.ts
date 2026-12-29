@@ -1,0 +1,203 @@
+import { DecimalPipe, NgComponentOutlet } from '@angular/common';
+import { afterRenderEffect, Component, computed, ElementRef, inject, signal, Type, viewChild } from '@angular/core';
+import { BaseProgramComponent } from '../base-program.component';
+import { BlackjackProgramComponent } from '../blackjack-program/blackjack-program.component';
+import { CasinoBustedComponent } from '../casino/casino-busted.component';
+import { CasinoLeaderboardComponent } from '../casino/casino-leaderboard.component';
+import { CasinoPerksComponent } from '../casino/casino-perks.component';
+import { Action, buttonText, STARTING_CHIPS } from '../casino/casino-rules';
+import { CasinoSeat } from '../casino/casino-seat';
+import { HoldemProgramComponent } from '../holdem-program/holdem-program.component';
+import { KenoProgramComponent } from '../keno-program/keno-program.component';
+import { SlotsProgramComponent } from '../slots-program/slots-program.component';
+import { ThreeCardProgramComponent } from '../three-card-program/three-card-program.component';
+import { DeucesProgramComponent } from '../video-poker-program/deuces-program.component';
+import { JacksProgramComponent } from '../video-poker-program/jacks-program.component';
+import { CasinoFloorComponent } from './casino-floor.component';
+import { clock, LAST_ROUND, RoleId, ROLES, ROUNDS_PER_HOUR, TRAY_SIZE } from './casino-run';
+import { CasinoRunService, NAME_LENGTH } from './casino-run.service';
+import { ConcessionsComponent } from './concessions.component';
+import { PlaceId } from './floor-map';
+import { TIERS } from './perks';
+import { isTable, TableId, tableName } from './tables';
+
+const GAMES: Record<TableId, Type<BaseProgramComponent>> = {
+  holdem: HoldemProgramComponent,
+  'three-card': ThreeCardProgramComponent,
+  blackjack: BlackjackProgramComponent,
+  slots: SlotsProgramComponent,
+  jacks: JacksProgramComponent,
+  deuces: DeucesProgramComponent,
+  keno: KenoProgramComponent,
+};
+
+const CASINO_ART = `
+ ####  ###   #### # #   #  ###
+#     #   # #     # ##  # #   #
+#     #####  ###  # # # # #   #
+#     #   #     # # #  ## #   #
+ #### #   # ####  # #   #  ###
+`.slice(1, -1);
+
+const VAULT_ART = `
+ ___________________
+|  _______________  |
+| |               | |
+| |    I.O.U.     | |
+| |        - Mgmt | |
+| |_______________| |
+|___________________|
+`.slice(1, -1);
+
+type Screen = 'title' | 'create' | 'floor' | 'concessions' | 'cashier';
+
+/** Every casino game under one roof, on one bankroll, for one night. */
+@Component({
+  selector: 'app-casino-program',
+  imports: [
+    CasinoBustedComponent,
+    CasinoFloorComponent,
+    CasinoLeaderboardComponent,
+    CasinoPerksComponent,
+    ConcessionsComponent,
+    DecimalPipe,
+    NgComponentOutlet,
+  ],
+  providers: [CasinoRunService, { provide: CasinoSeat, useExisting: CasinoRunService }],
+  templateUrl: './casino-program.component.html',
+  styleUrl: './casino-program.component.scss',
+  host: { '[class.roomy]': "view() === 'floor'", '(document:keydown)': 'handleKey($event)' },
+})
+export class CasinoProgramComponent extends BaseProgramComponent {
+  protected readonly casino = inject(CasinoRunService);
+  protected readonly run = this.casino.run;
+
+  private readonly screen = signal<Screen>('title');
+  protected readonly panel = signal<'help' | 'scores' | undefined>(undefined);
+  /** The leaderboard is still doing its thing. */
+  private readonly isBoardBusy = signal(false);
+  private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
+
+  protected readonly view = computed(() => {
+    const ending = this.casino.ending();
+    if (ending) return ending.type;
+    const screen = this.screen();
+    if (screen === 'title' || screen === 'create') return screen;
+    return this.run()?.at ? 'table' : screen;
+  });
+  protected readonly game = computed(() => {
+    const at = this.run()?.at;
+    return at ? GAMES[at] : null;
+  });
+  protected readonly banked = computed(() => {
+    const ending = this.casino.ending();
+    return ending && ending.type !== 'busted' ? ending.banked : undefined;
+  });
+  protected readonly busted = computed(() => {
+    const ending = this.casino.ending();
+    return ending?.type === 'busted' ? ending.run : undefined;
+  });
+  protected readonly time = computed(() => clock(this.run()!));
+  protected readonly hotTable = computed(() => tableName(this.run()!.hot));
+  protected readonly roleName = computed(
+    () => ROLES.find(({ id }) => id === this.run()!.role)!.name,
+  );
+
+  protected readonly art = CASINO_ART;
+  protected readonly vaultArt = VAULT_ART;
+  protected readonly roles = ROLES;
+  protected readonly role = signal<RoleId>('tourist');
+  protected readonly tiers = Object.values(TIERS);
+  protected readonly nameLength = NAME_LENGTH;
+  protected readonly startingChips = STARTING_CHIPS;
+  protected readonly lastRound = LAST_ROUND;
+  protected readonly roundsPerHour = ROUNDS_PER_HOUR;
+  protected readonly traySize = TRAY_SIZE;
+  protected readonly buttonText = buttonText;
+
+  protected readonly actions = computed((): Action[] => {
+    const newGame = { key: 'n', label: 'New night', run: () => this.goTo('create') };
+    const toFloor = () => this.goTo('floor');
+    switch (this.view()) {
+      case 'title':
+        return this.run()
+          ? [{ key: 'c', label: 'Continue', run: () => this.resume() }, newGame]
+          : [newGame];
+      case 'concessions':
+        return [{ key: 'b', label: 'Back to the floor', run: toFloor }];
+      case 'cashier':
+        if (!this.run()?.hands) return [{ key: 'b', label: 'Back to the floor', run: toFloor }];
+        return [
+          { key: 'y', label: 'Yes, cash out', run: () => this.cashOut() },
+          { key: 'n', label: 'No, one more', run: toFloor },
+        ];
+      case 'vault':
+        return [{ key: 'c', label: 'Continue', run: () => this.showBoard() }];
+      case 'banked':
+      case 'busted':
+        return this.isBoardBusy() ? [] : [newGame];
+      default:
+        return [];
+    }
+  });
+  protected readonly menu = computed((): Action[] => [
+    { key: 'h', label: 'Help', run: () => this.toggle('help') },
+    { key: 's', label: 'Scores', run: () => this.toggle('scores') },
+    { key: 'q', label: 'Quit', run: () => this.exitProgram() },
+  ]);
+
+  constructor() {
+    super();
+    afterRenderEffect(() => this.nameInput()?.nativeElement.focus({ preventScroll: true }));
+  }
+
+  protected start(event: Event, name: string): void {
+    event.preventDefault();
+    this.casino.start(name, this.role());
+    this.goTo('floor');
+  }
+
+  protected enter(place: PlaceId): void {
+    this.casino.lastPlace.set(place);
+    this.panel.set(undefined);
+    if (isTable(place)) this.casino.sit(place);
+    else this.goTo(place);
+  }
+
+  protected finishBoard(): void {
+    this.isBoardBusy.set(false);
+  }
+
+  protected handleKey(event: KeyboardEvent): void {
+    if (this.view() === 'table') return; // the game has its own keys
+    if (event.target instanceof HTMLInputElement) return; // typing a name
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    const key = event.key.toLowerCase();
+    [...this.actions(), ...this.menu()].find((action) => action.key === key)?.run();
+  }
+
+  private resume(): void {
+    this.casino.resume();
+    this.goTo('floor');
+  }
+
+  private cashOut(): void {
+    this.isBoardBusy.set(true);
+    this.casino.cashOut();
+  }
+
+  private showBoard(): void {
+    this.isBoardBusy.set(true);
+    this.casino.showBoard();
+  }
+
+  private goTo(screen: Screen): void {
+    this.casino.closeEnding();
+    this.panel.set(undefined);
+    this.screen.set(screen);
+  }
+
+  private toggle(panel: 'help' | 'scores'): void {
+    this.panel.update((open) => (open === panel ? undefined : panel));
+  }
+}

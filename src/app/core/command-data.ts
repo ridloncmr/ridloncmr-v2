@@ -46,8 +46,40 @@ function hangBullets(text: string): string {
     .join('');
 }
 
+/** What `run` can open. Typing the name on its own works too. */
+const PROGRAMS = [
+  'hacker.exe',
+  'holdem.exe',
+  '3card.exe',
+  'blackjack.exe',
+  'slots.exe',
+  'jacks.exe',
+  'deuces.exe',
+  'keno.exe',
+  'casino.exe',
+];
+
+/** The program someone typed, with or without the `.exe`. */
+export function findProgram(typed: string): string | undefined {
+  const name = typed.toLowerCase();
+  return PROGRAMS.find((program) => program === name || program === `${name}.exe`);
+}
+
+/** One for each time root gets turned away, from least to most helpful. */
+const SUPER_HINTS = [
+  'sudo is good. It is not super.',
+  'Hint: you tried sudo. Did you try it with a little more enthusiasm?',
+  'Hint: what do you call a sudo that is <span class="terminal-highlight">super</span>? Put that in front of it.',
+];
+
 /** Says a program needs sudo, with a link to it for those who'd rather not type. */
 export function denyAccess(program: string, service: CommandService): void {
+  if (service.sudo.isRoot()) {
+    // No link this time, since finding the command is the puzzle
+    service.print(`Access denied: ${program} requires super sudo privileges.`);
+    service.print(SUPER_HINTS[Math.min(service.sudo.countDenial(), SUPER_HINTS.length) - 1]);
+    return;
+  }
   const link = commandLink(`sudo run ${program}`, 'Run as administrator');
   service.print(`Access denied: ${program} requires administrator privileges.`);
   service.printTrustedHtml(`<span class="terminal-highlight">${link}</span>`);
@@ -107,7 +139,7 @@ export const COMMANDS: Command[] = [
           </thead>
           <tbody>`;
 
-      COMMANDS.forEach(cmd => {
+      COMMANDS.filter(({ isHidden }) => !isHidden).forEach(cmd => {
         tableHTML += `
           <tr>
               <td>${[cmd.name, ...(cmd.aliases ?? [])].join(', ')}</td>
@@ -213,20 +245,9 @@ export const COMMANDS: Command[] = [
         return;
       }
 
-      const programName = args[0].toLowerCase();
-      const validPrograms = [
-        'hacker.exe',
-        'holdem.exe',
-        '3card.exe',
-        'blackjack.exe',
-        'slots.exe',
-        'jacks.exe',
-        'deuces.exe',
-        'keno.exe',
-      ];
-
-      if (!validPrograms.includes(programName)) {
-        service.print(`Error: ${escapeHtml(programName)} not found.`);
+      const programName = findProgram(args[0]);
+      if (!programName) {
+        service.print(`Error: ${escapeHtml(args[0].toLowerCase())} not found.`);
         return;
       }
 
@@ -335,6 +356,32 @@ export const COMMANDS: Command[] = [
       else service.print('You already have administrator privileges.');
     },
     autoComplete: (typed, service) => service.getCompletions(typed),
+  },
+  {
+    // The other half of the puzzle. `casino.exe` is the only thing that asks for it.
+    name: 'super',
+    isHidden: true,
+    usage: "super sudo <i>&lt;&nbsp;command&nbsp;&gt;</i>",
+    description: 'Runs a command as a super administrator',
+    execute: (args, service) => {
+      if (args[0]?.toLowerCase() !== 'sudo') {
+        service.print(args.length ? 'Only sudo can be super.' : 'Super what?');
+        return;
+      }
+      if (!service.sudo.isRoot()) {
+        service.print("You can't be super until you're sudo.");
+        askForSudo(['super', ...args].join(' '), service);
+        return;
+      }
+      if (!service.sudo.isSuper()) {
+        service.sudo.becomeSuper();
+        service.print('SUPER access granted. Please use it irresponsibly.');
+      }
+      const command = args.slice(1).join(' ');
+      if (command) service.executeCommand(command);
+    },
+    autoComplete: (typed, service) =>
+      /^sudo\s/i.test(typed) ? service.getCompletions(typed) : [],
   },
   {
     name: 'gui',

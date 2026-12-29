@@ -209,7 +209,8 @@ export class KenoProgramComponent extends BaseProgramComponent {
     }
     if (result) {
       const { hits, won } = result;
-      const paid = won ? `Paid ${won.toLocaleString('en-US')}.` : 'No win.';
+      const isEven = won === result.wager;
+      const paid = isEven ? 'You break even.' : won ? `Paid ${won.toLocaleString('en-US')}.` : 'No win.';
       const next = keno.isBroke(game) ? 'That was your last draw.' : 'Draw again.';
       return `Hit ${hits} of ${picks.length}. ${paid} ${next}`;
     }
@@ -226,8 +227,9 @@ function describeResult({ result }: keno.Game): HandResult | undefined {
   return {
     outcome: won >= 20 * wager ? 'Big win' : 'You win',
     bets: [{ name: `${hits} ${hits === 1 ? 'hit' : 'hits'}`, amount: won }],
-    // The wager was taken when the balls started, so this is only what came back
-    total: won,
+    // The wager was taken when the balls started, so this is only what came back. If that's just the
+    // wager, it's not a win.
+    total: won === wager ? 0 : won,
     lastHand: 'Finished off by twenty ping-pong balls.',
     isQuiet: won <= wager,
   };
