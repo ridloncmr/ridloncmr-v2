@@ -14,10 +14,12 @@ import { ThemeToggleComponent } from '../../../../design-system/theme-toggle/the
 export class HeaderComponent {
   private readonly contentService = inject(ContentService);
 
-  // Each top-level folder is a page. The design system isn't content, so it's added by hand.
+  // Each top-level folder is a page. The logo links to ridloncmr, and the design system isn't
+  // content, so it's added by hand.
   protected readonly links = computed(() => [
     ...this.contentService
       .fileSystem()
+      .filter(({ id }) => id !== 'ridloncmr')
       .map(({ id, fileName }) => ({ path: `/${id}`, label: fileName })),
     { path: '/design-system', label: 'Design' },
   ]);

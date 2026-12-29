@@ -1,4 +1,6 @@
-<img class="logo" src="assets/images/VMM-logo.png" alt="Sloth wearing sunglasses" />
+<a class="home" routerLink="/ridloncmr" routerLinkActive="active-link" ariaCurrentWhenActive="page" aria-label="Ridloncmr, home" title="Ridloncmr">
+  <img src="assets/images/VMM-logo.png" alt="" />
+</a>
 <nav>
   @for (link of links(); track link.path) {
     <a [routerLink]="link.path" routerLinkActive="active-link" [attr.data-replace]="link.label">

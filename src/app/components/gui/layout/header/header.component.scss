@@ -31,13 +31,56 @@
   pointer-events: none;
 }
 
-.logo {
-  width: 50px;
+// Swipes like the links do: on hover a pink copy of the sloth slides in from the right
+.home {
+  @include focus-ring;
+  position: relative;
+  flex: none;
+  overflow: hidden;
   border-radius: 50%;
-  box-shadow: 0 0 0 3px var(--color-surface);
+  box-shadow: 0 0 0 3px var(--ring, var(--color-surface));
+  transition: box-shadow var(--duration-base);
 
-  @include below(sm) {
-    width: 32px;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--color-accent) url('/assets/images/VMM-logo.png') center / cover;
+    background-blend-mode: luminosity;
+    transform: translateX(110%);
+    transition: transform var(--duration-base) var(--ease-swipe);
+  }
+
+  &:not(.active-link):hover {
+    &::after {
+      transform: translateX(0);
+    }
+
+    img {
+      transform: translateX(-110%);
+    }
+  }
+
+  &:hover,
+  &.active-link {
+    --ring: var(--color-accent);
+  }
+
+  // Outside the ring
+  &:focus-visible {
+    outline-offset: 4px;
+  }
+
+  img {
+    display: block;
+    width: 50px;
+    border-radius: 50%;
+    transition: transform var(--duration-base) var(--ease-swipe);
+
+    @include below(sm) {
+      width: 32px;
+    }
   }
 }
 
@@ -47,13 +90,18 @@ nav {
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-4);
 
-  @include below(sm) {
+  @include below(md) {
     gap: var(--space-1) var(--space-2);
+  }
+
+  @include below(sm) {
+    justify-content: space-between;
+    gap: var(--space-1);
   }
 }
 
 // On hover the label slides out to the left while an accent copy slides in from the right
-a {
+nav a {
   @include focus-ring;
   position: relative;
   padding: 0 var(--space-1);
@@ -68,6 +116,11 @@ a {
   @include below(md) {
     font-size: var(--text-sm);
     line-height: 26px;
+  }
+
+  // Keeps the links on one line on the narrowest phones
+  @include below(sm) {
+    padding: 0 2px;
   }
 
   &::before,
@@ -91,7 +144,7 @@ a {
     content: attr(data-replace) / '';
     top: 0;
     height: 100%;
-    padding: 0 var(--space-1);
+    padding: inherit;
     color: var(--color-accent);
     transform: translateX(200%);
   }
