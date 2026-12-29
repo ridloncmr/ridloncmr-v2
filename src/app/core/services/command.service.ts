@@ -3,12 +3,14 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { COMMANDS, commandLink, escapeHtml } from '../command-data';
 import { FileNode } from '../models/file-node.model';
+import { readFlag, saveFlag } from '../stored-flag';
 import { ContentService } from './content.service';
 import { SudoService } from './sudo.service';
 import { ThemeService } from './theme.service';
 
 const HISTORY_KEY = 'terminal-history';
 const HISTORY_LIMIT = 50;
+const GLITCH_KEY = 'glitch';
 
 // The names people should learn come first
 const COMMAND_NAMES = [
@@ -36,7 +38,7 @@ export class CommandService {
     ),
   ]);
   private readonly path = signal<readonly string[]>([]);
-  private readonly glitching = signal(true);
+  private readonly glitching = signal(readFlag(GLITCH_KEY, true));
   private readonly entered = signal<readonly string[]>(readHistory());
 
   /** Commands from this visit and earlier ones, oldest first. */
@@ -191,6 +193,7 @@ export class CommandService {
 
   setGlitchEffects(enabled: boolean): void {
     this.glitching.set(enabled);
+    saveFlag(GLITCH_KEY, enabled);
   }
 
   private findCommand(name: string) {

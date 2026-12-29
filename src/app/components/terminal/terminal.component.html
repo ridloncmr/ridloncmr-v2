@@ -1,15 +1,36 @@
-<app-terminal-branding />
-<div class="terminal">
-  <app-terminal-info />
-  <div class="terminal-body">
-    <router-outlet />
+<!-- The router creates this page before it fills in any bindings, and the browser can paint in
+     between. A block is created and filled in together, so collapsed panels never flash open. -->
+@if (true) {
+  <app-terminal-branding />
+  <div class="terminal">
+    <app-terminal-info />
+    <div class="terminal-body">
+      <router-outlet />
+    </div>
   </div>
-</div>
-<div class="actions">
-  <a class="icon-button" routerLink="/ridloncmr" aria-label="Open the website" title="Open the website">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 5h18v14H3zM3 10h18" />
-    </svg>
-  </a>
-  <app-theme-toggle />
-</div>
+  <div class="actions">
+    <a class="icon-button gui-link" routerLink="/ridloncmr" aria-label="Open the website" title="Open the website">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 5h18v14H3zM3 10h18" />
+      </svg>
+    </a>
+    <!-- Like the theme button, it leaves focus in the prompt -->
+    <button
+      type="button"
+      class="icon-button"
+      aria-label="Glitch effects"
+      [attr.aria-pressed]="isGlitching()"
+      [title]="isGlitching() ? 'Turn off glitch effects' : 'Turn on glitch effects'"
+      (mousedown)="$event.preventDefault()"
+      (click)="commandService.setGlitchEffects(!isGlitching())"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M13 2 5 13.5h6L10 22l9-12h-6.5z" />
+        @if (!isGlitching()) {
+          <path d="M3 3l18 18" />
+        }
+      </svg>
+    </button>
+    <app-theme-toggle />
+  </div>
+}

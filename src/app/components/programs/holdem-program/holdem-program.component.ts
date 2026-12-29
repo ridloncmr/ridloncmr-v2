@@ -17,6 +17,10 @@ interface Action {
   key: string;
   label: string;
   disabled?: boolean;
+  /** Out of sight until it applies. It keeps its place, so a double tap on Check can't hit Fold. */
+  hidden?: boolean;
+  /** Starts a row of its own in the bar on small screens. */
+  startsRow?: boolean;
   run: () => void;
 }
 
@@ -71,8 +75,6 @@ export class HoldemProgramComponent extends BaseProgramComponent {
   protected readonly started = signal(false);
   /** Asking whether to give up the current run. */
   protected readonly confirming = signal(false);
-  /** The most chips held since the program opened. */
-  protected readonly sessionHigh = signal(this.saved.chips);
   /** The most chips ever held, in this run or a scored one. */
   protected readonly lifetimeHigh = computed(() =>
     Math.max(this.game().peak, this.scores()[0]?.peak ?? 0),
@@ -185,12 +187,14 @@ export class HoldemProgramComponent extends BaseProgramComponent {
       disabled: multiple * game.ante > game.chips,
       run: () => this.update(holdem.bet(game, multiple)),
     }));
-    // Both always show, so the choices are clear. You can only fold once you can't check.
+    // You can only fold once you can't check
     const isRiver = game.phase === 'river';
+    const check = { key: 'c', label: 'Check', run: () => this.update(holdem.check(game)) };
+    const fold = { key: 'f', label: 'Fold', run: () => this.update(holdem.fold(game)) };
     return [
       ...bets,
-      { key: 'c', label: 'Check', disabled: isRiver, run: () => this.update(holdem.check(game)) },
-      { key: 'f', label: 'Fold', disabled: !isRiver, run: () => this.update(holdem.fold(game)) },
+      { ...check, disabled: isRiver, hidden: isRiver, startsRow: true },
+      { ...fold, disabled: !isRiver, hidden: !isRiver },
     ];
   });
   /** Whether the table's own buttons cover every action, so wide screens need no others. */
@@ -198,15 +202,15 @@ export class HoldemProgramComponent extends BaseProgramComponent {
     () =>
       this.started() && !this.ended() && !this.confirming() && !holdem.isBroke(this.game()),
   );
-  /** The buttons beside the cards. They keep their places, and are disabled when they don't apply. */
+  /** The buttons beside the cards. Each has its own place. */
   protected readonly handButtons = computed(() =>
     ['Deal', 'Check', 'Fold'].map((label): Action => {
       const key = label[0].toLowerCase();
       const action = this.playing() && this.actions().find((action) => action.key === key);
-      return action || { key, label, disabled: true, run: () => {} };
+      return action || { key, label, disabled: true, hidden: true, run: () => {} };
     }),
   );
-  /** The Play bets under the ante and blind. Between hands, the first ones of the next hand. */
+  /** The Play bets under the ante and blind. Hidden between hands, when the next ones hold their space. */
   protected readonly playButtons = computed(() => {
     const game = this.game();
     const multiples = holdem.playOptions(
@@ -278,7 +282,6 @@ export class HoldemProgramComponent extends BaseProgramComponent {
 
   private update(game: holdem.Game): void {
     this.game.set(game);
-    this.sessionHigh.update((high) => Math.max(high, game.chips));
     save(game, this.scores());
   }
 

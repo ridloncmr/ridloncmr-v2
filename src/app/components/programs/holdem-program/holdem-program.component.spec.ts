@@ -55,16 +55,18 @@ describe('HoldemProgramComponent', () => {
     expect(hidden()).toBe(7);
   });
 
-  it('always shows check and fold, but only allows one of them', () => {
+  it('hides deal, check and fold until they apply', () => {
     const { element, press } = setup();
-    const disabled = () =>
-      [...element.querySelectorAll('.bar button:disabled')].map((button) => button.textContent);
-    press('nd');
-    expect(disabled()).toEqual(['[F]old']);
-    press('fc');
-    expect(disabled()).toEqual(['[F]old']);
-    press('c');
-    expect(disabled()).toEqual(['[C]heck']);
+    const hidden = (bar: string) =>
+      [...element.querySelectorAll(`${bar} button.waiting`)].map((button) => button.textContent);
+    press('n');
+    expect(hidden('.field')).toEqual(['[C]heck', '[F]old']);
+    press('d');
+    expect(hidden('.field')).toEqual(['[D]eal', '[F]old']);
+    expect(hidden('.bar')).toEqual(['[F]old']);
+    press('fcc'); // the first key does nothing yet
+    expect(hidden('.field')).toEqual(['[D]eal', '[C]heck']);
+    expect(hidden('.bar')).toEqual(['[C]heck']);
   });
 
   it('plays a hand with the buttons on the table', () => {
@@ -80,7 +82,9 @@ describe('HoldemProgramComponent', () => {
     };
     press('n');
     expect(enabled()).toEqual(['[D]eal']);
+    expect(element.querySelector('.play.waiting')).not.toBeNull();
     click('[D]eal');
+    expect(element.querySelector('.play.waiting')).toBeNull();
     expect(enabled()).toEqual(['[C]heck', '[4]x40', '[3]x30']);
     click('[C]heck');
     expect(enabled()).toEqual(['[C]heck', '[2]x20']);
@@ -154,7 +158,7 @@ describe('HoldemProgramComponent', () => {
     });
     expect(text()).toContain('You have 1,500 chips after 7 hands.');
     press('c');
-    for (const stat of ['Bankroll 1,500', 'Session high 1,500', 'Lifetime high 3,000']) {
+    for (const stat of ['Bankroll 1,500', 'Lifetime high 3,000']) {
       expect(text()).toContain(stat);
     }
   });

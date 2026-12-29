@@ -2,9 +2,15 @@
 
 .branding-box {
   @include flex(column);
+  box-sizing: border-box;
+  min-height: 62px; // room for the buttons in its corners
   padding: var(--space-3);
   border: 2px solid var(--color-border);
   text-align: center;
+
+  &.collapsed {
+    padding-block: 0;
+  }
 
   p {
     margin: 0;
@@ -17,14 +23,51 @@
   }
 }
 
+.animated {
+  &,
+  .glitch-text,
+  .details {
+    transition: var(--duration-base) ease-in-out;
+    transition-property: padding, grid-template-rows, visibility;
+  }
+}
+
+h1 {
+  margin: 0;
+}
+
+// A grid row can animate to the height of its content, which depends on how the text wraps
+.details {
+  display: grid;
+  grid-template-rows: 1fr;
+
+  > div {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .collapsed & {
+    grid-template-rows: 0fr;
+    visibility: hidden;
+  }
+}
+
 .glitch-text {
   @include flex;
-  margin: 0;
+  @include focus-ring;
   padding: var(--space-3);
+  border: none;
+  background: none;
   color: var(--color-accent);
+  font: inherit;
   font-size: 1.75rem;
+  cursor: pointer;
   letter-spacing: 1.5px;
   text-transform: uppercase;
+
+  .collapsed & {
+    padding-block: var(--space-2);
+  }
 
   @include below(sm) {
     font-size: var(--text-lg);

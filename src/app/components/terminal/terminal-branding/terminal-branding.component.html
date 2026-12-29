@@ -1,11 +1,24 @@
-<div class="branding-box">
-  <h1 class="glitch-text">
-    @for (letter of glitchedLetters(); track $index + letter) {
-      <span [class.slot-reel]="isGlitching()">
-        {{ letter }}
-      </span>
-    }
+<div class="branding-box" [class.collapsed]="isCollapsed()" [class.animated]="isAnimated()">
+  <h1>
+    <button
+      type="button"
+      class="glitch-text"
+      aria-label="Christian Ridlon"
+      [attr.aria-expanded]="!isCollapsed()"
+      [title]="isCollapsed() ? 'Expand the header' : 'Collapse the header'"
+      (click)="toggleCollapse()"
+    >
+      @for (letter of glitchedLetters(); track $index + letter) {
+        <span [class.slot-reel]="isGlitching()">
+          {{ letter }}
+        </span>
+      }
+    </button>
   </h1>
-  <p class="tagline">Developer | Problem Solver | Scorpion King CGI Apologist</p>
-  <p class="subtext">The system has encountered an unknown anomaly...</p>
+  <div class="details">
+    <div>
+      <p class="tagline">Developer | Problem Solver | Scorpion King CGI Apologist</p>
+      <p class="subtext">The system has encountered an unknown anomaly...</p>
+    </div>
+  </div>
 </div>

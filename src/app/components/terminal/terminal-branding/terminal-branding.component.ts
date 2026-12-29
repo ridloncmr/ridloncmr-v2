@@ -2,8 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, interval } from 'rxjs';
 import { CommandService } from '../../../core/services/command.service';
+import { readFlag, saveFlag } from '../../../core/stored-flag';
 
 const NAME = 'christian ridlon';
+
+const STORAGE_KEY = 'header-collapsed';
 
 const SUBSTITUTIONS: Partial<Record<string, string[]>> = {
   i: ['1', '!'],
@@ -28,6 +31,10 @@ export class TerminalBrandingComponent {
 
   protected readonly glitchedLetters = signal<readonly string[]>([...NAME]);
   protected readonly isGlitching = signal(false);
+  /** Leaves only the name, for more room below. Remembered between visits. */
+  protected readonly isCollapsed = signal(readFlag(STORAGE_KEY));
+  /** Off until the first click, so a page load doesn't replay the collapse. */
+  protected readonly isAnimated = signal(false);
 
   constructor() {
     // Glitch every 3-8 seconds, for 800ms
@@ -41,6 +48,12 @@ export class TerminalBrandingComponent {
         this.animateLetterGlitch();
         setTimeout(() => this.isGlitching.set(false), 800);
       });
+  }
+
+  protected toggleCollapse(): void {
+    this.isAnimated.set(true);
+    this.isCollapsed.update((collapsed) => !collapsed);
+    saveFlag(STORAGE_KEY, this.isCollapsed());
   }
 
   private animateLetterGlitch(): void {

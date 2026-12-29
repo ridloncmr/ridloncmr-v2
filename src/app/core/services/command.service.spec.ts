@@ -36,6 +36,13 @@ describe('CommandService', () => {
     expect(service.isGlitching()).toBe(true);
   });
 
+  it('remembers the glitch flag', () => {
+    expect(service.isGlitching()).toBe(true);
+    service.setGlitchEffects(false);
+    const nextVisit = TestBed.runInInjectionContext(() => new CommandService());
+    expect(nextVisit.isGlitching()).toBe(false);
+  });
+
   it('changes the theme, and explains itself on a bad option', () => {
     service.executeCommand('theme dark');
     expect(service.themeService.preference()).toBe('dark');

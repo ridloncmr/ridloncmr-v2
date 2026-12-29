@@ -6,6 +6,7 @@ import { TerminalInfoComponent } from './terminal-info.component';
 
 describe('TerminalInfoComponent', () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.useFakeTimers();
     TestBed.configureTestingModule({
       providers: [
@@ -57,6 +58,35 @@ describe('TerminalInfoComponent', () => {
     router.navigateByUrl('/program?executable=holdem.exe');
     await advance(100);
     expect(element.querySelector('.collapsed')).not.toBeNull();
+  });
+
+  it('copies the session ID when clicked, without opening the panel', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const { element, advance, click } = setup();
+    click();
+    const button = element.querySelector('button')!;
+    const sessionId = button.textContent!;
+    expect(sessionId).toMatch(/^\d{7}$/);
+
+    button.click();
+    await advance(0);
+    expect(writeText).toHaveBeenCalledWith(sessionId);
+    expect(button.textContent).toBe('Copied!');
+    expect(element.querySelector('.collapsed')).not.toBeNull();
+    await advance(1500);
+    expect(button.textContent).toBe(sessionId);
+    vi.unstubAllGlobals();
+  });
+
+  it('starts collapsed if it was left that way, without the animation', () => {
+    const first = setup();
+    first.click();
+    expect(first.element.querySelector('.collapsed.animated')).not.toBeNull();
+
+    const { element } = setup();
+    expect(element.querySelector('.collapsed-line')).not.toBeNull();
+    expect(element.querySelector('.animated')).toBeNull();
   });
 
   it('skips the intro when collapsed', async () => {

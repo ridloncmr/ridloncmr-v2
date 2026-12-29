@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
+import { CommandService } from '../../core/services/command.service';
 import { ThemeToggleComponent } from '../../design-system/theme-toggle/theme-toggle.component';
 import { TerminalBrandingComponent } from './terminal-branding/terminal-branding.component';
 import { TerminalInfoComponent } from './terminal-info/terminal-info.component';
@@ -17,4 +18,7 @@ import { TerminalInfoComponent } from './terminal-info/terminal-info.component';
   styleUrl: './terminal.component.scss',
   host: { 'data-surface': 'terminal' },
 })
-export class TerminalComponent {}
+export class TerminalComponent {
+  protected readonly commandService = inject(CommandService);
+  protected readonly isGlitching = this.commandService.isGlitching;
+}

@@ -10,9 +10,12 @@
   font-size: var(--text-sm);
   overflow: hidden;
   cursor: pointer;
-  transition:
-    height var(--duration-base) ease-in-out,
-    padding var(--duration-base) ease-in-out;
+
+  &.animated {
+    transition:
+      height var(--duration-base) ease-in-out,
+      padding var(--duration-base) ease-in-out;
+  }
 
   &.glitch {
     animation: glitch 0.3s ease-in-out;
@@ -39,11 +42,26 @@
 .system-info {
   @include flex(column, center, stretch);
   height: 100%;
+
+  // The status can wrap on phones, so close up the lines to fit them all
+  @include below(sm) {
+    p {
+      margin: var(--space-1) 0;
+    }
+
+    .typing-text {
+      display: inline;
+      white-space: pre-wrap;
+    }
+  }
 }
 
 .collapsed-line {
   @include flex(row, space-between, center);
-  animation: scroll-up var(--duration-base) ease-in-out forwards;
+
+  .animated & {
+    animation: scroll-up var(--duration-base) ease-in-out forwards;
+  }
 }
 
 .system-label,
@@ -53,6 +71,16 @@
 
 .system-label {
   font-weight: var(--weight-bold);
+}
+
+button {
+  @include focus-ring;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: inherit;
 }
 
 .typing-text {

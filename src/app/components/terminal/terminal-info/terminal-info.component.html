@@ -2,6 +2,7 @@
   class="info-container"
   [class.glitch]="isGlitching()"
   [class.collapsed]="isCollapsed()"
+  [class.animated]="isAnimated()"
   (click)="toggleCollapse()"
   >
   @if (isBootComplete()) {
@@ -11,7 +12,14 @@
         @for (info of systemInfo(); track info.label) {
           <p>
             <span class="system-label">{{ info.label }} </span>
-            <span class="typing-text">{{ info.displayedValue }}</span>
+            @if (info.isSessionId) {
+              <ng-container
+                [ngTemplateOutlet]="copyButton"
+                [ngTemplateOutletContext]="{ value: info.displayedValue }"
+              />
+            } @else {
+              <span class="typing-text">{{ info.displayedValue }}</span>
+            }
             <!-- Simulated cursor -->
             @if (info.isTyping) {
               <span class="terminal-cursor">█</span>
@@ -40,8 +48,21 @@
       </span>
       <span>
         <span class="system-label">Session ID: </span>
-        <span class="typing-text">{{ sessionId }}</span>
+        <ng-container
+          [ngTemplateOutlet]="copyButton"
+          [ngTemplateOutletContext]="{ value: sessionId }"
+        />
       </span>
     </div>
   }
 </div>
+
+<!-- A secret: nothing says it can be clicked. The cursor stays in the prompt, ready to paste. -->
+<ng-template #copyButton let-value="value">
+  <button
+    type="button"
+    class="typing-text"
+    (mousedown)="$event.preventDefault()"
+    (click)="copySessionId($event)"
+  >{{ isCopied() ? 'Copied!' : value }}</button>
+</ng-template>

@@ -1,9 +1,11 @@
+import { Location, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, interval, Subscription, take, timer } from 'rxjs';
 import { CommandService } from '../../../core/services/command.service';
 import { SudoService } from '../../../core/services/sudo.service';
+import { readFlag, saveFlag } from '../../../core/stored-flag';
 
 // Each delay counts from the line before it
 const BOOT_LINES = [
@@ -16,6 +18,8 @@ const BOOT_LINES = [
 ];
 const BOOT_CLEAR_DELAY_MS = 2000;
 const TYPING_SPEED_MS = 50;
+const COPIED_MS = 1500;
+const STORAGE_KEY = 'system-info-collapsed';
 
 interface InfoLine {
   label: string;
@@ -27,6 +31,7 @@ interface InfoLine {
 
 @Component({
   selector: 'app-terminal-info',
+  imports: [NgTemplateOutlet],
   templateUrl: './terminal-info.component.html',
   styleUrl: './terminal-info.component.scss',
 })
@@ -43,7 +48,7 @@ export class TerminalInfoComponent {
 
   private readonly infoLines = signal<readonly InfoLine[]>([
     createInfoLine('System:', this.osName, 3500),
-    createInfoLine('Status:', '[ERROR] Unstable Environment Detected', 3800),
+    createInfoLine('Status:', '[ERROR] Unstable Environment', 3800),
     createInfoLine('Connection:', 'Encrypted', 4100),
     createInfoLine('Session ID:', this.sessionId, 4400),
   ]);
@@ -52,28 +57,37 @@ export class TerminalInfoComponent {
       label,
       displayedValue: value.slice(0, typedLength),
       isTyping,
+      isSessionId: value === this.sessionId,
     })),
   );
 
   protected readonly isGlitching = signal(false);
   protected readonly isBootComplete = signal(false);
-  protected readonly isCollapsed = signal(false);
+  /** Remembered between visits. Programs collapse it too, since they need the room. */
+  protected readonly isCollapsed = signal(
+    readFlag(STORAGE_KEY) || isProgram(inject(Location).path()),
+  );
+  /** Off until it's toggled, so a page load doesn't replay the collapse. */
+  protected readonly isAnimated = signal(false);
+  /** Says so in place of the session ID for a moment. */
+  protected readonly isCopied = signal(false);
+  private copiedTimer?: ReturnType<typeof setTimeout>;
 
   // Every boot and typing timer, so collapsing the panel can skip the intro
   private readonly intro = new Subscription();
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.intro.unsubscribe());
-    this.simulateBoot();
+    if (this.isCollapsed()) this.skipIntro();
+    else this.simulateBoot();
 
-    // Programs need the room
     inject(Router)
       .events.pipe(
-        filter((event) => event instanceof NavigationEnd && event.url.startsWith('/program')),
+        filter((event) => event instanceof NavigationEnd && isProgram(event.url)),
         takeUntilDestroyed(),
       )
       .subscribe(() => {
-        if (!this.isCollapsed()) this.toggleCollapse();
+        if (!this.isCollapsed()) this.setCollapsed(true);
       });
 
     // Glitch every 3-10 seconds
@@ -88,16 +102,35 @@ export class TerminalInfoComponent {
       });
   }
 
-  protected toggleCollapse(): void {
-    this.isCollapsed.update((collapsed) => !collapsed);
-
-    if (this.isCollapsed()) {
-      this.intro.unsubscribe();
-      this.isBootComplete.set(true);
-      this.infoLines.update((lines) =>
-        lines.map((line) => ({ ...line, typedLength: line.value.length, isTyping: false })),
-      );
+  protected async copySessionId(event: Event): Promise<void> {
+    event.stopPropagation(); // the panel would collapse
+    try {
+      await navigator.clipboard.writeText(this.sessionId);
+    } catch {
+      return; // Browsers can refuse, and the ID is still there to type
     }
+    this.isCopied.set(true);
+    clearTimeout(this.copiedTimer);
+    this.copiedTimer = setTimeout(() => this.isCopied.set(false), COPIED_MS);
+  }
+
+  protected toggleCollapse(): void {
+    this.setCollapsed(!this.isCollapsed());
+    saveFlag(STORAGE_KEY, this.isCollapsed());
+  }
+
+  private setCollapsed(collapsed: boolean): void {
+    this.isAnimated.set(true);
+    this.isCollapsed.set(collapsed);
+    if (collapsed) this.skipIntro();
+  }
+
+  private skipIntro(): void {
+    this.intro.unsubscribe();
+    this.isBootComplete.set(true);
+    this.infoLines.update((lines) =>
+      lines.map((line) => ({ ...line, typedLength: line.value.length, isTyping: false })),
+    );
   }
 
   private simulateBoot(): void {
@@ -145,4 +178,8 @@ export class TerminalInfoComponent {
 
 function createInfoLine(label: string, value: string, delay: number): InfoLine {
   return { label, value, delay, typedLength: 0, isTyping: false };
+}
+
+function isProgram(url: string): boolean {
+  return url.startsWith('/program');
 }

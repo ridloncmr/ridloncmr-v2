@@ -263,6 +263,18 @@ button {
   }
 }
 
+.row-break {
+  flex-basis: 100%;
+
+  .field & {
+    display: none;
+  }
+}
+
+.waiting {
+  visibility: hidden;
+}
+
 .menu {
   // Across from the title, or under the controls where there isn't room
   position: absolute;
@@ -297,12 +309,12 @@ td {
 // The pay table, beside the field where there's room and below it where there isn't
 aside {
   margin-top: var(--space-4);
-  white-space: nowrap;
 
   @media (min-width: 1200px) {
     position: absolute;
     top: 1rem;
     left: calc(100% + 4ch);
+    white-space: nowrap;
   }
 }
 
@@ -338,5 +350,10 @@ aside {
 
   .menu {
     column-gap: 1ch;
+  }
+
+  // Small enough for both to share a line
+  .status {
+    font-size: var(--text-xs);
   }
 }

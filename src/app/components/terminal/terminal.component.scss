@@ -43,5 +43,17 @@
   @include below(sm) {
     left: var(--space-4);
     justify-content: space-between;
+    pointer-events: none; // the name is between them, and clicking it collapses the header
+
+    > * {
+      pointer-events: auto;
+    }
+  }
+}
+
+// Three buttons don't fit beside the name on small screens. The `gui` command still goes there.
+.gui-link {
+  @media (max-width: 600px) {
+    display: none;
   }
 }

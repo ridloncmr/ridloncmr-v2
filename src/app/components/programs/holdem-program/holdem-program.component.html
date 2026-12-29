@@ -81,7 +81,7 @@
         <span class="spot">{{ format(game().ante) }}</span>
         <span class="name">Blind</span>
       </div>
-      <div class="actions main field play">
+      <div class="actions main field play" [class.waiting]="!playing() || game().phase === 'betting'">
         @for (play of playButtons(); track play.multiple) {
           <button
             type="button"
@@ -96,7 +96,6 @@
 
     <div class="status">
       <span>Bankroll <b>{{ format(game().chips) }}</b></span>
-      <span>Session high <b>{{ format(sessionHigh()) }}</b></span>
       <span>Lifetime high <b>{{ format(lifetimeHigh()) }}</b></span>
     </div>
   </div>
@@ -134,8 +133,17 @@
     </p>
     <p>
       The dealer needs a pair to qualify. Without one, your ante comes back unless you folded. The
-      Blind only pays when you win with a straight or better. Trips is a side bet on your own hand
-      and pays even if the dealer wins or you fold.
+      Blind only pays when you win with a straight or better.
+    </p>
+    <p>
+      Trips is a side bet on your own hand. It pays for three of a kind or better, even if the
+      dealer wins.
+    </p>
+    <p>
+      Folding gives up your ante and blind, but not a winning Trips bet. You can only fold on the
+      last round, and it rarely comes up with a hand that good. The usual case is three of a kind
+      on the board: the dealer has it too, so if your other cards are low, you can fold, save the
+      Play bet and still collect on Trips.
     </p>
     @if (!started() || ended()) {
       <ng-container [ngTemplateOutlet]="payTableRows" />
@@ -191,7 +199,10 @@
 
 <ng-template #buttons let-actions="actions">
   @for (action of actions; track $index) {
-    <button type="button" [disabled]="action.disabled" (click)="action.run()">{{ buttonText(action) }}</button>
+    @if (action.startsRow) {
+      <span class="row-break"></span>
+    }
+    <button type="button" [class.waiting]="action.hidden" [disabled]="action.disabled" (click)="action.run()">{{ buttonText(action) }}</button>
   }
 </ng-template>
 
