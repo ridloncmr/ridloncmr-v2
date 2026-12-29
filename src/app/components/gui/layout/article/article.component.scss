@@ -3,19 +3,25 @@
 app-card {
   position: relative;
   width: 100%;
-  max-width: 1100px;
-  line-height: var(--leading-normal);
+  max-width: 800px; // keeps lines short enough to read comfortably
 }
 
 p {
-  font-size: 1.125rem;
   overflow-wrap: break-word;
   white-space: pre-wrap;
 
   // Headings arrive through innerHTML, and the blank lines around them already space them out
   ::ng-deep :is(h2, h3, h4, h5) {
+    @include type-title;
     margin: 0;
-    line-height: var(--leading-tight);
+  }
+
+  ::ng-deep h2 {
+    @include type-subheading;
+  }
+
+  ::ng-deep :is(h4, h5) {
+    font-size: var(--text-md);
   }
 
   ::ng-deep a {

@@ -11,15 +11,15 @@
 }
 
 .greeting {
-  font-family: var(--font-sans);
   font-size: var(--text-display);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-bold);
   line-height: 1;
 }
 
 .roles {
   margin-top: var(--space-8);
   font-size: clamp(var(--text-lg), 5vw, var(--text-3xl));
+  line-height: var(--leading-tight);
 
   div {
     padding-top: var(--space-3);
@@ -36,7 +36,6 @@
 }
 
 .intro-text {
-  line-height: var(--leading-normal);
   white-space: pre-line; // blank lines separate paragraphs
 }
 
@@ -70,9 +69,8 @@
 }
 
 .featured-heading {
+  @include type-heading;
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-2xl);
   animation: pulse 2s infinite alternate ease-in-out;
 }
 

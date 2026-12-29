@@ -9,6 +9,8 @@
   color: var(--color-on-accent);
   font-family: var(--font-body);
   font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-normal);
   cursor: pointer;
   transition:
     background var(--duration-base) ease-in-out,
@@ -33,6 +35,4 @@
   @include link;
   padding: 0;
   background: none;
-  font-size: var(--text-xs);
-  letter-spacing: 0.05rem;
 }

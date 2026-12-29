@@ -52,9 +52,15 @@ export class ResumeCardComponent {
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       if (typeof ResizeObserver === 'undefined') return; // missing in jsdom
-      const observer = new ResizeObserver(() => this.measure());
+      const measure = () => this.measure();
+      const observer = new ResizeObserver(measure);
       observer.observe(this.text().nativeElement);
-      destroyRef.onDestroy(() => observer.disconnect());
+      // Text can rewrap when the web font arrives without the card changing size
+      document.fonts?.addEventListener('loadingdone', measure);
+      destroyRef.onDestroy(() => {
+        observer.disconnect();
+        document.fonts?.removeEventListener('loadingdone', measure);
+      });
     });
   }
 

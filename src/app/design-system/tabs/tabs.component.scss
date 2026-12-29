@@ -16,7 +16,8 @@ button {
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-normal);
   cursor: pointer;
   transition: color var(--duration-base);
 

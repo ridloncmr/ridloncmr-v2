@@ -4,7 +4,7 @@
 .script {
   max-width: 38em;
   margin: var(--space-8) auto 0;
-  font-family: 'Courier New', Courier, monospace;
+  font-family: var(--font-script);
   font-size: var(--text-md);
   line-height: var(--leading-tight);
   white-space: normal;

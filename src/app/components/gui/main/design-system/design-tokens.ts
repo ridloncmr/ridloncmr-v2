@@ -30,10 +30,10 @@ export const COLOR_TOKENS: TokenInfo[] = [
 export const TYPE_TOKENS: TokenInfo[] = [
   { name: '--text-3xl', use: 'Hero text' },
   { name: '--text-2xl', use: 'Page headings' },
-  { name: '--text-xl', use: 'Section headings' },
+  { name: '--text-xl', use: 'Section headings, terminal banner' },
   { name: '--text-lg', use: 'Card titles, navigation' },
-  { name: '--text-md', use: 'Body text, terminal input' },
-  { name: '--text-sm', use: 'Buttons, tabs, subtitles' },
+  { name: '--text-md', use: 'Body text, terminal text' },
+  { name: '--text-sm', use: 'Buttons, tabs, subtitles, dates' },
   { name: '--text-xs', use: 'Tags, small print' },
 ];
 

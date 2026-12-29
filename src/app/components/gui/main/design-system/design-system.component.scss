@@ -6,17 +6,12 @@
 }
 
 h2 {
+  @include type-subheading;
   margin: var(--space-8) 0 var(--space-1);
-  font-size: var(--text-xl);
 }
 
 p {
   margin-top: 0;
-}
-
-code {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
 }
 
 app-tabs {
@@ -32,8 +27,7 @@ app-doc-example app-article-card {
 }
 
 .use {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  @include type-small;
 }
 
 .mono {
@@ -57,6 +51,7 @@ app-doc-example app-article-card {
 }
 
 .preview h3 {
+  @include type-title;
   margin: 0 0 var(--space-3);
 }
 
@@ -123,6 +118,7 @@ figure {
 }
 
 figcaption {
+  @include type-small;
   padding-top: var(--space-1);
 }
 
@@ -133,9 +129,9 @@ figcaption {
 }
 
 .glitch-text {
+  @include type-subheading;
   margin: 0 0 var(--space-4);
   color: var(--color-accent);
-  font-size: var(--text-xl);
   text-transform: uppercase;
   animation: glitch 0.3s ease-in-out infinite;
   animation-play-state: paused;

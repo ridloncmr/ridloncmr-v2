@@ -29,6 +29,10 @@
     text-transform: uppercase;
   }
 
+  code {
+    font-size: inherit;
+  }
+
   tr:nth-child(even) {
     background: var(--color-surface-alt);
   }

@@ -97,8 +97,9 @@
   --brand-slate: #323333;
 
   // Typography
-  --font-sans: Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: 'Lucida Console', Monaco, monospace;
+  --font-sans: 'Roboto Variable', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'Roboto Mono Variable', 'Roboto Mono', Consolas, Menlo, monospace;
+  --font-script: 'Courier New', Courier, monospace; // screenplays only
   --font-body: var(--font-sans);
 
   --text-xs: 0.75rem;

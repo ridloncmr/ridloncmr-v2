@@ -6,8 +6,8 @@
 }
 
 h3 {
+  @include type-title;
   margin: 0 0 var(--space-1);
-  font-size: var(--text-lg);
 }
 
 p {

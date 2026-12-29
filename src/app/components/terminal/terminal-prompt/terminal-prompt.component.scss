@@ -7,7 +7,6 @@
 .output {
   padding: var(--space-1) 0;
   color: var(--color-text-muted);
-  line-height: 22px;
   white-space: pre-wrap;
 
   // Links arrive through innerHTML, which component styles can't reach
@@ -44,8 +43,7 @@ input {
   background: none;
   color: var(--color-accent);
   caret-color: var(--color-accent);
-  font-family: var(--font-mono);
-  font-size: var(--text-md);
+  font: inherit;
 }
 
 .suggestion-inline {

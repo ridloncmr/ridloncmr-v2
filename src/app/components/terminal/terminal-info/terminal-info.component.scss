@@ -19,11 +19,11 @@
   }
 
   &.collapsed {
-    height: 20px;
+    height: 1lh;
     padding: var(--space-1);
 
     @include below(sm) {
-      height: 36px;
+      height: 2lh;
     }
   }
 }

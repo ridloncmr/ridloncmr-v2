@@ -19,6 +19,33 @@ $breakpoints: (
   align-items: $align;
 }
 
+// Text roles. Body text needs no mixin: `body` sets it and everything inherits it.
+// Mono is for page-level headings, sans for everything inside a card.
+@mixin type-heading {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+
+// A section within a page or a story
+@mixin type-subheading {
+  @include type-heading;
+  font-size: var(--text-xl);
+}
+
+@mixin type-title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+
+// Subtitles, dates and captions
+@mixin type-small {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
 @mixin link {
   color: var(--color-accent);
   text-decoration: none;

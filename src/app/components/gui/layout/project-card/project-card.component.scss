@@ -25,18 +25,14 @@ img {
 }
 
 h2 {
+  @include type-title;
   margin: 0;
-  color: var(--color-text-subtle);
-  font-size: var(--text-sm);
-  letter-spacing: 1px;
   text-align: center;
-  text-transform: uppercase;
 }
 
 .subtitle {
-  margin: var(--space-2) 0 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  @include type-small;
+  margin: var(--space-1) 0 0;
   text-align: center;
 }
 
@@ -89,7 +85,6 @@ h2 a {
 
 .text,
 .links {
-  line-height: var(--leading-normal);
   white-space: pre-line; // blank lines separate paragraphs
 
   // Links arrive through innerHTML, which component styles can't reach

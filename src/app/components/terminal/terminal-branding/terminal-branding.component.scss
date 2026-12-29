@@ -18,12 +18,11 @@
 }
 
 .glitch-text {
+  @include type-subheading;
   @include flex;
   margin: 0;
   padding: var(--space-3);
   color: var(--color-accent);
-  font-size: 1.75rem;
-  letter-spacing: 1.5px;
   text-transform: uppercase;
 
   @include below(sm) {

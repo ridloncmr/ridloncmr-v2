@@ -33,9 +33,8 @@ img {
 }
 
 h3 {
+  @include type-title;
   margin: 0 0 var(--space-1);
-  font-size: var(--text-lg);
-  line-height: var(--leading-tight);
 
   span {
     display: block;
@@ -43,16 +42,13 @@ h3 {
 }
 
 .dates {
-  margin: var(--space-1) 0 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  @include type-small;
+  margin: 0;
 }
 
 // Asks for four lines of height, then grows into any room left over in the row
 .text {
   margin: var(--space-4) 0;
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
 
   @media (min-width: 700px) {
     flex: 1 0 calc(4lh + var(--space-1));
@@ -82,9 +78,8 @@ li + li {
 
 // Always takes up space, so tags line up whether or not a card has the button
 .toggle-row {
-  min-height: 1.25rem;
+  min-height: 1lh;
   margin-top: var(--space-2);
-  line-height: 1.25rem;
 
   @media (max-width: 699px) {
     &:empty {
