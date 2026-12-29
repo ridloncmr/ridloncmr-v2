@@ -20,7 +20,7 @@
 
   &.collapsed {
     height: 1lh;
-    padding: var(--space-1);
+    padding: var(--space-1) var(--space-2);
 
     @include below(sm) {
       height: 2lh;

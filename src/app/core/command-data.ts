@@ -1,5 +1,27 @@
 import { Command } from './models/command.model';
 
+/** Shows text as typed when it's printed as HTML. */
+export function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** Some moment in the last five years. */
+function randomDate(): string {
+  const date = new Date(Date.now() - Math.random() * 5 * 365 * 24 * 60 * 60 * 1000);
+  const day = date.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' });
+  const time = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  return `${day} ${time}`;
+}
+
+/** Keeps the wrapped lines of a bulleted list lined up with its text instead of the dash. */
+function hangBullets(text: string): string {
+  if (!text.startsWith('- ')) return text;
+  return text
+    .split('\n')
+    .map((line) => `<div class="terminal-bullet">${line}</div>`)
+    .join('');
+}
+
 export const COMMANDS: Command[] = [
   {
     name: 'help',
@@ -28,7 +50,7 @@ export const COMMANDS: Command[] = [
 
       tableHTML += `</tbody></table>`;
 
-      service.printTrustedHtml(tableHTML);
+      service.printTrustedHtml(tableHTML.trim()); // output keeps line breaks
     }
   }
   ,
@@ -37,85 +59,23 @@ export const COMMANDS: Command[] = [
     description: 'Lists files and directories in the current path',
     usage: "dir",
     execute: (args, service) => {
-      const location = service.currentLocation();
+      const row = (type: string, size: string, name: string) =>
+        `<tr><td>${randomDate()}</td><td>${type}</td><td>${size}</td><td>${name}</td></tr>`;
+      const folderRow = (name: string) => row('&lt;DIR&gt;', '', name);
+      const fileRow = (name: string) =>
+        row('', (Math.floor(Math.random() * 500000) + 1000).toLocaleString('en-US'), name); // Fake file sizes
 
-      const getRandomDate = () => {
-        const now = new Date();
-        const past = new Date(
-          now.getFullYear() - Math.floor(Math.random() * 5),
-          Math.random() * 12,
-          Math.random() * 28
+      const rows = service
+        .currentLocation()
+        .map(({ type, fileName }) =>
+          type === 'directory' ? folderRow(escapeHtml(fileName)) : fileRow(escapeHtml(fileName)),
         );
-        return (
-          past.toLocaleDateString('en-US') +
-          ' ' +
-          past.toLocaleTimeString('en-US', {
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: true,
-          })
-        );
-      };
 
-      const formatSize = (size: number) => size.toLocaleString();
-
-      // Column widths
-      const DATE_WIDTH = 22;
-      const TYPE_WIDTH = 10;
-      const SIZE_WIDTH = 15;
-      const NAME_WIDTH = 25;
-
-      // Padding functions for alignment
-      const padRight = (text: string, width: number) => text.padEnd(width, ' ');
-      const padLeft = (text: string, width: number) =>
-        text.padStart(width, ' ');
-
-      let output = '';
-
-      // Header with fixed spacing
-      output += `${padRight('Date Modified', DATE_WIDTH)} ${padRight(
-        'Type',
-        TYPE_WIDTH
-      )} ${padLeft('Size', SIZE_WIDTH)} ${padRight('Name', NAME_WIDTH)}\n`;
-      output += `${'-'.repeat(
-        DATE_WIDTH + TYPE_WIDTH + SIZE_WIDTH + NAME_WIDTH + 3
-      )}\n`;
-
-      // Always show `.` and `..`
-      output += `${padRight(getRandomDate(), DATE_WIDTH)} ${padRight(
-        '&lt;DIR&gt;',
-        TYPE_WIDTH
-      )} ${''.padStart(SIZE_WIDTH, ' ')} ${padRight('.', NAME_WIDTH)}\n`;
-      output += `${padRight(getRandomDate(), DATE_WIDTH)} ${padRight(
-        '&lt;DIR&gt;',
-        TYPE_WIDTH
-      )} ${''.padStart(SIZE_WIDTH, ' ')} ${padRight('..', NAME_WIDTH)}\n`;
-
-      // Iterate over directories and files
-      location.forEach((item) => {
-        const date = getRandomDate();
-        if (item.type === 'directory') {
-          output += `${padRight(date, DATE_WIDTH)} ${padRight(
-            '&lt;DIR&gt;',
-            TYPE_WIDTH
-          )} ${''.padStart(SIZE_WIDTH, ' ')} ${padRight(
-            item.fileName,
-            NAME_WIDTH
-          )}\n`;
-        } else {
-          const fileSize = Math.floor(Math.random() * 500000) + 1000; // Fake file sizes
-          output += `${padRight(date, DATE_WIDTH)} ${''.padStart(
-            TYPE_WIDTH,
-            ' '
-          )} ${padLeft(formatSize(fileSize), SIZE_WIDTH)} ${padRight(
-            item.fileName,
-            NAME_WIDTH
-          )}\n`;
-        }
-      });
-
-      // Store output with proper formatting
-      service.printTrustedHtml(`<pre>${output.trim()}</pre>`);
+      service.printTrustedHtml(
+        '<table class="terminal-list">' +
+          '<thead><tr><th>Date Modified</th><th>Type</th><th>Size</th><th>Name</th></tr></thead>' +
+          `<tbody>${[folderRow('.'), folderRow('..'), ...rows].join('')}</tbody></table>`,
+      );
     },
   },
   {
@@ -160,7 +120,7 @@ export const COMMANDS: Command[] = [
     usage: "open <i>&lt;&nbsp;file&nbsp;&gt;</i>",
     execute: (args, service) => {
       if (!args.length) {
-        service.print('Usage: open <i>&lt;&nbsp;file&nbsp;&gt;<i>');
+        service.print('Usage: open <i>&lt;&nbsp;file&nbsp;&gt;</i>');
         return;
       }
 
@@ -174,9 +134,7 @@ export const COMMANDS: Command[] = [
         if (fileNode.isUrl) {
           window.open(fileNode.content, '_blank');
         } else {
-          service.print(
-            fileNode.content ?? 'No content available.'
-          );
+          service.print(hangBullets(fileNode.content ?? 'No content available.'));
         }
       } else {
         service.print(`No such file: ${fileName}`);
@@ -229,7 +187,7 @@ export const COMMANDS: Command[] = [
     description: 'Toggles glitch effects (on/off)',
     execute: (args, service) => {
       if (!args.length) {
-        service.print('Usage: glitch <on|off>');
+        service.print('Usage: glitch on | off');
         return;
       }
 
@@ -241,7 +199,7 @@ export const COMMANDS: Command[] = [
         service.setGlitchEffects(true);
         service.print('Glitch effects enabled.');
       } else {
-        service.print('Invalid option. Use: glitch <on|off>');
+        service.print('Invalid option. Use: glitch on | off');
       }
     },
   },

@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
+import { escapeHtml } from '../../../core/command-data';
 import { CommandService } from '../../../core/services/command.service';
 
 @Component({
@@ -60,7 +61,7 @@ export class TerminalPromptComponent {
     afterRenderEffect({
       earlyRead: () => {
         const input = this.commandInput();
-        const text = input.endsWith(' ') ? input : `${input} `;
+        const text = input.includes(' ') ? input : `${input} `; // same as applySuggestion
         return measureTextWidth(text, this.terminalInput().nativeElement);
       },
       write: (textWidth) => {
@@ -92,7 +93,7 @@ export class TerminalPromptComponent {
   protected handleCommand(): void {
     const command = this.commandInput();
     if (command.trim()) {
-      const formattedCommand = command
+      const formattedCommand = escapeHtml(command)
         .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>') // Bold
         .replace(/\*(.*?)\*/g, '<i>$1</i>'); // Italic
 

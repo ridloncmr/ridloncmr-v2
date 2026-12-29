@@ -73,6 +73,28 @@ describe('TerminalPromptComponent', () => {
     expect(lines.slice(-2)).toEqual(['c:\\> glitch off', 'Glitch effects disabled.']);
   });
 
+  it('lists folders in the same columns as the header', async () => {
+    await type('dir');
+    await press('Enter');
+    const rows = [...element.querySelectorAll('.terminal-list tr')].map((row) =>
+      [...row.children].slice(1).map((cell) => cell.textContent),
+    );
+    expect(rows[0]).toEqual(['Type', 'Size', 'Name']);
+    expect(rows.slice(1)).toEqual(
+      ['.', '..', 'stories', 'projects'].map((name) => ['<DIR>', '', name]),
+    );
+  });
+
+  it('shows angle brackets as typed', async () => {
+    await type('glitch <on>');
+    await press('Enter');
+    const lines = [...element.querySelectorAll('.output')].map((line) => line.textContent);
+    expect(lines.slice(-2)).toEqual([
+      'c:\\> glitch <on>',
+      'Invalid option. Use: glitch on | off',
+    ]);
+  });
+
   it('clears the input when Enter arrives before the typed text has rendered', async () => {
     input.value = 'help';
     input.dispatchEvent(new Event('input'));

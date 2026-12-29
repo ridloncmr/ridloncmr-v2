@@ -47,6 +47,53 @@
   }
 }
 
+// The columns of `dir`
+.terminal-list {
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0 3ch 0 0;
+    font-weight: inherit;
+    text-align: left;
+    vertical-align: top;
+    white-space: nowrap;
+  }
+
+  th {
+    border-bottom: 1px dashed;
+  }
+
+  // Sizes line up on the right
+  :nth-child(3) {
+    text-align: right;
+  }
+
+  :last-child {
+    padding-right: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  // Names matter more than dates where there isn't room for both
+  @include below(sm) {
+    th,
+    td {
+      padding-right: 2ch;
+    }
+
+    th:first-child,
+    td:first-child {
+      display: none;
+    }
+  }
+}
+
+.terminal-bullet {
+  padding-left: 2ch;
+  text-indent: -2ch;
+}
+
 .terminal-cursor {
   display: inline-block;
   font-weight: var(--weight-bold);
