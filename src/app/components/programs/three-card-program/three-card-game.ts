@@ -1,4 +1,4 @@
-import { largestBet, lowerBet, raiseBet, SMALLEST_BET } from '../casino/bets';
+import { largestBet, lowerBet, maxBet, raiseBet, SMALLEST_BET } from '../casino/bets';
 import { Card, shuffledDeck } from '../casino/cards';
 import { CasinoGame, STARTING_CHIPS } from '../casino/casino-rules';
 import { compareHands } from '../casino/hands';
@@ -69,6 +69,11 @@ export function raiseAnte(game: Game): Game {
 export function raisePairPlus(game: Game): Game {
   const canRaise = (size: number) => canAfford(game, game.ante, size);
   return { ...game, pairPlus: raiseBet(game.pairPlus, canRaise) };
+}
+
+/** Moves the ante to the largest size that leaves enough to play. The Pair Plus bet stays. */
+export function maxAnte(game: Game): Game {
+  return { ...game, ante: maxBet(game.ante, (size) => canAfford(game, size, game.pairPlus)) };
 }
 
 /** Moves the ante down a size, and stops at the smallest. */

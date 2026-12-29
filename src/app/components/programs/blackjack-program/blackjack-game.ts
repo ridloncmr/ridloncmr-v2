@@ -1,4 +1,4 @@
-import { largestBet, lowerBet, raiseBet, SMALLEST_BET } from '../casino/bets';
+import { largestBet, lowerBet, maxBet, raiseBet, SMALLEST_BET } from '../casino/bets';
 import { Card, shuffledDeck } from '../casino/cards';
 import { CasinoGame, STARTING_CHIPS } from '../casino/casino-rules';
 import { cardValue, handValue, isAce, isBust, isTwoCard21 } from './blackjack-hand';
@@ -87,6 +87,12 @@ export function isBroke({ phase, chips }: Game): boolean {
 export function raiseWager(game: Game): Game {
   const canRaise = (size: number) => size * game.handCount <= game.chips;
   return { ...clearTable(game), wager: raiseBet(game.wager, canRaise) || SMALLEST_BET };
+}
+
+/** Moves the wager to the largest size you can afford on every hand. */
+export function maxWager(game: Game): Game {
+  const wager = maxBet(game.wager, (size) => size * game.handCount <= game.chips);
+  return { ...clearTable(game), wager };
 }
 
 /** Moves the wager down a size, and stops at the smallest. */

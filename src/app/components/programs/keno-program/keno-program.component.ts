@@ -2,7 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, signal, untracked } from '@angular/core';
 import { BaseProgramComponent } from '../base-program.component';
 import { CasinoPayoutComponent } from '../casino/casino-payout.component';
-import { Action, betAction, HandResult } from '../casino/casino-rules';
+import { Action, betAction, HandResult, maxAction } from '../casino/casino-rules';
 import { CasinoSession } from '../casino/casino-session';
 import { CasinoShellComponent } from '../casino/casino-shell.component';
 import { LowerBetDirective } from '../casino/lower-bet.directive';
@@ -161,6 +161,7 @@ export class KenoProgramComponent extends BaseProgramComponent {
 
   private actions(game: keno.Game): Action[] {
     const isDrawing = game.phase === 'drawing';
+    const max = isDrawing ? game : keno.maxWager(game);
     // The same ones all the way through, so they stay put
     return [
       { ...betAction('Wager', game.wager, this.raiseWager, this.lowerWager), disabled: isDrawing },
@@ -170,10 +171,10 @@ export class KenoProgramComponent extends BaseProgramComponent {
         disabled: isDrawing,
         run: () => this.session.update(keno.quickPick(game)),
       },
+      maxAction(game.wager, max.wager, () => this.session.update(max)),
       {
         key: 'c',
         label: 'Clear',
-        startsRow: true,
         disabled: isDrawing || !game.picks.length,
         run: () => this.session.update(keno.clearPicks(game)),
       },
@@ -181,6 +182,7 @@ export class KenoProgramComponent extends BaseProgramComponent {
         key: 'd',
         label: isDrawing ? 'Skip' : 'Draw',
         disabled: !game.picks.length,
+        isGuarded: !isDrawing, // skipping a moment too late would bet on another draw
         run: () => (isDrawing ? this.settle() : this.draw()),
       },
     ];

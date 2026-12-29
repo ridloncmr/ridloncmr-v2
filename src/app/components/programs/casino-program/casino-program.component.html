@@ -87,6 +87,9 @@
           long. We mean that with love.
         </p>
         <p>You walk out with {{ banked()!.score.chips | number }} chips. The pit boss holds the door. He isn’t mad. He’s updating his résumé.</p>
+        @if (banked()!.stats; as stats) {
+          <app-casino-stats [stats]="stats" [peak]="banked()!.peak" />
+        }
       </div>
     }
     @case ('banked') {

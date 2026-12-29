@@ -37,8 +37,11 @@ export abstract class CasinoSeat {
   /** Tables go by their game's storage key. */
   abstract open(table: string): SeatedGame;
   abstract save(table: string, game: CasinoGame, chipsBefore: number, extra?: unknown): void;
-  /** Counts a hand that just ended. Returns what the casino pays on top of it, in order. */
-  abstract finishRound(table: string, chipsBefore: number, chips: number): Extra[];
+  /**
+   * Counts a hand that just ended, with everything that was bet on it. Returns what the casino pays on
+   * top of it, in order.
+   */
+  abstract finishRound(table: string, chipsBefore: number, chips: number, staked: number): Extra[];
   /** With what finished you off, in case you're broke. */
   abstract leave(lastHand?: string): void;
 }

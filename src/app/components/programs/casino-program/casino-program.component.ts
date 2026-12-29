@@ -3,6 +3,7 @@ import { afterRenderEffect, Component, computed, ElementRef, inject, signal, Typ
 import { BaseProgramComponent } from '../base-program.component';
 import { BlackjackProgramComponent } from '../blackjack-program/blackjack-program.component';
 import { CasinoBustedComponent } from '../casino/casino-busted.component';
+import { CasinoStatsComponent } from '../casino/casino-stats.component';
 import { CasinoLeaderboardComponent } from '../casino/casino-leaderboard.component';
 import { CasinoPerksComponent } from '../casino/casino-perks.component';
 import { Action, buttonText, STARTING_CHIPS } from '../casino/casino-rules';
@@ -59,6 +60,7 @@ type Screen = 'title' | 'create' | 'floor' | 'concessions' | 'cashier';
     CasinoFloorComponent,
     CasinoLeaderboardComponent,
     CasinoPerksComponent,
+    CasinoStatsComponent,
     ConcessionsComponent,
     DecimalPipe,
     NgComponentOutlet,

@@ -2,7 +2,7 @@ import { Component, computed, effect, signal } from '@angular/core';
 import { BaseProgramComponent } from '../base-program.component';
 import { CardSlot, CasinoHandComponent, emptySlots, HandEffect } from '../casino/casino-hand.component';
 import { CasinoPayoutComponent } from '../casino/casino-payout.component';
-import { Action, betAction, BetResult, HandResult } from '../casino/casino-rules';
+import { Action, betAction, BetResult, HandResult, maxAction } from '../casino/casino-rules';
 import { CasinoSession } from '../casino/casino-session';
 import { CasinoShellComponent } from '../casino/casino-shell.component';
 import { CasinoSweep } from '../casino/casino-sweep';
@@ -137,13 +137,14 @@ export class ThreeCardProgramComponent extends BaseProgramComponent {
   private actions(game: threeCard.Game): Action[] {
     const { phase, ante, pairPlus } = game;
     if (phase === 'betting') {
+      const max = threeCard.maxAnte(game);
       return [
         betAction('Ante', ante, this.raiseAnte, this.lowerAnte),
         betAction('Pair Plus', pairPlus, this.raisePairPlus, this.lowerPairPlus),
+        maxAction(ante, max.ante, () => this.sweep.changeBet(max)),
         {
           key: 'd',
           label: 'Deal',
-          startsRow: true,
           run: () =>
             this.sweep.deal(() => this.session.update(threeCard.deal(this.game()))),
         },

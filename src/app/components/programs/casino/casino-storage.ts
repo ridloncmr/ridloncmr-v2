@@ -1,5 +1,6 @@
 import { Card, isCard } from './cards';
 import { CasinoGame, STARTING_CHIPS } from './casino-rules';
+import { NO_STATS, readStats, RunStats } from './casino-stats';
 
 /** A run you banked, or one of the house's. */
 export interface Score {
@@ -18,7 +19,15 @@ export interface Records {
   name: string;
 }
 
-export interface SavedGame extends Records {
+/** What the casino keeps track of during a run, besides the game itself. */
+interface RunRecords {
+  /** Missing for a run that started before these were counted. */
+  stats?: RunStats;
+  /** The chips before the last hand, in case it isn't over. */
+  chipsBefore?: number;
+}
+
+export interface SavedGame extends Records, RunRecords {
   chips: number;
   peak: number;
   hands: number;
@@ -68,16 +77,18 @@ export function load(storageKey: string): SavedGame {
   const { chips, peak, hands } = saved ?? {};
   if (!isCount(chips) || !isCount(peak) || !isCount(hands)) {
     const chips = STARTING_CHIPS;
-    return { chips, peak: chips, hands: 0, shoe: [], extra: saved?.extra, scores, name };
+    return { chips, peak: chips, hands: 0, shoe: [], extra: saved?.extra, scores, name, stats: NO_STATS };
   }
   const shoe = Array.isArray(saved?.shoe) && saved.shoe.every(isCard) ? saved.shoe : [];
-  return { chips, peak, hands, shoe, extra: saved?.extra, scores, name };
+  const stats = readStats(saved?.stats) ?? (hands ? undefined : NO_STATS);
+  const chipsBefore = isCount(saved?.chipsBefore) ? saved.chipsBefore : undefined;
+  return { chips, peak, hands, shoe, extra: saved?.extra, scores, name, stats, chipsBefore };
 }
 
 export function save(
   storageKey: string,
   { chips, peak, hands, shoe }: CasinoGame,
-  records: Records,
+  records: Records & RunRecords,
   extra?: unknown,
 ): void {
   try {

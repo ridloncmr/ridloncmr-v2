@@ -46,6 +46,7 @@ describe('JacksProgramComponent', () => {
     press('134');
     press('3');
     expect(text()).toContain('Holding 2, drawing 3.');
+    vi.advanceTimersByTime(400);
     press('d');
     const after = labels();
     expect([after[0], after[3]]).toEqual([before[0], before[3]]);
@@ -105,6 +106,46 @@ describe('JacksProgramComponent', () => {
     expect(text()).toContain(message);
   });
 
+  it('does not draw when you double tap the deal, or deal when you double tap the draw', () => {
+    const { text, press } = setup();
+    press('ndd');
+    expect(text()).toContain('Hold the cards you want to keep');
+    vi.advanceTimersByTime(400);
+    press('dd');
+    expect(text()).toContain('[D]eal');
+    vi.advanceTimersByTime(400);
+    press('d');
+    expect(text()).toContain('Hold the cards you want to keep');
+  });
+
+  it('keeps what each hand won next to its name after the payout', () => {
+    const { element, press } = setup('Ks Kh Kd 4c 2s');
+    const names = () =>
+      [...element.querySelectorAll('.hand')].map((hand) => hand.textContent!.trim());
+    press('c12345d');
+    expect(names()[0]).toBe('3 of a kind');
+    vi.advanceTimersByTime(5000);
+    TestBed.tick();
+    expect(names()).toEqual([...Array(4).fill('3 of a kind +40'), 'You Three Kings +40']);
+  });
+
+  it('shortens big payouts on the small hands only', () => {
+    const extra = { phase: 'holding', wager: 2000, cards: parseCards('Ks Kh Kd 4c 2s'), held: [] };
+    localStorage.setItem('jacks', JSON.stringify({ chips: 0, peak: 10_000, hands: 5, extra }));
+    const { element, press } = setup();
+    press('c12345d');
+    vi.advanceTimersByTime(5000);
+    TestBed.tick();
+    const names = [...element.querySelectorAll('.hand')].map((hand) => hand.textContent!.trim());
+    expect(names).toEqual([...Array(4).fill('3 of a kind +4K'), 'You Three Kings +4,000']);
+  });
+
+  it('bets the most you can afford on all five hands', () => {
+    const { text, press } = setup();
+    press('nm');
+    expect(text()).toContain('[W]ager x5 (200)');
+  });
+
   it('raises the cards that won, and breaks the hands that did not', () => {
     const { element, press } = setup('Ks 9h Kd 4c 2s');
     const hands = () => [...element.querySelectorAll('app-casino-hand')];
@@ -114,6 +155,7 @@ describe('JacksProgramComponent', () => {
     press('d');
     expect(raised()).toEqual([2, 2, 2, 2, 2]);
     expect(element.querySelector('.broken')).toBeNull();
+    vi.advanceTimersByTime(400);
     press('d');
     expect(raised()).toEqual([0, 0, 0, 0, 0]);
   });
@@ -123,6 +165,7 @@ describe('JacksProgramComponent', () => {
     press('c12345d');
     expect(element.querySelectorAll('.broken')).toHaveLength(5);
     expect(element.querySelector('.raised')).toBeNull();
+    vi.advanceTimersByTime(400);
     press('d');
     expect(element.querySelector('.broken')).toBeNull();
   });

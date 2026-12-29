@@ -28,7 +28,7 @@ describe('payout', () => {
   it('hits the total with one extra at a time before it goes to the bank', () => {
     const extra = (amount: number) => ({ name: 'x', label: 'x2', color: 'red', amount });
     const result = { ...hand(10, 0), total: 40, extras: [extra(10), extra(20)] };
-    const payout = startPayout(result, 10, 1040);
+    const payout = startPayout(result, 10, 1000);
     expect(payout).toMatchObject({ total: 10, applied: 0, bankroll: 1000 });
     expect(stages(result)).toEqual(['smash', 'total', 'extra', 'total', 'extra', 'total', 'bank']);
     const { stages: counted, end } = payoutTimeline({ ...payout, isCounted: true });
@@ -39,9 +39,9 @@ describe('payout', () => {
     expect(applyExtra(once)).toMatchObject({ total: 40, applied: 2 });
   });
 
-  it('counts from the bankroll before the hand, and saves the most power for big wins', () => {
-    const small = startPayout(hand(10, 40), 10, 1050);
-    expect(small.bankroll).toBe(1000);
+  it('counts from the bankroll on show, and saves the most power for big wins', () => {
+    const small = startPayout(hand(10, 40), 10, 980);
+    expect(small.bankroll).toBe(980);
     expect(small.power).toBeLessThan(0.4);
     expect(startPayout(hand(10, 5000), 10, 6010).power).toBe(1);
   });

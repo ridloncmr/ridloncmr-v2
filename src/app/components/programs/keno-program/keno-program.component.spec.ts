@@ -155,7 +155,7 @@ describe('KenoProgramComponent', () => {
   });
 
   it('skips to the end, without a fuss over a loss', () => {
-    const { element, game, text, press, pick, draw, count } = setup();
+    const { element, game, text, press, pick, draw, wait, count } = setup();
     press('n');
     pick(79, 80);
     draw(balls());
@@ -166,9 +166,26 @@ describe('KenoProgramComponent', () => {
     expect(count('.chip')).toBe(0);
     expect(element.querySelector('app-casino-result')).toBeNull();
     expect(text()).toContain('Hit 0 of 2. No win. Draw again.');
+    press('d'); // too soon, so it was meant for the skip
+    expect(game()).toMatchObject({ phase: 'betting', chips: 990 });
+    wait(400);
     press('d'); // the same numbers again
     expect(game()).toMatchObject({ phase: 'drawing', picks: [79, 80] });
     expect(count('.cell.drawn')).toBe(0);
+  });
+
+  it('does not buy another draw if you skip just after it ends', () => {
+    const { game, press, pick, draw, wait } = setup();
+    press('n');
+    pick(79, 80);
+    draw(balls());
+    while (game().phase === 'drawing') wait(10);
+    wait(200);
+    press('d');
+    expect(game()).toMatchObject({ phase: 'betting', chips: 990 });
+    wait(200);
+    press('d');
+    expect(game().phase).toBe('drawing');
   });
 
   it('waits while it asks whether to start over', () => {
@@ -200,6 +217,13 @@ describe('KenoProgramComponent', () => {
     second.press('c');
     second.wait(10_000);
     expect(second.game()).toMatchObject({ phase: 'betting', chips: 990 + 155 });
+    // It still knows what the draw cost
+    expect(JSON.parse(localStorage.getItem('keno')!).stats).toEqual({
+      rounds: 1,
+      wins: 1,
+      wagered: 10,
+      biggestWin: 145,
+    });
   });
 
   it('moves around the board with the arrow keys', () => {
