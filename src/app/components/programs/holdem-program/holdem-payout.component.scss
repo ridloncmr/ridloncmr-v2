@@ -1,0 +1,109 @@
+@use 'mixins' as *;
+
+// The middle of the equals sign, where the bets smash together
+:host {
+  --beside: calc(var(--spot-size) / 2 + 1.5ch);
+  position: absolute;
+  top: calc(50% - var(--lift, 0px));
+  left: 50%;
+  z-index: 2;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.chip {
+  --x: 0px;
+  --y: 0px;
+  position: absolute;
+  padding: 0.2em 0.5ch;
+  background: var(--color-text-subtle);
+  color: var(--color-bg);
+  font-size: calc(1rem + var(--order, 0) * 0.125rem); // each lands bigger than the last
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+  translate: calc(-50% + var(--x)) calc(-50% + var(--y));
+  animation: chip-pop 200ms calc(var(--order) * 140ms) ease-out backwards;
+
+  // A push has nothing to add, so it fades where it is
+  &.leaving {
+    animation: chip-fade 180ms forwards;
+  }
+
+  &.gain {
+    background: var(--color-success);
+  }
+
+  &.loss {
+    background: var(--color-accent);
+  }
+
+  &.gain.leaving,
+  &.loss.leaving {
+    animation: chip-smash 200ms ease-in forwards;
+  }
+}
+
+.on-ante {
+  --x: calc(-1 * var(--beside));
+}
+
+.on-blind {
+  --x: var(--beside);
+}
+
+.on-trips {
+  --y: calc(-1 * (var(--spot-size) + 0.5rem + var(--space-2)));
+
+  @include below(md) {
+    --y: calc(-1 * (var(--spot-size) + 0.5rem));
+  }
+}
+
+.on-play {
+  --y: calc(var(--spot-size) / 2 + 4rem);
+
+  // The Play bets are off the table here, so it goes between Trips and the circles
+  @include below(md) {
+    --y: calc(-1 * (var(--spot-size) / 2 + 0.25rem));
+  }
+}
+
+.sum {
+  font-size: calc(1.5rem + var(--power) * 1.5rem);
+  animation: sum-slam 220ms ease-out;
+
+  &.leaving {
+    animation: chip-fade 300ms forwards;
+  }
+
+  &.gain.leaving {
+    animation: sum-bank 300ms ease-in forwards;
+  }
+
+  &.loss.leaving {
+    animation: sum-fall 400ms ease-in forwards;
+  }
+}
+
+@keyframes chip-pop {
+  from { scale: 0; }
+  60% { scale: 1.4; }
+}
+
+// Backs up a little first
+@keyframes chip-smash {
+  35% { translate: calc(-50% + var(--x) * 1.15) calc(-50% + var(--y) * 1.15); }
+  to { translate: -50% -50%; }
+}
+
+@keyframes sum-bank {
+  to {
+    translate: calc(-50% + var(--bank-x)) calc(-50% + var(--bank-y));
+    scale: 0.4;
+    opacity: 0.3;
+  }
+}
+
+@keyframes sum-fall {
+  to { translate: -50% 8rem; rotate: 14deg; opacity: 0; }
+}

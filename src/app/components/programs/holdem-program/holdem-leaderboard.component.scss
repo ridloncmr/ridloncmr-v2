@@ -1,0 +1,160 @@
+@use 'mixins' as *;
+
+:host {
+  --row: 1.75rem;
+  display: block;
+  max-width: 36ch;
+  margin: var(--space-2) auto 0;
+  font-size: var(--text-lg);
+  animation: chip-fade 250ms reverse backwards;
+}
+
+.title {
+  margin-bottom: var(--space-2);
+  color: var(--color-accent-alt);
+  font-weight: var(--weight-bold);
+  text-align: center;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 3ch 6ch 1fr 7ch;
+  gap: 1ch;
+  height: var(--row);
+  line-height: var(--row);
+
+  > :nth-child(n + 3) {
+    text-align: right;
+  }
+}
+
+.heading {
+  border-bottom: 2px dashed var(--color-border);
+  color: var(--color-text-subtle);
+}
+
+// Only part of the board shows, and the list slides behind it
+.screen {
+  height: calc(var(--rows) * var(--row));
+  overflow: hidden;
+  border-bottom: 2px dashed var(--color-border);
+}
+
+ol {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  translate: 0 calc(-1 * var(--scroll) * var(--row));
+  transition: translate var(--time) ease-in-out;
+}
+
+li {
+  position: absolute;
+  inset: 0 0 auto;
+  translate: 0 calc(var(--slot) * var(--row));
+  transition: translate var(--time) ease-in-out;
+}
+
+// Pushed off the bottom of the board
+.out {
+  color: var(--color-accent);
+  animation: knocked-off 600ms 150ms ease-in forwards;
+}
+
+// Covers whoever has the place until they move down
+.mine {
+  z-index: 1;
+  background: var(--color-success);
+  color: var(--color-bg);
+  font-weight: var(--weight-bold);
+}
+
+.bump {
+  animation: bump 1000ms forwards;
+}
+
+.gone {
+  visibility: hidden;
+}
+
+input {
+  @include focus-ring;
+  width: 5ch;
+  padding: 0 0.5ch;
+  border: none;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.message {
+  min-height: 6rem;
+  padding-top: var(--space-2);
+  text-align: center;
+}
+
+.prompt {
+  color: var(--color-success);
+  font-weight: var(--weight-bold);
+}
+
+button {
+  @include focus-ring;
+  display: block;
+  margin: var(--space-2) auto 0;
+  padding: var(--space-1) 1ch;
+  border: 2px solid;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-accent);
+    color: var(--color-bg);
+  }
+}
+
+// Two sad notes, the second lower and longer
+.womp {
+  color: var(--color-accent);
+  font-size: 2.25rem;
+  font-weight: var(--weight-bold);
+  line-height: 1.4;
+
+  span {
+    display: inline-block;
+    transform-origin: 0 100%;
+    animation: womp 500ms ease-out both;
+  }
+
+  span + span {
+    margin-left: 0.5ch;
+    rotate: 6deg;
+    translate: 0 0.15em;
+    animation: womp 1100ms 550ms ease-out both;
+  }
+}
+
+@keyframes knocked-off {
+  to { transform: translateY(3rem) rotate(8deg); opacity: 0; }
+}
+
+// Jumps for the last place, hits its head and falls
+@keyframes bump {
+  20% { transform: translateY(10%); }
+  40% { transform: translateY(-45%); animation-timing-function: ease-in; }
+  50% { transform: translateY(0) rotate(-1deg); }
+  60% { transform: translateY(-15%) rotate(1deg); }
+  to { transform: translateY(300%) rotate(10deg); }
+}
+
+@keyframes womp {
+  from { transform: translateY(-0.5em) scaleY(1.4); opacity: 0; }
+  35% { transform: none; opacity: 1; }
+  55% { transform: translateY(0.12em) scaleY(0.8); }
+  75% { transform: translateY(0.02em) scaleY(0.95); }
+}

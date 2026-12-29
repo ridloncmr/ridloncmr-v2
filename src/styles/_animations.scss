@@ -43,6 +43,22 @@
   to { transform: translateX(-70vw); }
 }
 
+// Shared by the Hold'em payout and the screen for going broke
+@keyframes chip-fade {
+  to { opacity: 0; }
+}
+
+@keyframes sum-slam {
+  from { scale: 2.5; opacity: 0; }
+  50% { scale: 0.85; opacity: 1; }
+}
+
+// One heavy thud
+@keyframes shake-loss {
+  25% { translate: 0 calc(4px + var(--power) * 14px); }
+  60% { translate: 0 -2px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

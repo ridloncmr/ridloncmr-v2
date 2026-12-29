@@ -3,14 +3,19 @@ import {
   afterNextRender,
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   Injector,
   signal,
 } from '@angular/core';
 import { BaseProgramComponent } from '../base-program.component';
+import { EndedRun, HoldemBustedComponent } from './holdem-busted.component';
 import * as holdem from './holdem-game';
-import { addScore, load, save, Score } from './holdem-storage';
+import { BankedRun, HoldemLeaderboardComponent } from './holdem-leaderboard.component';
+import { Payout, payoutTimeline, signed, startPayout } from './holdem-payout';
+import { HoldemPayoutComponent } from './holdem-payout.component';
+import { addScore, leaderboard, load, save, Score } from './holdem-storage';
 import { bestHand, Card, describeHand, HandType, rankLabel, rankName } from './poker';
 
 interface Action {
@@ -29,11 +34,12 @@ interface CardView {
   name: string;
   rank: string;
   suit: string;
-  isRed: boolean;
+  /** Each suit has its own color. */
+  suitName: string;
   isEmpty?: boolean;
 }
 
-const HIDDEN_CARD: CardView = { name: 'face down', rank: '', suit: '', isRed: false };
+const HIDDEN_CARD: CardView = { name: 'face down', rank: '', suit: '', suitName: '' };
 /** Marks where a card will go, before the first deal. */
 const EMPTY_SLOT: CardView = { ...HIDDEN_CARD, name: 'no card yet', isEmpty: true };
 const SUIT_NAMES = { '♠': 'spades', '♥': 'hearts', '♦': 'diamonds', '♣': 'clubs' };
@@ -58,7 +64,12 @@ const HAND_NAMES: Partial<Record<HandType, string>> = {
 
 @Component({
   selector: 'app-holdem-program',
-  imports: [NgTemplateOutlet],
+  imports: [
+    HoldemBustedComponent,
+    HoldemLeaderboardComponent,
+    HoldemPayoutComponent,
+    NgTemplateOutlet,
+  ],
   templateUrl: './holdem-program.component.html',
   styleUrl: './holdem-program.component.scss',
   host: { '(document:keydown)': 'handleKey($event)' },
@@ -70,22 +81,41 @@ export class HoldemProgramComponent extends BaseProgramComponent {
   protected readonly game = signal(
     holdem.newGame(this.saved.chips, this.saved.peak, this.saved.hands),
   );
-  protected readonly scores = signal(this.saved.scores);
+  /** Your own. The board mixes them in with the house's. */
+  private readonly scores = signal(this.saved.scores);
+  protected readonly board = computed(() =>
+    leaderboard(this.scores()).map((score) => ({ ...score, mine: this.scores().includes(score) })),
+  );
+  private readonly high = signal(this.saved.high);
+  private name = this.saved.name;
+  /** The payout playing out on the table. It's only for show: the chips have already moved. */
+  protected readonly payout = signal<Payout | undefined>(undefined);
+  private payoutTimers: ReturnType<typeof setTimeout>[] = [];
   /** False on the start screen. */
   protected readonly started = signal(false);
-  /** Asking whether to give up the current run. */
-  protected readonly confirming = signal(false);
-  /** The most chips ever held, in this run or a scored one. */
+  /** What it's asking you to confirm. Both end the run. */
+  protected readonly confirming = signal<'restart' | 'bank' | undefined>(undefined);
+  /** The most chips ever held, banked or not. It waits for the payout too. */
   protected readonly lifetimeHigh = computed(() =>
-    Math.max(this.game().peak, this.scores()[0]?.peak ?? 0),
+    Math.max(this.payout() ? this.previousHigh : this.high(), this.bankroll()),
   );
+  private previousHigh = 0;
+  protected readonly bankroll = computed(() => this.payout()?.bankroll ?? this.game().chips);
   /** The run that just ended, while its summary is on screen. */
-  protected readonly ended = signal<(Score & { place: number; message: string }) | undefined>(
-    undefined,
-  );
+  protected readonly ended = signal<EndedRun | undefined>(undefined);
+  /** The table is switching off to make way for the leaderboard. */
+  protected readonly closing = signal(false);
+  /** The run that was just banked, while the leaderboard is on screen. */
+  protected readonly banked = signal<BankedRun | undefined>(undefined);
+  /** Whether the leaderboard has finished its show. */
+  protected readonly boardDone = signal(false);
+  /** Whether there's a run on the table. */
+  protected readonly inRun = computed(() => this.started() && !this.ended() && !this.banked());
+  /** While your score is on its way to the board, the keys are for your name. */
+  private readonly banking = computed(() => this.closing() || (!!this.banked() && !this.boardDone()));
   protected readonly startingChips = holdem.STARTING_CHIPS;
   protected readonly canSetBets = computed(
-    () => this.game().phase === 'betting' && !holdem.isBroke(this.game()) && !this.confirming(),
+    () => this.game().phase === 'betting' && !holdem.isBroke(this.game()) && !this.confirming() && !this.closing(),
   );
   protected readonly panel = signal<'help' | 'scores' | undefined>(undefined);
 
@@ -128,7 +158,7 @@ export class HoldemProgramComponent extends BaseProgramComponent {
       flop: 'Play now, or check to see 2 more.',
       river:
         'Last chance: play or fold.' +
-        (trips > 0 ? ` Trips pays ${this.signed(trips)} either way.` : ''),
+        (trips > 0 ? ` Trips pays ${signed(trips)} either way.` : ''),
     }[game.phase];
   });
   protected readonly headline = computed(() => {
@@ -136,14 +166,14 @@ export class HoldemProgramComponent extends BaseProgramComponent {
     if (!result) return '';
     const { outcome, total } = result;
     const start = { win: 'You win', lose: 'Dealer wins', tie: 'Push', fold: 'You fold' }[outcome];
-    return `${start}. ${total ? `${this.signed(total)} chips.` : 'You break even.'}`;
+    return `${start}. ${total ? `${signed(total)} chips.` : 'You break even.'}`;
   });
   protected readonly payouts = computed(() => {
     const { result } = this.game();
     if (!result) return '';
-    const bets = [`Ante ${this.signed(result.ante)}`, `Blind ${this.signed(result.blind)}`];
-    if (result.outcome !== 'fold') bets.push(`Play ${this.signed(result.play)}`);
-    if (result.trips) bets.push(`Trips ${this.signed(result.trips)}`);
+    const bets = [`Ante ${signed(result.ante)}`, `Blind ${signed(result.blind)}`];
+    if (result.outcome !== 'fold') bets.push(`Play ${signed(result.play)}`);
+    if (result.trips) bets.push(`Trips ${signed(result.trips)}`);
     return bets.join('  ');
   });
 
@@ -159,13 +189,16 @@ export class HoldemProgramComponent extends BaseProgramComponent {
   protected readonly actions = computed<Action[]>(() => {
     const game = this.game();
     const newGame = { key: 'n', label: 'New game', run: () => this.askToStartOver() };
-    if (this.confirming()) {
+    if (this.banking()) return [];
+    const confirming = this.confirming();
+    if (confirming) {
+      const run = () => (confirming === 'bank' ? this.bankScore() : this.startOver());
       return [
-        { key: 'y', label: 'Yes', run: () => this.startOver() },
-        { key: 'n', label: 'No', run: () => this.confirming.set(false) },
+        { key: 'y', label: 'Yes', run },
+        { key: 'n', label: 'No', run: () => this.confirming.set(undefined) },
       ];
     }
-    if (this.ended()) return [newGame];
+    if (this.ended() || this.banked()) return [newGame];
     if (!this.started()) {
       const resume = { key: 'c', label: 'Continue', run: () => this.started.set(true) };
       return game.hands ? [resume, newGame] : [newGame];
@@ -185,12 +218,12 @@ export class HoldemProgramComponent extends BaseProgramComponent {
       key: String(multiple),
       label: `Play ${multiple}x (${this.format(multiple * game.ante)})`,
       disabled: multiple * game.ante > game.chips,
-      run: () => this.update(holdem.bet(game, multiple)),
+      run: () => this.finishHand(holdem.bet(game, multiple)),
     }));
     // You can only fold once you can't check
     const isRiver = game.phase === 'river';
     const check = { key: 'c', label: 'Check', run: () => this.update(holdem.check(game)) };
-    const fold = { key: 'f', label: 'Fold', run: () => this.update(holdem.fold(game)) };
+    const fold = { key: 'f', label: 'Fold', run: () => this.finishHand(holdem.fold(game)) };
     return [
       ...bets,
       { ...check, disabled: isRiver, hidden: isRiver, startsRow: true },
@@ -200,7 +233,7 @@ export class HoldemProgramComponent extends BaseProgramComponent {
   /** Whether the table's own buttons cover every action, so wide screens need no others. */
   protected readonly playing = computed(
     () =>
-      this.started() && !this.ended() && !this.confirming() && !holdem.isBroke(this.game()),
+      this.inRun() && !this.closing() && !this.confirming() && !holdem.isBroke(this.game()),
   );
   /** The buttons beside the cards. Each has its own place. */
   protected readonly handButtons = computed(() =>
@@ -227,23 +260,34 @@ export class HoldemProgramComponent extends BaseProgramComponent {
       };
     });
   });
-  protected readonly menu = computed<Action[]>(() => [
-    { key: 'h', label: 'Help', run: () => this.toggle('help') },
-    // They're already on screen when a run ends
-    ...(this.ended() ? [] : [{ key: 's', label: 'Scores', run: () => this.toggle('scores') }]),
-    ...(this.started() && !this.ended()
-      ? [{ key: 'r', label: 'Restart', run: () => this.askToStartOver() }]
-      : []),
-    { key: 'q', label: 'Quit', run: () => this.exitProgram() },
-  ]);
+  protected readonly menu = computed<Action[]>(() => {
+    const quit = { key: 'q', label: 'Quit', run: () => this.exitProgram() };
+    if (this.banking()) return [quit];
+    const game = this.game();
+    // Only between hands, and only once there's something to show for it
+    const canBank = game.phase === 'betting' && game.hands > 0 && !holdem.isBroke(game);
+    return [
+      ...(this.inRun()
+        ? [{ key: 'b', label: 'Bank', disabled: !canBank, run: () => this.confirm('bank') }]
+        : []),
+      { key: 'h', label: 'Help', run: () => this.toggle('help') },
+      { key: 's', label: 'Scores', run: () => this.toggle('scores') },
+      ...(this.inRun()
+        ? [{ key: 'r', label: 'Restart', run: () => this.askToStartOver() }]
+        : []),
+      quit,
+    ];
+  });
 
   constructor() {
     super();
+    inject(DestroyRef).onDestroy(() => this.stopPayout());
     // The page closed after the last hand of a run, or in the middle of it
     if (holdem.isBroke(this.game())) this.goBroke();
   }
 
   protected handleKey(event: KeyboardEvent): void {
+    if (event.target instanceof HTMLInputElement) return; // typing a name
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
     const action = [...this.actions(), ...this.menu()].find((action) => action.key === key);
@@ -268,10 +312,6 @@ export class HoldemProgramComponent extends BaseProgramComponent {
     return chips.toLocaleString('en-US');
   }
 
-  private signed(chips: number): string {
-    return (chips > 0 ? '+' : '') + this.format(chips);
-  }
-
   private toggle(panel: 'help' | 'scores'): void {
     this.panel.update((open) => (open === panel ? undefined : panel));
     // It opens under the table, which can fill the screen
@@ -280,37 +320,155 @@ export class HoldemProgramComponent extends BaseProgramComponent {
     });
   }
 
+  /** Anything you do next cuts the payout short. */
   private update(game: holdem.Game): void {
+    this.stopPayout();
     this.game.set(game);
-    save(game, this.scores());
+    this.high.update((high) => Math.max(high, game.peak));
+    this.save();
+  }
+
+  private save(game = this.game()): void {
+    save(game, { scores: this.scores(), high: this.high(), name: this.name });
+  }
+
+  private finishHand(game: holdem.Game): void {
+    const { ante } = this.game(); // the next ante can be smaller
+    this.previousHigh = this.high();
+    this.update(game);
+    const payout = startPayout(game.result!, ante, game.chips);
+    // The buttons change when the hand ends, so measure once they have
+    afterNextRender(
+      () => this.payout.update((payout) => payout && { ...payout, lift: this.lift() }),
+      { injector: this.injector },
+    );
+
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      this.payout.set({ ...payout, stage: 'total', bankroll: game.chips });
+      this.payoutTimers = [setTimeout(() => this.payout.set(undefined), 1500)];
+      return;
+    }
+
+    this.payout.set(payout);
+    const { stages, end } = payoutTimeline(payout);
+    const bankStart = stages.at(-1)![1];
+    const ticks = 12;
+    this.payoutTimers = [
+      ...stages.map(([stage, time]) =>
+        setTimeout(() => {
+          const target = stage === 'bank' ? this.bankOffset() : {};
+          this.payout.update((payout) => payout && { ...payout, ...target, stage });
+        }, time),
+      ),
+      // The bankroll counts up or down as the total reaches it
+      ...Array.from({ length: ticks }, (_, i) =>
+        setTimeout(
+          () => {
+            const left = Math.round(payout.total * (1 - (i + 1) / ticks));
+            this.payout.update((payout) => payout && { ...payout, bankroll: game.chips - left });
+          },
+          bankStart + 150 + i * 25,
+        ),
+      ),
+      setTimeout(() => this.payout.set(undefined), end),
+    ];
+  }
+
+  private stopPayout(): void {
+    this.payoutTimers.forEach(clearTimeout);
+    this.payoutTimers = [];
+    this.payout.set(undefined);
+  }
+
+  /** On phones the buttons can cover the middle of the bets. */
+  private lift(): number {
+    const middle = this.element.querySelector('.equals')?.getBoundingClientRect();
+    const controls = this.element.querySelector('.controls')?.getBoundingClientRect();
+    if (!middle || !controls) return 0;
+    const room = 40; // half the height of the biggest total
+    return Math.max(0, middle.y + middle.height / 2 + room - controls.y);
+  }
+
+  /** How far the total has to go to land on the bankroll, or on the buttons if they cover it. */
+  private bankOffset(): Pick<Payout, 'bankX' | 'bankY'> {
+    const from = this.element.querySelector('app-holdem-payout')?.getBoundingClientRect();
+    const to = this.element.querySelector('.bankroll')?.getBoundingClientRect();
+    const controls = this.element.querySelector('.controls')?.getBoundingClientRect();
+    if (!from || !to || !controls) return { bankX: 0, bankY: 0 };
+    return {
+      bankX: to.x + to.width / 2 - from.x,
+      bankY: Math.min(to.y + to.height / 2, controls.y) - from.y,
+    };
   }
 
   private goBroke(): void {
-    const { peak, hands } = this.game();
-    const { scores, place } = addScore(this.scores(), { peak, hands });
-    this.scores.set(scores);
+    const { peak, hands, result } = this.game();
     const message = BROKE_MESSAGES[Math.floor(Math.random() * BROKE_MESSAGES.length)];
-    this.ended.set({ peak, hands, place, message });
-    this.panel.set(undefined); // the summary has the scores
+    this.ended.set({ peak, hands, message, lastHand: describeLastHand(result) });
+    this.panel.set(undefined);
     this.update(holdem.newGame());
+  }
+
+  private confirm(what: 'restart' | 'bank'): void {
+    this.stopPayout();
+    this.confirming.set(what);
   }
 
   /** Checks first, unless there's nothing to lose. */
   private askToStartOver(): void {
-    if (this.game().hands) this.confirming.set(true);
+    if (this.game().hands) this.confirm('restart');
     else this.startOver();
   }
 
-  /** Scores the current run, if it has one, and deals in with fresh chips. */
+  /** Ends the run with the chips in hand as its score, then shows where that lands. */
+  private bankScore(): void {
+    const { chips, hands } = this.game();
+    const score: Score = { name: this.name, chips, hands };
+    const board = leaderboard(this.scores());
+    const { scores, place } = addScore(this.scores(), score);
+    this.scores.set(scores);
+    this.save(holdem.newGame()); // so leaving now can't lose it, or bank it twice
+
+    this.confirming.set(undefined);
+    this.panel.set(undefined);
+    this.closing.set(true);
+    this.payoutTimers = [
+      setTimeout(() => {
+        this.update(holdem.newGame());
+        this.closing.set(false);
+        this.boardDone.set(false);
+        this.banked.set({ score, board, place });
+      }, 450), // as long as the table takes to switch off
+    ];
+  }
+
+  /** Puts your name on the score you just banked. */
+  protected signScore(name: string): void {
+    const banked = this.banked();
+    if (!banked) return;
+    this.name = name;
+    this.scores.update((scores) =>
+      scores.map((score) => (score === banked.score ? { ...score, name } : score)),
+    );
+    this.save();
+  }
+
+  /** Gives up the current run, if there is one, and deals in with fresh chips. */
   private startOver(): void {
-    const { peak, hands } = this.game();
-    if (hands) this.scores.set(addScore(this.scores(), { peak, hands }).scores);
     this.update(holdem.newGame());
     this.started.set(true);
-    this.confirming.set(false);
+    this.confirming.set(undefined);
     this.ended.set(undefined);
+    this.banked.set(undefined);
     this.panel.set(undefined);
   }
+}
+
+/** What finished you off. Nothing if the page closed before the run was scored. */
+function describeLastHand(result: holdem.Result | undefined): string {
+  if (!result) return '';
+  if (result.outcome === 'fold') return 'You folded away your last chips.';
+  return `Finished off by the dealer's ${describeHand(result.dealer)}.`;
 }
 
 function viewCard({ rank, suit }: Card): CardView {
@@ -318,7 +476,7 @@ function viewCard({ rank, suit }: Card): CardView {
     name: `${rankName(rank)} of ${SUIT_NAMES[suit]}`,
     rank: rankLabel(rank),
     suit: suit + '\uFE0E', // keeps phones from drawing it as an emoji
-    isRed: suit === '♥' || suit === '♦',
+    suitName: SUIT_NAMES[suit],
   };
 }
 

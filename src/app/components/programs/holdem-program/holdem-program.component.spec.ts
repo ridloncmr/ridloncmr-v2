@@ -1,10 +1,19 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { HoldemProgramComponent } from './holdem-program.component';
-import { addScore } from './holdem-storage';
+import { addScore, leaderboard } from './holdem-storage';
 
 describe('HoldemProgramComponent', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const wait = (time: number) => {
+    vi.advanceTimersByTime(time);
+    TestBed.tick();
+  };
 
   function setup(saved?: object) {
     if (saved) localStorage.setItem('holdem', JSON.stringify(saved));
@@ -41,8 +50,35 @@ describe('HoldemProgramComponent', () => {
     expect(hidden()).toBe(2);
     press('f');
     expect(hidden()).toBe(0);
+    wait(3000);
     expect(text()).toContain('You fold. -20 chips.');
     expect(stored()).toMatchObject({ chips: 980, peak: 1000, hands: 1 });
+  });
+
+  it('smashes the bets together before giving the result', () => {
+    const { element, text, press } = setup();
+    const chips = () => [...element.querySelectorAll('.chip')].map((chip) => chip.textContent);
+    press('ndccf');
+    expect(chips()).toEqual(['-10', '-10']);
+    expect(text()).toContain('Bankroll 1,000');
+    expect(text()).not.toContain('You fold');
+    expect(stored()).toMatchObject({ chips: 980 }); // saved right away
+
+    wait(800);
+    expect(chips()).toEqual(['-20']);
+    wait(3000);
+    expect(chips()).toEqual([]);
+    expect(text()).toContain('You fold. -20 chips.');
+    expect(text()).toContain('Bankroll 980');
+  });
+
+  it('cuts the payout short when you deal', () => {
+    const { element, text, hidden, press } = setup();
+    press('ndccfd');
+    expect(hidden()).toBe(7);
+    expect(element.querySelector('.chip')).toBeNull();
+    wait(3000);
+    expect(text()).toContain('Bankroll 960');
   });
 
   it('ignores held keys, shortcuts and bets from other rounds', () => {
@@ -105,25 +141,31 @@ describe('HoldemProgramComponent', () => {
     expect(hidden()).toBe(7);
   });
 
-  it('scores the run when you go broke, then starts over', () => {
-    const { text, press } = setup({
+  it('scores nothing when you go broke, then starts over', () => {
+    const mine = { name: 'CMR', chips: 1200, hands: 9 };
+    const { element, text, press } = setup({
       chips: 30,
       peak: 2500,
       hands: 41,
-      scores: [{ peak: 1200, hands: 9 }],
+      scores: [mine],
+      high: 2600,
+      name: 'CMR',
     });
     press('cdccf');
+    wait(3000);
     expect(text()).toContain('You fold');
-    expect(stored().scores).toHaveLength(1);
 
     press('c');
+    expect(element.querySelector('[aria-label="Busted"]')).not.toBeNull();
+    expect(text()).toContain('You folded away your last chips.');
     expect(text()).toContain('You peaked at 2,500 chips and lasted 42 hands.');
-    expect(text()).toContain('NEW HIGH SCORE');
     expect(stored()).toEqual({
       chips: 1000,
       peak: 1000,
       hands: 0,
-      scores: [{ peak: 2500, hands: 42 }, { peak: 1200, hands: 9 }],
+      scores: [mine],
+      high: 2600,
+      name: 'CMR',
     });
 
     press('n');
@@ -132,10 +174,67 @@ describe('HoldemProgramComponent', () => {
     expect(text()).toContain('High scores');
   });
 
-  it('scores a run that ended by leaving, once', () => {
+  it('banks a score and signs it', () => {
+    const { element, text, press } = setup({ chips: 5500, peak: 9000, hands: 7, scores: [] });
+    press('cb');
+    expect(text()).toContain('Bank 5,500 chips as your score?');
+    press('y');
+    // Saved before the show starts
+    expect(stored()).toMatchObject({ chips: 1000, hands: 0, scores: [{ chips: 5500, hands: 7 }] });
+    press('dn'); // no dealing or restarting on the way
+    wait(500);
+    expect(element.querySelector('.table')).toBeNull();
+
+    wait(5000);
+    const input = element.querySelector<HTMLInputElement>('input')!;
+    expect(text()).toContain("You're #5!");
+    input.value = 'q.r5x';
+    input.dispatchEvent(new Event('input'));
+    expect(input.value).toBe('QR5');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', bubbles: true }));
+    element.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    TestBed.tick();
+    expect(stored()).toMatchObject({ name: 'QR5', scores: [{ name: 'QR5', chips: 5500 }] });
+    expect(element.querySelector('input')).toBeNull();
+    // BUM fell off the bottom
+    expect([...element.querySelectorAll('li:not(.out) .who')].map((who) => who.textContent)).toEqual(
+      expect.arrayContaining(['QR5', 'LOL']),
+    );
+    expect(element.querySelector('li.out')!.textContent).toContain('BUM');
+
+    press('n');
+    expect(text()).toContain('Bankroll 1,000');
+    expect(text()).toContain('Lifetime high 9,000');
+  });
+
+  it('womps when a score misses the board', () => {
+    const { element, text, press } = setup({ chips: 1100, peak: 1100, hands: 2, scores: [] });
+    press('cby');
+    wait(500);
+    wait(5000);
+    expect(text()).toMatch(/Womp\s*womp/i);
+    expect(element.querySelector('input')).toBeNull();
+    expect(stored()).toMatchObject({ chips: 1000, scores: [] });
+    press('n');
+    expect(text()).toContain('Bankroll 1,000');
+  });
+
+  it('only banks between hands, once one is played', () => {
+    const { text, press } = setup();
+    press('nb');
+    expect(text()).not.toContain('as your score?');
+    press('db');
+    expect(text()).not.toContain('as your score?');
+    press('ccfb');
+    expect(text()).toContain('Bank 980 chips as your score?');
+    press('n');
+    expect(text()).toContain('Bankroll 980');
+  });
+
+  it('ends a run that was left with no chips, once', () => {
     const { text } = setup({ chips: 10, peak: 1500, hands: 3, scores: [] });
     expect(text()).toContain('You peaked at 1,500');
-    expect(stored().scores).toHaveLength(1);
+    expect(stored().scores).toEqual([]);
     expect(setup().text()).toContain('You start with 1,000 chips.');
   });
 
@@ -163,7 +262,7 @@ describe('HoldemProgramComponent', () => {
     }
   });
 
-  it('asks before giving up a run, then scores it', () => {
+  it('asks before giving up a run, which scores nothing', () => {
     const { text, press } = setup({ chips: 1500, peak: 2000, hands: 7, scores: [] });
     press('cr');
     expect(text()).toContain('Start over with 1,000 chips?');
@@ -179,7 +278,9 @@ describe('HoldemProgramComponent', () => {
       chips: 1000,
       peak: 1000,
       hands: 0,
-      scores: [{ peak: 2000, hands: 8 }],
+      scores: [],
+      high: 2000,
+      name: 'YOU',
     });
   });
 
@@ -212,10 +313,13 @@ describe('HoldemProgramComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/']);
   });
 
-  it('keeps the five best scores', () => {
-    const scores = [5, 4, 3, 2, 1].map((peak) => ({ peak: peak * 1000, hands: 10 }));
-    expect(addScore(scores, { peak: 3000, hands: 11 }).place).toBe(2);
-    expect(addScore(scores, { peak: 5000, hands: 10 }).place).toBe(1);
-    expect(addScore(scores, { peak: 500, hands: 99 })).toEqual({ scores, place: -1 });
+  it('ranks your scores with the house, and drops what misses the board', () => {
+    const score = (chips: number, hands = 10) => ({ name: 'CMR', chips, hands });
+    expect(leaderboard([])).toHaveLength(10);
+    expect(addScore([], score(30_000)).place).toBe(0);
+    expect(addScore([score(30_000)], score(5000)).place).toBe(6); // the house wins ties
+    expect(addScore([], score(1000))).toEqual({ scores: [], place: -1 });
+    const full = Array.from({ length: 10 }, () => score(40_000));
+    expect(addScore(full, score(50_000)).scores).toHaveLength(10);
   });
 });

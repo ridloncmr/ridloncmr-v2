@@ -1,30 +1,67 @@
 import { Game, STARTING_CHIPS } from './holdem-game';
 
-/** One run, from the first chips to going broke. */
+/** A run you banked, or one of the house's. */
 export interface Score {
-  /** The most chips held. */
-  peak: number;
-  /** How many hands the chips lasted. */
+  name: string;
+  /** The chips you walked away with. */
+  chips: number;
+  /** How many hands it took. */
   hands: number;
 }
 
-export interface SavedGame {
+/** What outlasts a run. */
+export interface Records {
+  /** Your own best runs, best first. */
+  scores: Score[];
+  /** The most chips ever held, banked or not. */
+  high: number;
+  /** What you last signed a score with. */
+  name: string;
+}
+
+export interface SavedGame extends Records {
   chips: number;
   peak: number;
   hands: number;
-  /** The best runs, best first. */
-  scores: Score[];
 }
 
 const STORAGE_KEY = 'holdem';
-const SCORE_LIMIT = 5;
+const SCORE_LIMIT = 10;
+export const NAME_LENGTH = 3;
+const DEFAULT_NAME = 'YOU';
 
-/** Adds a run to the high scores. Its place counts from 0, or is -1 if it didn't make the list. */
+/** Like any arcade cabinet, the board comes with scores to beat. */
+const HOUSE_SCORES: Score[] = [
+  { name: 'ACE', chips: 25_000, hands: 210 },
+  { name: 'KNG', chips: 15_000, hands: 164 },
+  { name: 'QUE', chips: 10_000, hands: 121 },
+  { name: 'JAK', chips: 7500, hands: 98 },
+  { name: 'TEN', chips: 5000, hands: 77 },
+  { name: 'CPU', chips: 4000, hands: 64 },
+  { name: 'ROB', chips: 3000, hands: 42 },
+  { name: 'BOB', chips: 2500, hands: 35 },
+  { name: 'LOL', chips: 1750, hands: 20 },
+  { name: 'BUM', chips: 1250, hands: 6 },
+];
+
+/** Your scores in among the house's, best first. */
+export function leaderboard(scores: readonly Score[]): Score[] {
+  return rank([...HOUSE_SCORES, ...scores]);
+}
+
+/** Adds a run to your scores. Its place on the board counts from 0, or is -1 if it didn't make it. */
 export function addScore(scores: readonly Score[], score: Score): { scores: Score[]; place: number } {
-  const ranked = [...scores, score]
-    .sort((a, b) => b.peak - a.peak || b.hands - a.hands)
-    .slice(0, SCORE_LIMIT);
-  return { scores: ranked, place: ranked.indexOf(score) };
+  const place = leaderboard([...scores, score]).indexOf(score);
+  return { scores: place < 0 ? [...scores] : rank([...scores, score]), place };
+}
+
+/** Up to three capital letters or digits. */
+export function cleanName(name: string): string {
+  return name.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, NAME_LENGTH);
+}
+
+function rank(scores: Score[]): Score[] {
+  return scores.sort((a, b) => b.chips - a.chips || b.hands - a.hands).slice(0, SCORE_LIMIT);
 }
 
 export function load(): SavedGame {
@@ -34,25 +71,32 @@ export function load(): SavedGame {
   } catch {
     // Storage is blocked or was edited by hand, so start over
   }
-  const scores = Array.isArray(saved?.scores) ? saved.scores.filter(isScore) : [];
-  const { chips, peak, hands } = saved ?? {};
+  const scores = Array.isArray(saved?.scores) ? rank(saved.scores.flatMap(readScore)) : [];
+  const name = cleanName(String(saved?.name ?? '')) || DEFAULT_NAME;
+  const { chips, peak, hands, high } = saved ?? {};
+  const best = Math.max(STARTING_CHIPS, ...scores.map((score) => score.chips));
   if (!isCount(chips) || !isCount(peak) || !isCount(hands)) {
-    return { chips: STARTING_CHIPS, peak: STARTING_CHIPS, hands: 0, scores };
+    const records = { scores, high: isCount(high) ? high : best, name };
+    return { chips: STARTING_CHIPS, peak: STARTING_CHIPS, hands: 0, ...records };
   }
-  return { chips, peak, hands, scores };
+  return { chips, peak, hands, scores, high: isCount(high) ? high : Math.max(best, peak), name };
 }
 
-export function save({ chips, peak, hands }: Game, scores: Score[]): void {
+export function save({ chips, peak, hands }: Game, records: Records): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ chips, peak, hands, scores }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ chips, peak, hands, ...records }));
   } catch {
     // Storage can be blocked. The game still works until the page closes.
   }
 }
 
-function isScore(value: unknown): value is Score {
-  const score = value as Score | null | undefined;
-  return isCount(score?.peak) && isCount(score.hands);
+/** One score, or none if it's unreadable. The first ones had no name, and counted the peak. */
+function readScore(value: unknown): Score[] {
+  const saved = value as (Partial<Score> & { peak?: number }) | null | undefined;
+  const chips = saved?.chips ?? saved?.peak;
+  const hands = saved?.hands;
+  if (!isCount(chips) || !isCount(hands)) return [];
+  return [{ name: cleanName(String(saved?.name ?? '')) || DEFAULT_NAME, chips, hands }];
 }
 
 function isCount(value: unknown): value is number {

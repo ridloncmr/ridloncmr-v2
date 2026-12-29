@@ -1,0 +1,91 @@
+.broke {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+  text-align: center;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: shake-loss 300ms 200ms ease-out;
+    --power: 1;
+
+    // The banner lands, then the bad news follows a line at a time
+    > :not(.banner) {
+      animation: chip-fade 200ms 600ms reverse backwards;
+    }
+
+    > :nth-child(3) {
+      animation-delay: 900ms;
+    }
+
+    > :nth-child(n + 4) {
+      animation-delay: 1200ms;
+    }
+  }
+}
+
+.banner {
+  justify-self: center;
+  margin: 0;
+  color: var(--color-accent);
+  font-family: inherit;
+  font-size: min(1.5rem, 3.6vw); // 35 characters have to fit on a phone
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  text-align: left;
+  animation: sum-slam 300ms ease-in;
+}
+
+.headline {
+  font-weight: var(--weight-bold);
+}
+
+.snow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+
+.falling {
+  position: absolute;
+  top: -4rem;
+  opacity: 0.55; // the text on top still has to be readable
+  animation: chip-fall var(--fall) var(--delay) linear infinite;
+}
+
+.poker-chip {
+  display: block;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  // A ring around the middle, and stripes around the edge
+  background:
+    radial-gradient(
+      closest-side,
+      var(--chip) 48%,
+      var(--color-chip-stripe) 50% 58%,
+      var(--chip) 60% 72%,
+      transparent 74%
+    ),
+    repeating-conic-gradient(var(--chip) 0 30deg, var(--color-chip-stripe) 30deg 60deg);
+  box-shadow: inset 0 0 0 1px var(--chip);
+  animation: chip-tumble var(--tumble) linear infinite;
+}
+
+// Sways on the way down, like a snowflake
+@keyframes chip-fall {
+  25% { translate: var(--drift) calc(25vh + 2rem); }
+  50% { translate: 0 calc(50vh + 4rem); }
+  75% { translate: calc(-1 * var(--drift)) calc(75vh + 6rem); }
+  to { translate: 0 calc(100vh + 8rem); }
+}
+
+@keyframes chip-tumble {
+  from { transform: perspective(20rem) rotateZ(0) rotateX(0); }
+  to { transform: perspective(20rem) rotateZ(var(--spin)) rotateX(360deg); }
+}

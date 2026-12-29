@@ -1,0 +1,63 @@
+<div class="title">*** HIGH SCORES ***</div>
+
+<div class="heading row" aria-hidden="true">
+  <span>#</span><span>Name</span><span>Chips</span><span>Hands</span>
+</div>
+<div class="screen" [style.--rows]="rowsShown">
+  <ol
+    [style.--scroll]="scroll()"
+    [style.--time.ms]="stage() === 'climb' ? climbTime() : 350"
+  >
+    @for (row of rows(); track $index) {
+      <li class="row" [class.out]="row.out" [style.--slot]="row.slot">
+        <span>{{ row.slot + 1 }}</span>
+        <span class="who">{{ row.name }}</span>
+        <span>{{ row.chips | number }}</span>
+        <span>{{ row.hands | number }}</span>
+      </li>
+    }
+    <li
+      class="row mine"
+      [class.bump]="stage() === 'bump'"
+      [class.gone]="missed() && stage() === 'done'"
+      [style.--slot]="mySlot()"
+    >
+      <span>{{ stage() === 'start' || stage() === 'climb' || missed() ? '&gt;' : mySlot() + 1 }}</span>
+      @if (stage() === 'name') {
+        <form id="sign" (submit)="sign($event, nameInput.value)">
+          <input
+            #nameInput
+            aria-label="Your name, up to 3 letters"
+            autocapitalize="characters"
+            autocomplete="off"
+            enterkeyhint="done"
+            spellcheck="false"
+            [attr.maxlength]="nameLength"
+            [value]="run().score.name"
+            (input)="clean(nameInput)"
+          />
+        </form>
+      } @else {
+        <span class="who">{{ name() || '___' }}</span>
+      }
+      <span>{{ run().score.chips | number }}</span>
+      <span>{{ run().score.hands | number }}</span>
+    </li>
+  </ol>
+</div>
+
+<div class="message" role="status">
+  @if (stage() === 'name') {
+    <span class="prompt">You're #{{ run().place + 1 }}! Enter your name.</span>
+    <button type="submit" form="sign">[Enter] Save</button>
+  } @else if (stage() === 'done') {
+    @if (missed()) {
+      <div class="womp"><span>WOMP</span> <span>WOMP.</span></div>
+      <div>{{ run().score.chips | number }} chips didn't make the board.</div>
+    } @else if (run().place === 0) {
+      <span class="prompt">*** NEW HIGH SCORE ***</span>
+    } @else {
+      <span class="prompt">Nice run, {{ name() }}.</span>
+    }
+  }
+</div>
