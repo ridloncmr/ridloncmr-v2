@@ -15,6 +15,7 @@ import * as holdem from './holdem-game';
 import { BankedRun, HoldemLeaderboardComponent } from './holdem-leaderboard.component';
 import { Payout, payoutTimeline, signed, startPayout } from './holdem-payout';
 import { HoldemPayoutComponent } from './holdem-payout.component';
+import { HoldemResultComponent } from './holdem-result.component';
 import { addScore, leaderboard, load, save, Score } from './holdem-storage';
 import { bestHand, Card, describeHand, HandType, rankLabel, rankName } from './poker';
 
@@ -73,6 +74,7 @@ const HAND_NAMES: Partial<Record<HandType, string>> = {
     HoldemBustedComponent,
     HoldemLeaderboardComponent,
     HoldemPayoutComponent,
+    HoldemResultComponent,
     NgTemplateOutlet,
   ],
   templateUrl: './holdem-program.component.html',
@@ -156,8 +158,10 @@ export class HoldemProgramComponent extends BaseProgramComponent {
       preflop: 'Play now, or check to see 3 cards.',
       flop: 'Play now, or check to see 2 more.',
       river:
-        'Last chance: play or fold.' +
-        (trips > 0 ? ` Trips pays ${signed(trips)} either way.` : ''),
+        // Short enough for one line on a phone
+        trips > 0
+          ? `Play or fold. Trips pays ${signed(trips)} anyway.`
+          : 'Last chance: play or fold.',
     }[game.phase];
   });
   protected readonly headline = computed(() => {
@@ -173,7 +177,8 @@ export class HoldemProgramComponent extends BaseProgramComponent {
     const bets = [`Ante ${signed(result.ante)}`, `Blind ${signed(result.blind)}`];
     if (result.outcome !== 'fold') bets.push(`Play ${signed(result.play)}`);
     if (result.trips) bets.push(`Trips ${signed(result.trips)}`);
-    return bets.join('  ');
+    // A bet and its result stay on the same line
+    return bets.map((bet) => bet.replace(' ', '\u00A0')).join('  ');
   });
 
   protected readonly payTable = Object.entries(HAND_NAMES)

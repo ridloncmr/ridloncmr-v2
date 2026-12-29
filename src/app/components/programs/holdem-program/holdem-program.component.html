@@ -108,10 +108,9 @@
       } @else if (payout() || closing()) {
         <!-- Not until it's over. The text would push the buttons up into it on phones. -->
       } @else if (game().result; as result) {
-        <div class="headline" [class.won]="result.total > 0" [class.lost]="result.total < 0">
-          {{ headline() }}
-        </div>
-        <div class="payouts">{{ payouts() }}</div>
+        <app-holdem-result [headline]="headline()" [payouts]="payouts()" [total]="result.total">
+          {{ hint() }}
+        </app-holdem-result>
       } @else {
         {{ hint() }}
       }

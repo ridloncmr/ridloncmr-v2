@@ -3,7 +3,9 @@
 :host {
   display: block;
   position: relative;
-  isolation: isolate; // keeps the falling chips behind the text but in front of the terminal
+  // Keeps the falling chips behind the text but in front of the terminal, and the result over the
+  // buttons in the corners
+  z-index: 1;
   max-width: 80ch;
   color: var(--color-text-muted);
 }
@@ -220,20 +222,8 @@ ol {
   }
 }
 
-.headline {
-  font-weight: var(--weight-bold);
-}
-
-.payouts {
-  white-space: pre-wrap;
-}
-
 .won {
   color: var(--color-success);
-}
-
-.lost {
-  color: var(--color-accent);
 }
 
 button {

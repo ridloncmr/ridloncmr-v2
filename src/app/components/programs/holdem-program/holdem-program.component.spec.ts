@@ -81,6 +81,33 @@ describe('HoldemProgramComponent', () => {
     expect(text()).toContain('Bankroll 960');
   });
 
+  it('swipes or clicks the result away', () => {
+    const { element, press } = setup();
+    const toast = () => element.querySelector<HTMLElement>('.outcome')!;
+    const swipe = (distance: number) => {
+      const at = (type: string, clientX: number) =>
+        toast().dispatchEvent(new MouseEvent(type, { clientX }));
+      at('pointerdown', 100);
+      at('pointermove', 100 + distance);
+      at('pointerup', 100 + distance);
+      TestBed.tick();
+    };
+    press('ndccf');
+    expect(toast()).toBeNull();
+    wait(3000);
+    swipe(20);
+    expect(toast().classList).not.toContain('dismissed');
+    swipe(-60);
+    expect(toast().classList).toContain('dismissed');
+
+    press('dccf');
+    wait(3000); // the next one is back
+    expect(toast().classList).not.toContain('dismissed');
+    toast().click();
+    TestBed.tick();
+    expect(toast().classList).toContain('dismissed');
+  });
+
   it('ignores held keys, shortcuts and bets from other rounds', () => {
     const { hidden, press } = setup();
     press('n');

@@ -1,0 +1,86 @@
+@use 'mixins' as *;
+
+.headline {
+  font-weight: var(--weight-bold);
+}
+
+.payouts {
+  white-space: pre-wrap;
+}
+
+.won {
+  --outcome: var(--color-success);
+}
+
+.lost {
+  --outcome: var(--color-accent);
+}
+
+.headline {
+  color: var(--outcome, inherit);
+}
+
+button,
+.instead {
+  display: none;
+}
+
+@media (max-width: 768px), (max-height: 850px) {
+  .instead {
+    display: block;
+  }
+
+  .outcome {
+    position: fixed;
+    top: var(--space-3);
+    left: 50%;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--space-3));
+    padding: var(--space-2) 3ch;
+    border: 2px solid var(--outcome, var(--color-border));
+    background: var(--color-surface-alt);
+    box-shadow: 0 4px 12px var(--color-shadow);
+    text-align: center;
+    cursor: pointer;
+    touch-action: none; // swiping moves the toast, not the page
+    user-select: none;
+    translate: calc(-50% + var(--x)) var(--y);
+    transition:
+      translate 200ms ease-out,
+      opacity 200ms,
+      visibility 200ms;
+    animation: toast-in 250ms ease-out;
+
+    &.dragging {
+      transition: none;
+    }
+
+    &.dismissed {
+      visibility: hidden;
+      opacity: 0;
+    }
+  }
+
+  .payouts {
+    font-size: var(--text-xs);
+  }
+
+  button {
+    @include focus-ring;
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: var(--space-1) 1ch;
+    border: none;
+    background: none;
+    color: var(--color-text-subtle);
+    font: inherit;
+    cursor: inherit;
+  }
+}
+
+@keyframes toast-in {
+  from { translate: -50% -100%; opacity: 0; }
+}
