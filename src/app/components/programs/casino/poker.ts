@@ -52,6 +52,21 @@ export function describeHand({ type, ranks }: Hand): string {
   }
 }
 
+/** The ranks that make a hand what it is, without the kickers. Nothing if it takes all five cards. */
+export function keyRanks({ type, ranks }: Hand): number[] | undefined {
+  switch (type) {
+    case HandType.HighCard:
+    case HandType.Pair:
+    case HandType.ThreeOfAKind:
+    case HandType.FourOfAKind:
+      return ranks.slice(0, 1);
+    case HandType.TwoPair:
+      return ranks.slice(0, 2);
+    default:
+      return undefined;
+  }
+}
+
 function rankHand(cards: readonly Card[]): Hand {
   const { ranks, counts } = groupByRank(cards);
   const [most, next] = counts;

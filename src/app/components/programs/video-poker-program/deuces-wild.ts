@@ -1,5 +1,5 @@
 import { HandType } from '../casino/poker';
-import { DeucesHand, describeDeuces, rankDeuces } from './deuces-hand';
+import { countsInDeuces, DeucesHand, describeDeuces, rankDeuces } from './deuces-hand';
 import { Pay, Variant } from './video-poker-game';
 
 /** The best hands first. Players know this table as "Not So Ugly Deuces". */
@@ -61,5 +61,6 @@ export const DEUCES_WILD: Variant = {
     const { type } = rankDeuces(cards);
     return PAYS.find((row) => row.type === type);
   },
+  counts: countsInDeuces,
   describe: (cards) => describeDeuces(rankDeuces(cards)),
 };

@@ -1,6 +1,6 @@
 import { Card, rankPlural } from '../casino/cards';
 import { groupByRank, isOneSuit } from '../casino/hands';
-import { bestHand, describeHand, HandType } from '../casino/poker';
+import { bestHand, describeHand, HandType, keyRanks } from '../casino/poker';
 
 const DEUCE = 2;
 const ACE = 14;
@@ -48,6 +48,15 @@ export function describeDeuces({ type, ranks }: DeucesHand): string {
     default:
       return describeHand({ type, ranks });
   }
+}
+
+/** Whether a card is part of what makes the hand. Deuces always are. */
+export function countsInDeuces({ rank }: Card, cards: readonly Card[]): boolean {
+  if (rank === DEUCE) return true;
+  const { type, ranks } = rankDeuces(cards);
+  if (type === 'four-deuces') return false;
+  if (type === 'wild-royal' || type === 'five-of-a-kind') return true;
+  return keyRanks({ type, ranks })?.includes(rank) ?? true;
 }
 
 /** The highest straight that different ranks fit in, with deuces to fill the gaps. */

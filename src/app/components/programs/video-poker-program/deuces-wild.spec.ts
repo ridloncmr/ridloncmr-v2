@@ -32,4 +32,17 @@ describe('deuces wild', () => {
       expect(DEUCES_WILD.describe(cards)).toBe(description);
     }
   });
+
+  it.each([
+    ['2h 9d 9s 5c Ks', '2h 9d 9s'],
+    ['2h 2d 3s 9c Ks', '2h 2d Ks'],
+    ['2h 2d 9s 9h Kc', '2h 2d 9s 9h'],
+    ['2s 2h 2d 2c Ks', '2s 2h 2d 2c'],
+    ['2h 2d 2c 9s 9h', '2h 2d 2c 9s 9h'],
+    ['2h 3s 9s Js Ks', '2h 3s 9s Js Ks'],
+  ])('knows which cards count in %s', (text, counting) => {
+    const cards = parseCards(text);
+    const result = cards.filter((card) => DEUCES_WILD.counts(card, cards));
+    expect(result).toEqual(parseCards(counting));
+  });
 });

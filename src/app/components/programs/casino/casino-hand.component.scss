@@ -4,6 +4,13 @@
   display: block;
 }
 
+// The words stay readable when a card moves over them
+.hand,
+.hold {
+  position: relative;
+  z-index: 1;
+}
+
 .name {
   color: var(--color-accent-alt);
   font-weight: var(--weight-bold);
@@ -15,6 +22,7 @@
 }
 
 .card {
+  position: relative; // so one that moves still goes under the next
   margin: 0;
   color: var(--color-text);
   font: inherit;
@@ -52,6 +60,11 @@
   }
 }
 
+.raised {
+  translate: 0 -0.5rem;
+  transition: translate 200ms 200ms ease-out;
+}
+
 // The other effects use the separate properties, so they add to these
 .sideways {
   transform: translateX(1ch) rotate(90deg);
@@ -84,6 +97,11 @@ $crack: 100% 44%, 80% 56%, 60% 45%, 40% 57%, 20% 45%, 0 54%;
   .bottom {
     position: absolute;
     inset: 0;
+    align-items: flex-start; // or the line for holding would stretch the cards
+  }
+
+  .holdable ~ .bottom .card {
+    margin: 0 0.5ch;
   }
 
   .bottom .card {

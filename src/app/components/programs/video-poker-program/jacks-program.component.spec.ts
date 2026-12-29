@@ -105,6 +105,28 @@ describe('JacksProgramComponent', () => {
     expect(text()).toContain(message);
   });
 
+  it('raises the cards that won, and breaks the hands that did not', () => {
+    const { element, press } = setup('Ks 9h Kd 4c 2s');
+    const hands = () => [...element.querySelectorAll('app-casino-hand')];
+    const raised = () => hands().map((hand) => hand.querySelectorAll('.raised').length);
+    press('c12345');
+    expect(raised()).toEqual([0, 0, 0, 0, 0]);
+    press('d');
+    expect(raised()).toEqual([2, 2, 2, 2, 2]);
+    expect(element.querySelector('.broken')).toBeNull();
+    press('d');
+    expect(raised()).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it('breaks all five when they all lose', () => {
+    const { element, press } = setup('Ts Th 9d 4c 2s'); // a pair, but too low to pay
+    press('c12345d');
+    expect(element.querySelectorAll('.broken')).toHaveLength(5);
+    expect(element.querySelector('.raised')).toBeNull();
+    press('d');
+    expect(element.querySelector('.broken')).toBeNull();
+  });
+
   it('gives the wager back for a high pair', () => {
     const { text, press } = setup('Ks Kh 7d 4c 2s');
     press('c12345d');

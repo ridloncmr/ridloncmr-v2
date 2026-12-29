@@ -1,6 +1,7 @@
 import { computed, Directive } from '@angular/core';
 import { BaseProgramComponent } from '../base-program.component';
-import { CardSlot, emptySlots } from '../casino/casino-hand.component';
+import { Card } from '../casino/cards';
+import { CardSlot, emptySlots, HandEffect } from '../casino/casino-hand.component';
 import { Action, betAction, HandResult } from '../casino/casino-rules';
 import { CasinoSession } from '../casino/casino-session';
 import * as videoPoker from './video-poker-game';
@@ -20,6 +21,7 @@ export abstract class VideoPokerComponent extends BaseProgramComponent {
     const { cards, drawn } = this.session.game();
     return cards.length ? this.variant.describe(drawn[0] ?? cards) : '';
   });
+  protected readonly outcome = computed(() => this.describeOutcome(this.session.game().drawn[0]));
   /** The hands that only join in for the draw. Until then they show the cards you're holding. */
   protected readonly otherHands = computed(() => {
     const { cards, held, drawn } = this.session.game();
@@ -31,8 +33,7 @@ export abstract class VideoPokerComponent extends BaseProgramComponent {
       return {
         spot: spotName(i + 1),
         cards: final ?? waiting,
-        // Something has to hold the line's height
-        win: (final && this.variant.payFor(final)?.name) || '\u00A0',
+        ...this.describeOutcome(final),
       };
     });
   });
@@ -68,6 +69,20 @@ export abstract class VideoPokerComponent extends BaseProgramComponent {
       },
       () => this.exitProgram(),
     );
+  }
+
+  /** How a hand looks after the draw. The cards that won rise, and a hand without any breaks. */
+  private describeOutcome(cards?: readonly Card[]) {
+    const pay = cards && this.variant.payFor(cards);
+    const effect: HandEffect | undefined = cards && !pay ? 'broken' : undefined;
+    return {
+      // Something has to hold the line's height
+      win: pay?.name ?? '\u00A0',
+      effect,
+      raised: pay
+        ? cards.flatMap((card, i) => (this.variant.counts(card, cards) ? [i] : []))
+        : [],
+    };
   }
 
   private actions(game: videoPoker.Game): Action[] {
