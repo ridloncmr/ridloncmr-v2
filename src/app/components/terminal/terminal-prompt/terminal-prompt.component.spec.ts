@@ -192,6 +192,28 @@ describe('TerminalPromptComponent', () => {
     ]);
   });
 
+  it('masks a password and keeps it out of the history', async () => {
+    await type('sudo');
+    await press('Enter');
+    input.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
+    await fixture.whenStable();
+    expect(element.querySelector('.prompt')?.textContent).toBe('[sudo] password for guest:');
+    expect(element.querySelectorAll('.output')).toHaveLength(3); // the greeting and the command
+
+    await type('hunter2');
+    expect(element.querySelector('.mask')?.textContent).toBe('*******');
+    await press('ArrowUp');
+    expect(input.value).toBe('hunter2');
+    await press('Enter');
+    expect(element.textContent).not.toContain('hunter2');
+    expect(TestBed.inject(CommandService).commandHistory()).toEqual(['sudo']);
+
+    await type('abc');
+    await press('c', false, true);
+    expect(element.textContent).toContain('***^C');
+    expect(element.querySelector('.prompt')?.textContent).toBe('c:\\>');
+  });
+
   it('clears the input when Enter arrives before the typed text has rendered', async () => {
     input.value = 'help';
     input.dispatchEvent(new Event('input'));

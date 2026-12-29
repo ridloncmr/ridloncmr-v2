@@ -9,6 +9,9 @@
       <input
         #terminalInput
         type="text"
+        autocomplete="off"
+        [class.masked]="isAskingPassword()"
+        [attr.aria-label]="isAskingPassword() ? 'Password' : 'Command'"
         [formField]="commandField"
         (keydown.tab)="handleTab($event, 1)"
         (keydown.shift.tab)="handleTab($event, -1)"
@@ -21,6 +24,9 @@
         (keyup.enter)="handleCommand()"
         autofocus
       />
+      @if (mask()) {
+        <span class="mask" aria-hidden="true">{{ mask() }}</span>
+      }
       @for (block of caretBlocks(); track block) {
         <span class="caret" aria-hidden="true" [style.left.px]="block.left + 1">{{ block.letter }}</span>
       }

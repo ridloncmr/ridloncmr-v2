@@ -34,8 +34,15 @@ export class TerminalPromptComponent {
   protected readonly prompt = this.commandService.prompt;
   protected readonly outputHistory = this.commandService.outputHistory;
 
+  protected readonly isAskingPassword = this.commandService.isAskingPassword;
+
   private readonly commandInput = signal('');
   protected readonly commandField = form(this.commandInput);
+
+  /** Covers a password as it's typed. */
+  protected readonly mask = computed(() =>
+    this.isAskingPassword() ? '*'.repeat(this.commandInput().length) : '',
+  );
 
   private readonly options = computed(() =>
     this.commandService.getCompletions(this.commandInput()),
@@ -59,7 +66,7 @@ export class TerminalPromptComponent {
   protected readonly caretBlocks = computed(() => {
     const caret = this.caret();
     if (!caret) return [];
-    const letter = this.commandInput()[caret.index] ?? this.inlineSuggestion()[0] ?? ' ';
+    const letter = (this.mask() || this.commandInput())[caret.index] ?? this.inlineSuggestion()[0] ?? ' ';
     return [{ left: caret.left, letter }];
   });
 
@@ -101,6 +108,7 @@ export class TerminalPromptComponent {
   /** Steps through earlier commands: 1 for older, -1 for newer. */
   protected handleRecall(event: Event, step: 1 | -1): void {
     event.preventDefault(); // the arrows would move the cursor to the ends of the line
+    if (this.isAskingPassword()) return;
     const history = this.commandService.commandHistory();
     const steps = this.recall.steps + step;
     if (steps < 0 || steps > history.length) return;
@@ -118,7 +126,9 @@ export class TerminalPromptComponent {
 
     event.preventDefault();
     this.showOutputFrom(this.outputHistory().length);
-    this.commandService.printTrustedHtml(`${this.prompt()} ${escapeHtml(this.commandInput())}^C`);
+    const line = this.mask() || escapeHtml(this.commandInput());
+    this.commandService.printTrustedHtml(`${this.prompt()} ${line}^C`);
+    this.commandService.cancelPassword();
     this.clearLine();
   }
 
@@ -132,7 +142,9 @@ export class TerminalPromptComponent {
     const command = this.commandInput();
     if (command.trim()) {
       this.showOutputFrom(this.outputHistory().length);
-      this.run(command);
+      // Passwords stay out of the history. An empty one is ignored, since Enter arrives twice.
+      if (this.isAskingPassword()) this.commandService.submitPassword(command);
+      else this.run(command);
       this.clearLine();
     }
     this.focusInput();
@@ -146,6 +158,10 @@ export class TerminalPromptComponent {
     }
 
     const { command = '', path } = link.dataset;
+    if (this.isAskingPassword()) {
+      this.commandService.cancelPassword();
+      this.clearLine();
+    }
     this.showOutputFrom(this.outputHistory().length);
     if (path !== undefined) this.commandService.goTo(path.split('/').filter(Boolean));
     this.run(command);

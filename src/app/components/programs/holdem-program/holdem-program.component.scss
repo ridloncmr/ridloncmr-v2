@@ -1,0 +1,148 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+p {
+  max-width: 70ch;
+  margin: var(--space-2) 0;
+}
+
+.title {
+  @include below(sm) {
+    display: none;
+  }
+}
+
+.title,
+.name {
+  color: var(--color-accent-alt);
+  font-weight: var(--weight-bold);
+}
+
+.status,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) 2ch;
+}
+
+.table {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) 4ch;
+  margin-top: var(--space-2);
+
+  // Room for the longest hand name, so the board doesn't move at the showdown
+  section:not(.board) {
+    min-width: 31ch;
+  }
+
+  // Both hands side by side above the board, so the buttons fit on the screen
+  @include below(md) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-1) 2ch;
+
+    section:not(.board) {
+      min-width: 0;
+    }
+
+    .board {
+      grid-column: 1 / -1;
+      order: 1;
+    }
+  }
+}
+
+.cards {
+  display: flex;
+}
+
+.card {
+  margin: 0;
+  color: var(--color-text);
+  font: inherit;
+  line-height: 1.2;
+
+  &.red {
+    color: var(--color-accent);
+  }
+}
+
+// The font has no suits, and the one that stands in can be wider
+.suit {
+  display: inline-block;
+  width: 1ch;
+  height: 1.2em;
+  overflow: visible;
+  vertical-align: top;
+}
+
+// Holds its height, so the buttons don't move when a hand ends
+.hand {
+  min-height: 1lh;
+}
+
+.result {
+  min-height: 2lh;
+}
+
+.headline {
+  font-weight: var(--weight-bold);
+}
+
+.payouts {
+  white-space: pre-wrap;
+}
+
+.won {
+  color: var(--color-success);
+}
+
+.lost {
+  color: var(--color-accent);
+}
+
+.broke {
+  margin: var(--space-2) 0;
+}
+
+.actions {
+  margin-top: var(--space-2);
+}
+
+button {
+  @include link;
+  @include focus-ring;
+  padding: var(--space-1) 0;
+  border: none;
+  background: none;
+  font: inherit;
+
+  .menu & {
+    color: var(--color-text-subtle);
+  }
+
+  &:disabled {
+    color: var(--color-text-subtle);
+    text-decoration: line-through;
+    cursor: default;
+  }
+}
+
+.panel {
+  margin: var(--space-3) 0;
+}
+
+th,
+td {
+  padding: 0 3ch 0 0;
+  text-align: right;
+
+  &:first-child {
+    text-align: left;
+  }
+}

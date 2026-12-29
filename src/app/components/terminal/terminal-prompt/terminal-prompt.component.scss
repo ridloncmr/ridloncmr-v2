@@ -45,6 +45,23 @@ input {
   color: var(--color-accent);
   caret-color: transparent; // .caret stands in for it
   font: inherit;
+
+  // The text keeps its place, and .mask covers it with as many letters
+  &.masked,
+  &.masked::selection {
+    color: transparent;
+  }
+}
+
+.mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding: var(--space-1) 1px 1px;
+  color: var(--color-accent);
+  pointer-events: none;
 }
 
 .caret {

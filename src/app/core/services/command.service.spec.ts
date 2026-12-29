@@ -169,6 +169,57 @@ describe('CommandService', () => {
     expect(JSON.parse(localStorage.getItem('terminal-history')!)).toEqual(['dir', 'help']);
   });
 
+  describe('sudo', () => {
+    const last = () => service.outputHistory().at(-1);
+
+    it('keeps guests out of holdem.exe, but not hacker.exe', () => {
+      service.executeCommand('run holdem.exe');
+      expect(last()).toBe('Access denied: holdem.exe requires administrator privileges.');
+      service.executeCommand('run hacker.exe');
+      expect(last()).toBe('Executing hacker.exe...');
+    });
+
+    it('takes the session ID as the password, then stays unlocked', () => {
+      service.executeCommand('whoami');
+      expect(last()).toBe('ridloncmr\\guest');
+      service.executeCommand('sudo run holdem.exe');
+      expect(service.prompt()).toBe('[sudo] password for guest:');
+      service.submitPassword(service.sudo.sessionId);
+      expect(service.outputHistory().slice(-3)).toEqual([
+        '[sudo] password for guest: *******',
+        'Access granted.',
+        'Executing holdem.exe...',
+      ]);
+      expect(service.prompt()).toBe('c:\\>');
+
+      service.executeCommand('sudo whoami');
+      expect(last()).toBe('ridloncmr\\root');
+      service.executeCommand('run holdem.exe');
+      expect(last()).toBe('Executing holdem.exe...');
+    });
+
+    it('gives hints, and gives up after three tries', () => {
+      service.executeCommand('sudo');
+      service.submitPassword('hunter2');
+      expect(last()).toContain('issued for this session');
+      service.submitPassword('hunter2');
+      expect(last()).toBe('Sorry, try again.');
+      service.submitPassword('hunter2');
+      expect(service.outputHistory().at(-2)).toContain('not in the sudoers file');
+      expect(last()).toContain('look at the top');
+      expect(service.isAskingPassword()).toBe(false);
+      expect(service.sudo.isRoot()).toBe(false);
+    });
+
+    it('completes the command after it', () => {
+      service.executeCommand('cd ridloncmr');
+      expect(service.getCompletions('sudo ru')).toEqual(['sudo run']);
+      expect(service.getCompletions('sudo run hol')).toEqual(['sudo run holdem.exe']);
+      service.executeCommand('sudo');
+      expect(service.getCompletions('he')).toEqual([]);
+    });
+  });
+
   it('has a scheme or root path on every link', () => {
     const urls = (nodes: FileNode[]): string[] =>
       nodes.flatMap((n) => [...(n.isUrl ? [n.content ?? ''] : []), ...urls(n.children ?? [])]);

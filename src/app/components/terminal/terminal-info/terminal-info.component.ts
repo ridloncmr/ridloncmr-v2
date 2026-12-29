@@ -2,6 +2,7 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, interval, Subscription, take, timer } from 'rxjs';
 import { CommandService } from '../../../core/services/command.service';
+import { SudoService } from '../../../core/services/sudo.service';
 
 // Each delay counts from the line before it
 const BOOT_LINES = [
@@ -32,7 +33,7 @@ export class TerminalInfoComponent {
   private readonly commandService = inject(CommandService);
 
   protected readonly osName = 'Glitched Out OS v1.6';
-  protected readonly sessionId = (Math.random() * 9999999).toFixed(0);
+  protected readonly sessionId = inject(SudoService).sessionId;
 
   private readonly visibleBootLines = signal(0);
   protected readonly bootLines = computed(() =>

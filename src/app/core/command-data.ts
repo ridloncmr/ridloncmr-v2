@@ -1,5 +1,6 @@
 import { Command } from './models/command.model';
 import { FileNode } from './models/file-node.model';
+import type { CommandService } from './services/command.service';
 
 /** Shows text as typed when it's printed as HTML. */
 export function escapeHtml(text: string): string {
@@ -43,6 +44,31 @@ function hangBullets(text: string): string {
     .split('\n')
     .map((line) => `<div class="terminal-bullet">${line}</div>`)
     .join('');
+}
+
+export function accessDenied(program: string): string {
+  return `Access denied: ${program} requires administrator privileges.`;
+}
+
+/** Asks for the password up to three times, then runs the command if there is one. */
+function askForSudo(command: string, service: CommandService, triesLeft = 3): void {
+  service.askPassword('[sudo] password for guest:', (password) => {
+    const outcome = service.sudo.tryPassword(password);
+    if (outcome === 'granted') {
+      service.print('Access granted.');
+      if (command) service.executeCommand(command);
+      return;
+    }
+
+    if (triesLeft > 1) service.print('Sorry, try again.');
+    else service.print('guest is not in the sudoers file. This incident will be reported.');
+
+    // Failures count across commands, so the big hint keeps showing once it's earned
+    if (outcome >= 3) service.print('Hint: look at the top of the terminal. Which ID is yours?');
+    else if (outcome === 1) service.print('Hint: your password was issued for this session only.');
+
+    if (triesLeft > 1) askForSudo(command, service, triesLeft - 1);
+  });
 }
 
 export const COMMANDS: Command[] = [
@@ -169,10 +195,15 @@ export const COMMANDS: Command[] = [
       }
 
       const programName = args[0].toLowerCase();
-      const validPrograms = ['hacker.exe'];
+      const validPrograms = ['hacker.exe', 'holdem.exe'];
 
       if (!validPrograms.includes(programName)) {
         service.print(`Error: ${escapeHtml(programName)} not found.`);
+        return;
+      }
+
+      if (!service.sudo.canRun(programName)) {
+        service.print(accessDenied(programName));
         return;
       }
 
@@ -262,7 +293,7 @@ export const COMMANDS: Command[] = [
     usage: "whoami",
     description: 'Shows who you are signed in as',
     execute: (args, service) => {
-      service.print('ridloncmr\\guest');
+      service.print(`ridloncmr\\${service.sudo.userName()}`);
     },
   },
   {
@@ -270,8 +301,12 @@ export const COMMANDS: Command[] = [
     usage: "sudo <i>&lt;&nbsp;command&nbsp;&gt;</i>",
     description: 'Runs a command as an administrator',
     execute: (args, service) => {
-      service.print('guest is not in the sudoers file. This incident will be reported.');
+      const command = args.join(' ');
+      if (!service.sudo.isRoot()) askForSudo(command, service);
+      else if (command) service.executeCommand(command);
+      else service.print('You already have administrator privileges.');
     },
+    autoComplete: (typed, service) => service.getCompletions(typed),
   },
   {
     name: 'gui',

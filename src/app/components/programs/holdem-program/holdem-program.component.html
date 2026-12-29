@@ -1,0 +1,137 @@
+<div class="title">*** ULTIMATE TEXAS HOLD'EM ***</div>
+
+@if (ended(); as run) {
+  <div class="broke" role="status">
+    <div class="headline lost">YOU'RE BROKE.</div>
+    <div>{{ run.message }}</div>
+    <div class="summary">
+      You peaked at {{ format(run.peak) }} chips and lasted {{ format(run.hands) }}
+      {{ run.hands === 1 ? 'hand' : 'hands' }}.
+    </div>
+    @if (run.place === 0) {
+      <div class="won">*** NEW HIGH SCORE ***</div>
+    }
+  </div>
+  <ng-container [ngTemplateOutlet]="highScores" />
+} @else {
+  <div class="status">
+    <span>Chips <b>{{ format(game().chips) }}</b></span>
+    <span>Ante <b>{{ format(game().ante) }}</b></span>
+    <span>Blind <b>{{ format(game().ante) }}</b></span>
+    <span>Trips <b>{{ format(game().trips) }}</b></span>
+    <span>Peak <b>{{ format(game().peak) }}</b></span>
+  </div>
+
+  @if (game().player.length) {
+    <div class="table">
+      <ng-container
+        [ngTemplateOutlet]="cards"
+        [ngTemplateOutletContext]="{ name: 'Dealer', cards: dealerCards(), hand: dealerHand() }"
+      />
+      <ng-container
+        [ngTemplateOutlet]="cards"
+        [ngTemplateOutletContext]="{ name: 'Board', cards: boardCards(), hand: '' }"
+      />
+      <ng-container
+        [ngTemplateOutlet]="cards"
+        [ngTemplateOutletContext]="{ name: 'You', cards: playerCards(), hand: playerHand() }"
+      />
+    </div>
+  } @else {
+    <p>Beat the dealer's hand. Set your bets, then deal.</p>
+  }
+
+  <div class="result" role="status">
+    @if (game().result; as result) {
+      <div class="headline" [class.won]="result.total > 0" [class.lost]="result.total < 0">
+        {{ headline() }}
+      </div>
+      <div class="payouts">{{ payouts() }}</div>
+    }
+  </div>
+}
+
+<div class="actions">
+  <ng-container [ngTemplateOutlet]="buttons" [ngTemplateOutletContext]="{ actions: actions() }" />
+</div>
+<div class="actions menu">
+  <ng-container [ngTemplateOutlet]="buttons" [ngTemplateOutletContext]="{ actions: menu() }" />
+</div>
+
+@if (panel() === 'help') {
+  <div class="panel">
+    <p>
+      The Ante and Blind are always equal. You get one Play bet, and the longer you wait, the
+      smaller it is: 3x or 4x the ante before the flop, 2x after it, or 1x at the end. If you
+      still haven't bet by then, it's that or fold.
+    </p>
+    <p>
+      The dealer needs a pair to qualify. Without one, your ante comes back unless you folded. The
+      Blind only pays when you win with a straight or better. Trips is a side bet on your own hand
+      and pays even if the dealer wins.
+    </p>
+    <table>
+      <thead>
+        <tr><th>Your hand</th><th>Blind</th><th>Trips</th></tr>
+      </thead>
+      <tbody>
+        @for (row of payTable; track row.name) {
+          <tr><td>{{ row.name }}</td><td>{{ row.blind }}</td><td>{{ row.trips }}</td></tr>
+        }
+      </tbody>
+    </table>
+    <p>Your chips are saved between visits. Leaving mid-hand forfeits your bets.</p>
+  </div>
+} @else if (panel() === 'scores') {
+  <ng-container [ngTemplateOutlet]="highScores" />
+}
+
+<ng-template #cards let-name="name" let-cards="cards" let-hand="hand">
+  <section [class.board]="name === 'Board'">
+    <div class="name">{{ name }}</div>
+    <div class="cards">
+      @for (card of cards; track $index) {
+        <pre class="card" role="img" [attr.aria-label]="card.name" [class.red]="card.isRed"
+          >.---.
+@if (card.rank) {|{{ card.rank.padEnd(3) }}|
+| <span class="suit">{{ card.suit }}</span> |
+} @else {|:::|
+|:::|
+}'---'</pre>
+      }
+    </div>
+    @if (name !== 'Board') {
+      <div class="hand">{{ hand }}</div>
+    }
+  </section>
+</ng-template>
+
+<ng-template #buttons let-actions="actions">
+  @for (action of actions; track $index) {
+    <button type="button" [disabled]="action.disabled" (click)="action.run()">{{ buttonText(action) }}</button>
+  }
+</ng-template>
+
+<ng-template #highScores>
+  <div class="panel">
+    <div class="name">High scores</div>
+    @if (scores().length) {
+      <table>
+        <thead>
+          <tr><th>#</th><th>Peak chips</th><th>Hands</th></tr>
+        </thead>
+        <tbody>
+          @for (score of scores(); track $index) {
+            <tr [class.won]="$index === ended()?.place">
+              <td>{{ $index + 1 }}</td>
+              <td>{{ format(score.peak) }}</td>
+              <td>{{ format(score.hands) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p>None yet. A run is scored when you go broke.</p>
+    }
+  </div>
+</ng-template>

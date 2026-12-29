@@ -42,12 +42,13 @@ The GUI uses that data as is. The terminal's folders and files are generated fro
 | `dir [folder]`, `ls` | List the current folder (dates are made up, and so are sizes other than text) |
 | `cd <folder>`, `cd ..`, `cd \` | Change folder |
 | `open <file>`, `cat`, `type` | Print a file, show an image, or open a link in a new tab |
-| `run <program.exe>` | Run a program from any folder; `hacker.exe` is the only one |
+| `run <program.exe>` | Run a program from any folder. `holdem.exe` needs administrator privileges |
 | `glitch on`, `glitch off` | Turn the glitch effects on or off |
 | `theme light`, `theme dark`, `theme system` | Change the color theme |
 | `cls`, `clear` | Clear the screen |
 | `history` | List earlier commands |
-| `echo <text>`, `date`, `whoami`, `sudo` | What you'd expect |
+| `echo <text>`, `date`, `whoami` | What you'd expect |
+| `sudo <command>` | Run a command as an administrator, once you find the password |
 | `gui`, `exit` | Switch to the GUI |
 
 Tab and Shift+Tab cycle through matching commands, folders, files and programs. The up and down arrows recall earlier commands. Names in a listing can be clicked. Folders and files can be paths, like `../stories` or `projects\ideas`. Ctrl+C abandons a line or exits a program, and Ctrl+L clears the screen.

@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { COMMANDS, commandLink, escapeHtml } from '../command-data';
 import { FileNode } from '../models/file-node.model';
 import { ContentService } from './content.service';
+import { SudoService } from './sudo.service';
 import { ThemeService } from './theme.service';
 
 const HISTORY_KEY = 'terminal-history';
@@ -15,10 +16,16 @@ const COMMAND_NAMES = [
   ...COMMANDS.flatMap(({ aliases }) => aliases ?? []),
 ];
 
+interface PasswordRequest {
+  prompt: string;
+  submit: (password: string) => void;
+}
+
 @Service()
 export class CommandService {
   readonly router = inject(Router);
   readonly themeService = inject(ThemeService);
+  readonly sudo = inject(SudoService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly contentService = inject(ContentService);
 
@@ -40,7 +47,13 @@ export class CommandService {
   /** Components check this before each glitch burst. */
   readonly isGlitching = this.glitching.asReadonly();
 
-  readonly prompt = computed(() => `c:\\${this.path().join('\\')}>`);
+  private readonly passwordRequest = signal<PasswordRequest | undefined>(undefined);
+  /** Whether the next line is a password instead of a command. */
+  readonly isAskingPassword = computed(() => !!this.passwordRequest());
+
+  readonly prompt = computed(
+    () => this.passwordRequest()?.prompt ?? `c:\\${this.path().join('\\')}>`,
+  );
 
   executeCommand(input: string): void {
     if (!input.trim()) return;
@@ -59,8 +72,25 @@ export class CommandService {
     }
   }
 
+  askPassword(prompt: string, submit: (password: string) => void): void {
+    this.passwordRequest.set({ prompt, submit });
+  }
+
+  submitPassword(password: string): void {
+    const request = this.passwordRequest();
+    if (!request) return;
+    this.print(`${request.prompt} ${'*'.repeat(password.length)}`);
+    this.passwordRequest.set(undefined); // first, since submitting can ask again
+    request.submit(password);
+  }
+
+  cancelPassword(): void {
+    this.passwordRequest.set(undefined);
+  }
+
   /** Every way to finish the line, each as a whole line. */
   getCompletions(input: string): string[] {
+    if (this.isAskingPassword()) return [];
     const [, commandName, typed] = input.trim().match(/^(\S*)\s*(.*)$/)!;
     const command = this.findCommand(commandName.toLowerCase());
 

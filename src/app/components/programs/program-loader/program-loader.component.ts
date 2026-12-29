@@ -1,11 +1,15 @@
 import { NgComponentOutlet } from '@angular/common';
 import { Component, computed, effect, inject, input, Type } from '@angular/core';
 import { Router } from '@angular/router';
+import { accessDenied } from '../../../core/command-data';
+import { CommandService } from '../../../core/services/command.service';
 import { BaseProgramComponent } from '../base-program.component';
 import { HackerProgramComponent } from '../hacker-program/hacker-program.component';
+import { HoldemProgramComponent } from '../holdem-program/holdem-program.component';
 
 const PROGRAMS = new Map<string, Type<BaseProgramComponent>>([
   ['hacker.exe', HackerProgramComponent],
+  ['holdem.exe', HoldemProgramComponent],
 ]);
 
 @Component({
@@ -15,15 +19,22 @@ const PROGRAMS = new Map<string, Type<BaseProgramComponent>>([
 })
 export class ProgramLoaderComponent {
   private readonly router = inject(Router);
+  private readonly commandService = inject(CommandService);
 
   /** Bound from the `?executable=` query param. */
   readonly executable = input<string>();
 
-  protected readonly program = computed(() => PROGRAMS.get(this.executable() ?? ''));
+  protected readonly program = computed(() => {
+    const name = this.executable() ?? '';
+    return this.commandService.sudo.canRun(name) ? PROGRAMS.get(name) : undefined;
+  });
 
   constructor() {
     effect(() => {
-      if (!this.program()) this.router.navigate(['/']);
+      if (this.program()) return;
+      const name = this.executable() ?? '';
+      if (PROGRAMS.has(name)) this.commandService.print(accessDenied(name));
+      this.router.navigate(['/']);
     });
   }
 }
