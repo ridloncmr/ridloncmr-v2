@@ -10,6 +10,7 @@ export function buildFileSystem(content: Content): FileNode[] {
       folder('community', 'Community', jobFolders(content.community)),
       { id: 'hacker-program', fileName: 'hacker.exe', type: 'executable' },
       { id: 'holdem-program', fileName: 'holdem.exe', type: 'executable' },
+      { id: 'three-card-program', fileName: '3card.exe', type: 'executable' },
     ]),
     folder('stories', 'Stories', storyFiles(content.stories)),
     folder('projects', 'Projects', content.projects.map(projectFolder)),

@@ -1,4 +1,5 @@
 import { Card, rankName, rankPlural } from '../casino/cards';
+import { compareHands, groupByRank, isOneSuit, RankedHand } from '../casino/hands';
 
 /** Hand types from worst to best, so they can be compared. */
 export enum HandType {
@@ -14,11 +15,7 @@ export enum HandType {
   RoyalFlush,
 }
 
-export interface Hand {
-  type: HandType;
-  /** What decides between two hands of the same type, most important first. */
-  ranks: number[];
-}
+export type Hand = RankedHand<HandType>;
 
 /** The best hand of up to five cards. With fewer than five there are no straights or flushes. */
 export function bestHand(cards: readonly Card[]): Hand {
@@ -27,13 +24,6 @@ export function bestHand(cards: readonly Card[]): Hand {
   return cards
     .map((_, index) => bestHand(cards.filter((_, other) => other !== index)))
     .reduce((best, hand) => (compareHands(hand, best) > 0 ? hand : best));
-}
-
-/** Positive if the first hand wins, negative if the second does, 0 for a tie. */
-export function compareHands(a: Hand, b: Hand): number {
-  if (a.type !== b.type) return a.type - b.type;
-  const decider = a.ranks.findIndex((rank, index) => rank !== b.ranks[index]);
-  return decider === -1 ? 0 : a.ranks[decider] - b.ranks[decider];
 }
 
 export function describeHand({ type, ranks }: Hand): string {
@@ -63,15 +53,9 @@ export function describeHand({ type, ranks }: Hand): string {
 }
 
 function rankHand(cards: readonly Card[]): Hand {
-  const counts = new Map<number, number>();
-  for (const { rank } of cards) counts.set(rank, (counts.get(rank) ?? 0) + 1);
-
-  // Bigger groups first, then higher ranks
-  const groups = [...counts].sort(([a, countA], [b, countB]) => countB - countA || b - a);
-  const ranks = groups.map(([rank]) => rank);
-  const [most, next] = groups.map(([, count]) => count);
-
-  const isFlush = cards.length === 5 && cards.every(({ suit }) => suit === cards[0].suit);
+  const { ranks, counts } = groupByRank(cards);
+  const [most, next] = counts;
+  const isFlush = cards.length === 5 && isOneSuit(cards);
   const straightHigh = findStraight(ranks);
 
   if (straightHigh) {

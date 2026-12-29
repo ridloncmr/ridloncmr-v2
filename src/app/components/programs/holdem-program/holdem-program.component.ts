@@ -3,7 +3,7 @@ import { BaseProgramComponent } from '../base-program.component';
 import { CardSlot, CasinoHandComponent, emptySlots } from '../casino/casino-hand.component';
 import { signed } from '../casino/casino-payout';
 import { CasinoPayoutComponent } from '../casino/casino-payout.component';
-import { Action, BetResult, HandResult } from '../casino/casino-rules';
+import { Action, betAction, BetResult, HandResult } from '../casino/casino-rules';
 import { CasinoSession } from '../casino/casino-session';
 import { CasinoShellComponent } from '../casino/casino-shell.component';
 import { CasinoSpotComponent } from '../casino/casino-spot.component';
@@ -78,20 +78,8 @@ export class HoldemProgramComponent extends BaseProgramComponent {
     const { ante, trips, phase, chips } = game;
     if (phase === 'betting') {
       return [
-        {
-          key: 'a',
-          label: 'Ante',
-          cost: ante.toLocaleString('en-US'),
-          hasSpot: true,
-          run: this.raiseAnte,
-        },
-        {
-          key: 't',
-          label: 'Trips',
-          cost: trips.toLocaleString('en-US'),
-          hasSpot: true,
-          run: this.raiseTrips,
-        },
+        betAction('Ante', ante, this.raiseAnte),
+        betAction('Trips', trips, this.raiseTrips),
         {
           key: 'd',
           label: 'Deal',

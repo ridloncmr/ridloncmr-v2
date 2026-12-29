@@ -1,3 +1,4 @@
+import { odds } from '../casino/bets';
 import { PayTable } from '../casino/casino-rules';
 import { Score } from '../casino/casino-storage';
 import { BLIND_PAYS, TRIPS_PAYS } from './holdem-game';
@@ -50,8 +51,3 @@ export const HOUSE_SCORES: Score[] = [
   { name: 'LOL', chips: 1750, hands: 20 },
   { name: 'BUM', chips: 1250, hands: 6 },
 ];
-
-function odds(pays: number | undefined): string {
-  if (!pays) return '-';
-  return Number.isInteger(pays) ? `${pays}:1` : `${pays * 2}:2`;
-}

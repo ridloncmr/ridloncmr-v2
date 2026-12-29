@@ -12,3 +12,9 @@ export function raiseBet(bet: number, canAfford: (size: number) => boolean): num
 export function largestBet(limit: number, canAfford: (size: number) => boolean): number {
   return BET_SIZES.filter((size) => size <= limit && canAfford(size)).at(-1) ?? SMALLEST_BET;
 }
+
+/** Such as 3:1 or 3:2, or a dash if it doesn't pay. */
+export function odds(pays: number | undefined): string {
+  if (!pays) return '-';
+  return Number.isInteger(pays) ? `${pays}:1` : `${pays * 2}:2`;
+}

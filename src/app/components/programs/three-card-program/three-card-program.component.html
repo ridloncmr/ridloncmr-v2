@@ -1,0 +1,30 @@
+<app-casino-shell [session]="session">
+  <div class="hands">
+    <app-casino-hand name="Dealer" [cards]="dealerCards()" [description]="dealerHand()" />
+    <app-casino-hand name="You" [cards]="playerCards()" [description]="playerHand()" />
+  </div>
+
+  <div class="bets">
+    <app-casino-spot
+      class="pair-plus"
+      name="Pair Plus"
+      isSide
+      [amount]="game().pairPlus"
+      [raise]="raisePairPlus"
+      [disabled]="!session.canSetBets()"
+    />
+    <app-casino-spot
+      name="Ante"
+      [amount]="game().ante"
+      [raise]="raiseAnte"
+      [disabled]="!session.canSetBets()"
+    />
+    <div class="equals">
+      =
+      @if (session.payout(); as payout) {
+        <app-casino-payout [payout]="payout" />
+      }
+    </div>
+    <app-casino-spot name="Play" [amount]="game().play" />
+  </div>
+</app-casino-shell>

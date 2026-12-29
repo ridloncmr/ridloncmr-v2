@@ -1,0 +1,14 @@
+@use 'mixins' as *;
+@use '../casino/table';
+
+.hands {
+  gap: var(--space-4);
+
+  @include below(md) {
+    gap: var(--space-2);
+  }
+}
+
+.pair-plus {
+  grid-column: 1 / -1;
+}

@@ -1,0 +1,31 @@
+// The layout most games share: hands stacked beside a grid of betting spots, three columns wide.
+// Give the spots a row of their own with `grid-column: 1 / -1`.
+
+@use 'mixins' as *;
+
+.hands {
+  display: grid;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.bets {
+  --spot-size: 5rem;
+  min-width: 15rem; // room for the label beside the diamond
+  display: grid;
+  grid-template-columns: auto auto auto;
+  justify-content: center;
+  gap: var(--space-2) 1ch;
+
+  @include below(md) {
+    --spot-size: 4rem;
+    row-gap: 0;
+  }
+}
+
+// Where the bets smash together after a hand
+.equals {
+  align-self: start;
+  position: relative;
+  line-height: var(--spot-size);
+}

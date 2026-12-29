@@ -1,35 +1,9 @@
 @use 'mixins' as *;
-
-.hands {
-  display: grid;
-  gap: var(--space-1);
-  text-align: center;
-}
-
-.bets {
-  --spot-size: 5rem;
-  min-width: 15rem; // room for the label beside the diamond
-  display: grid;
-  grid-template-columns: auto auto auto;
-  justify-content: center;
-  gap: var(--space-2) 1ch;
-
-  @include below(md) {
-    --spot-size: 4rem;
-    row-gap: 0;
-  }
-}
+@use '../casino/table';
 
 .trips,
 .play {
   grid-column: 1 / -1;
-}
-
-// Where the bets smash together after a hand
-.equals {
-  align-self: start;
-  position: relative;
-  line-height: var(--spot-size);
 }
 
 // Phones have the Play bets in the bar, and no room for the spot

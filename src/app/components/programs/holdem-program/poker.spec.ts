@@ -1,13 +1,6 @@
-import { Card, Suit } from '../casino/cards';
-import { bestHand, compareHands, describeHand } from './poker';
-
-const SUITS: Record<string, Suit> = { s: '♠', h: '♥', d: '♦', c: '♣' };
-
-function cards(text: string): Card[] {
-  return text
-    .split(' ')
-    .map((card) => ({ rank: '23456789TJQKA'.indexOf(card[0]) + 2, suit: SUITS[card[1]] }));
-}
+import { compareHands } from '../casino/hands';
+import { parseCards } from '../casino/parse-cards';
+import { bestHand, describeHand } from './poker';
 
 describe('poker', () => {
   it.each([
@@ -27,7 +20,7 @@ describe('poker', () => {
     ['Qs Kh As 2d 3c 7h 9d', 'Ace high'], // straights don't wrap around
     ['Ks Kh', 'Pair of Kings'],
   ])('finds the best hand in %s', (text, name) => {
-    expect(describeHand(bestHand(cards(text)))).toBe(name);
+    expect(describeHand(bestHand(parseCards(text)))).toBe(name);
   });
 
   it.each([
@@ -37,7 +30,7 @@ describe('poker', () => {
     ['As Kh Qd 9c 7s 3h 2d', 'Ad Kc Qh 9s 7d 5h 4c', 0], // only five cards count
     ['As Ks Qs Js 9s', 'Ah Kh Qh Jh 9h', 0],
   ])('compares %s with %s', (a, b, winner) => {
-    const result = compareHands(bestHand(cards(a)), bestHand(cards(b)));
+    const result = compareHands(bestHand(parseCards(a)), bestHand(parseCards(b)));
     expect(Math.sign(result)).toBe(winner);
   });
 });

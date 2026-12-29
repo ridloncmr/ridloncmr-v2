@@ -6,10 +6,12 @@ import { CommandService } from '../../../core/services/command.service';
 import { BaseProgramComponent } from '../base-program.component';
 import { HackerProgramComponent } from '../hacker-program/hacker-program.component';
 import { HoldemProgramComponent } from '../holdem-program/holdem-program.component';
+import { ThreeCardProgramComponent } from '../three-card-program/three-card-program.component';
 
 const PROGRAMS = new Map<string, Type<BaseProgramComponent>>([
   ['hacker.exe', HackerProgramComponent],
   ['holdem.exe', HoldemProgramComponent],
+  ['3card.exe', ThreeCardProgramComponent],
 ]);
 
 @Component({

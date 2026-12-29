@@ -1,7 +1,8 @@
 import { largestBet, raiseBet, SMALLEST_BET } from '../casino/bets';
 import { Card, shuffledDeck } from '../casino/cards';
 import { CasinoGame, STARTING_CHIPS } from '../casino/casino-rules';
-import { bestHand, compareHands, Hand, HandType } from './poker';
+import { compareHands } from '../casino/hands';
+import { bestHand, Hand, HandType } from './poker';
 
 /** The smallest ante, its blind, and enough left to call on the river. */
 export const TABLE_MINIMUM = 30;

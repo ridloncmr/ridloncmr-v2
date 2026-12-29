@@ -46,6 +46,17 @@ export interface Action {
   run: () => void;
 }
 
+/** Raises a bet that has a spot on the table. */
+export function betAction(name: string, amount: number, raise: () => void): Action {
+  return {
+    key: name[0].toLowerCase(),
+    label: name,
+    cost: amount.toLocaleString('en-US'),
+    hasSpot: true,
+    run: raise,
+  };
+}
+
 export interface PayTable {
   headings: string[];
   rows: string[][];

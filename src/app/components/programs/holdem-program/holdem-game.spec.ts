@@ -1,21 +1,14 @@
-import { Card, Suit } from '../casino/cards';
+import { Card } from '../casino/cards';
+import { parseCards } from '../casino/parse-cards';
 import * as holdem from './holdem-game';
 
-const SUITS: Record<string, Suit> = { s: '♠', h: '♥', d: '♦', c: '♣' };
-
-/** Two cards for the player, two for the dealer, then the board. */
-function deck(text: string): Card[] {
-  return text
-    .split(' ')
-    .map((card) => ({ rank: '23456789TJQKA'.indexOf(card[0]) + 2, suit: SUITS[card[1]] }));
-}
-
-const PAIR_BEATS_PAIR = deck('As Ah Kd Kc 2s 7h 9d Jc 3s');
-const PAIR_BEATS_NOTHING = deck('As Ah Kd Qc 2s 7h 9d Jc 3s');
-const NOTHING_LOSES_TO_NOTHING = deck('Ks Qh Ad 4c 2s 7h 9d Jc 3s');
-const FLUSH_WINS = deck('As Ks Kd Kc 2s 7s 9s Jc 3d');
-const BOARD_PLAYS = deck('2s 3h 2d 3c As Kh Qd Jc Ts');
-const TRIPS_LOSE = deck('7s 7h 9d 9c 9s 7d 2h Kc 4s');
+// Two cards for the player, two for the dealer, then the board
+const PAIR_BEATS_PAIR = parseCards('As Ah Kd Kc 2s 7h 9d Jc 3s');
+const PAIR_BEATS_NOTHING = parseCards('As Ah Kd Qc 2s 7h 9d Jc 3s');
+const NOTHING_LOSES_TO_NOTHING = parseCards('Ks Qh Ad 4c 2s 7h 9d Jc 3s');
+const FLUSH_WINS = parseCards('As Ks Kd Kc 2s 7s 9s Jc 3d');
+const BOARD_PLAYS = parseCards('2s 3h 2d 3c As Kh Qd Jc Ts');
+const TRIPS_LOSE = parseCards('7s 7h 9d 9c 9s 7d 2h Kc 4s');
 
 const game = { ...holdem.newGame(), ante: 100, trips: 10 };
 const play = (cards: Card[], multiple = 4) => holdem.bet(holdem.deal(game, cards), multiple);
