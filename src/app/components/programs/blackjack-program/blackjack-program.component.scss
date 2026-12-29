@@ -30,6 +30,16 @@
   font-size: var(--text-sm);
 }
 
+.won {
+  color: var(--color-success);
+  font-weight: var(--weight-bold);
+  animation: blink 300ms 3;
+}
+
+.lost {
+  text-decoration: line-through;
+}
+
 // The edges of the cards, with a cut card to slide between them
 .cut {
   @include focus-ring;
@@ -63,6 +73,7 @@
 }
 
 .player {
+  position: relative;
   flex: 0 1 17ch; // room for the total, so nothing moves as it changes
   min-width: 0;
   padding: var(--space-1) 0;
@@ -76,6 +87,42 @@
   @include below(md) {
     scroll-margin-bottom: 10rem;
   }
+}
+
+// A pair pulls apart from where it was
+.left {
+  animation: pull-apart 250ms ease-out;
+  --from: 50%;
+}
+
+.right {
+  animation: pull-apart 250ms ease-out;
+  --from: -50%;
+}
+
+@keyframes pull-apart {
+  from { translate: var(--from); }
+}
+
+.doubled {
+  animation: punch 350ms;
+}
+
+@keyframes punch {
+  40% { scale: 1.35; }
+  75% { scale: 0.93; }
+}
+
+// Drops off the bet
+.premium {
+  position: absolute;
+  bottom: var(--spot-size);
+  left: calc(50% - 2ch);
+  padding: 0 0.5ch;
+  background: var(--color-accent);
+  color: var(--color-bg);
+  font-weight: var(--weight-bold);
+  animation: take-wager 1s ease-in;
 }
 
 // Four to a row, since both hands can split into that many

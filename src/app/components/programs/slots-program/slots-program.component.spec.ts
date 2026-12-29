@@ -77,6 +77,43 @@ describe('SlotsProgramComponent', () => {
     expect(element.querySelector('app-casino-result')).toBeNull();
   });
 
+  it('shows the wager as it is taken, but not for free spins', () => {
+    const { element, press, spin, wait } = setup();
+    const cost = () => element.querySelector('.taken')?.textContent;
+    press('n');
+    expect(cost()).toBeUndefined();
+    press('s');
+    expect(cost()).toBe('-10');
+    wait(1000);
+    expect(cost()).toBeUndefined();
+
+    press('ry');
+    spin(FREE);
+    wait(5000);
+    press('s');
+    expect(cost()).toBeUndefined();
+  });
+
+  it.each([
+    [500, false],
+    [5, true],
+  ])('shows a win of %i', (won, isPartial) => {
+    const { element, session, game, text, press, spin, wait } = setup();
+    press('n');
+    spin(LOSS);
+    // As if a bonus had paid this much
+    session.update({ ...game(), round: { ...game().round!, won: { match: won } } });
+    press('s');
+    const chip = element.querySelector('.chip')!;
+    expect(chip.textContent).toBe(`+${won}`);
+    expect(chip.classList.contains('partial')).toBe(isPartial);
+    expect(text()).toContain('Bankroll 990'); // the wager is already gone
+    wait(4000);
+    expect(text()).toContain(`Bankroll ${(990 + won).toLocaleString('en-US')}`);
+    expect(text()).toContain(isPartial ? 'Paid 5. Spin again.' : `+${won} chips.`);
+    expect(!!element.querySelector('app-casino-result')).toBe(!isPartial);
+  });
+
   it('explains the bonuses under the payouts', () => {
     const { element, press } = setup();
     press('n');
@@ -107,8 +144,8 @@ describe('SlotsProgramComponent', () => {
     expect(text()).toContain('GRAND JACKPOT! You win 10,000.');
     press('c');
     wait(4000);
-    expect(text()).toContain('Big win. +10,010 chips.');
-    expect(text()).toContain('Reels +20 Grand +10,000 Wager -10');
+    expect(text()).toContain('Big win. +10,020 chips.');
+    expect(text()).toContain('Reels +20 Grand +10,000');
   });
 
   it('plays the free spins by itself once you start them, and can be left halfway', () => {

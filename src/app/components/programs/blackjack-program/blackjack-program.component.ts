@@ -1,7 +1,9 @@
+import { DecimalPipe } from '@angular/common';
 import {
   afterRenderEffect,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   signal,
@@ -9,7 +11,7 @@ import {
 } from '@angular/core';
 import { BaseProgramComponent } from '../base-program.component';
 import { Card } from '../casino/cards';
-import { CardSlot, CasinoHandComponent, emptySlots } from '../casino/casino-hand.component';
+import { CardSlot, CasinoHandComponent, emptySlots, HandEffect } from '../casino/casino-hand.component';
 import { CasinoPayoutComponent } from '../casino/casino-payout.component';
 import { Action, betAction, BetResult, HandResult } from '../casino/casino-rules';
 import { CasinoSession } from '../casino/casino-session';
@@ -21,6 +23,8 @@ import { HELP, HOUSE_SCORES, PAY_TABLE, STEPS } from './blackjack-rules';
 
 /** How long Double does nothing after a deal, since they share a key. */
 const DOUBLE_DELAY = 350;
+/** How long the insurance shows as it's taken. Its animation hides it just before that. */
+const PREMIUM_TIME = 900;
 
 @Component({
   selector: 'app-blackjack-program',
@@ -29,6 +33,7 @@ const DOUBLE_DELAY = 350;
     CasinoPayoutComponent,
     CasinoShellComponent,
     CasinoSpotComponent,
+    DecimalPipe,
   ],
   templateUrl: './blackjack-program.component.html',
   styleUrl: './blackjack-program.component.scss',
@@ -82,10 +87,14 @@ export class BlackjackProgramComponent extends BaseProgramComponent {
   /** How the insurance turned out, if there was any. */
   protected readonly insurance = computed(() => {
     const { insurance, dealer } = this.game();
-    if (!insurance) return '';
-    const outcome = isTwoCard21(dealer) ? 'won' : 'lost';
-    return `Insurance ${outcome} (${insurance.toLocaleString('en-US')})`;
+    if (!insurance) return undefined;
+    const isWon = isTwoCard21(dealer);
+    const text = `Insurance ${isWon ? 'won' : 'lost'} (${insurance.toLocaleString('en-US')})`;
+    return { text, isWon };
   });
+
+  /** Whether the insurance is on its way off each bet. */
+  protected readonly isInsuring = signal(false);
 
   /** What's in front of the player: the hands, or where they'll go. */
   protected readonly hands = computed(() => {
@@ -96,8 +105,14 @@ export class BlackjackProgramComponent extends BaseProgramComponent {
       return {
         name: spotName(i, count),
         title: count > 1 ? `Hand ${i + 1}` : 'You',
-        cards: hand?.cards ?? emptySlots(2),
+        id: hand?.id ?? i,
+        cards: this.playerCards(hand),
         total: hand ? describeHand(hand) : '',
+        effect: this.handEffect(hand),
+        side: hand?.side ?? '',
+        isDoubled: !!hand?.isDoubled,
+        // A split hand gets its second card later than its first
+        slidesFrom: hand?.isSplit ? 1 : 2,
         bet: hand?.bet ?? wager,
         isActive: phase === 'playing' && count > 1 && i === active,
       };
@@ -115,6 +130,11 @@ export class BlackjackProgramComponent extends BaseProgramComponent {
     const inView = computed(() => {
       const { phase, active, player } = this.game();
       return phase === 'playing' && player.length > 2 ? `.player:nth-child(${active + 1})` : '.felt';
+    });
+    effect((onCleanup) => {
+      if (!this.isInsuring()) return;
+      const timer = setTimeout(() => this.isInsuring.set(false), PREMIUM_TIME);
+      onCleanup(() => clearTimeout(timer));
     });
     // So the arrow keys move it right away
     afterRenderEffect(() => this.cutSlider()?.nativeElement.focus({ preventScroll: true }));
@@ -148,7 +168,7 @@ export class BlackjackProgramComponent extends BaseProgramComponent {
           key: 'i',
           label: 'Insurance',
           cost: blackjack.insuranceCost(game).toLocaleString('en-US'),
-          run: () => this.play(blackjack.insure(game)),
+          run: () => this.insure(game),
         },
         { key: 'n', label: 'No thanks', run: () => this.play(blackjack.declineInsurance(game)) },
       ];
@@ -184,6 +204,30 @@ export class BlackjackProgramComponent extends BaseProgramComponent {
         run: () => this.play(blackjack.split(game)),
       },
     ];
+  }
+
+  /** A hand you gave up stays face down until the round is over, then shows what it was. */
+  private isFolded(): boolean {
+    return this.game().phase === 'playing' || !!this.session.payout();
+  }
+
+  private playerCards(hand?: blackjack.PlayerHand): readonly CardSlot[] {
+    if (!hand) return emptySlots(2);
+    return hand.isSurrendered && this.isFolded() ? hand.cards.map(() => 'hidden') : hand.cards;
+  }
+
+  private handEffect(hand?: blackjack.PlayerHand): HandEffect | undefined {
+    if (!hand) return undefined;
+    if (hand.isSurrendered) return this.isFolded() ? 'folded' : 'revealed';
+    if (isBust(hand.cards)) return 'broken';
+    return hand.isStood ? 'pounded' : undefined;
+  }
+
+  private insure(game: blackjack.Game): void {
+    const insured = blackjack.insure(game);
+    // If it pays right away, the payout says it all
+    this.isInsuring.set(!insured.result);
+    this.play(insured);
   }
 
   /** The cards might have to be cut first. */

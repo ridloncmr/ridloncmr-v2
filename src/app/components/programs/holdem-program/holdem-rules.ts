@@ -2,7 +2,7 @@ import { odds } from '../casino/bets';
 import { PayTable } from '../casino/casino-rules';
 import { Score } from '../casino/casino-storage';
 import { BLIND_PAYS, TRIPS_PAYS } from './holdem-game';
-import { HandType } from './poker';
+import { HandType } from '../casino/poker';
 
 export const STEPS = ['Set your bets.', 'Deal.', "Beat the dealer's hand."];
 

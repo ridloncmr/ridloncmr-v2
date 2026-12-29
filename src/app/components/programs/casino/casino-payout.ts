@@ -17,6 +17,8 @@ export interface Payout {
   chips: PayoutChip[];
   subtotal: number;
   total: number;
+  /** The total is less than it cost to play. */
+  isPartial: boolean;
   /** How big a deal the total is next to the main bet, from 0 to 1. */
   power: number;
   /** The bankroll on show, which trails the real one. */
@@ -28,7 +30,7 @@ const POP_GAP = 140;
 
 /** The stake is the main bet, which the size of the total is measured against. */
 export function startPayout(
-  { bets, total }: HandResult,
+  { bets, total, isPartial = false }: HandResult,
   stake: number,
   chipsAfter: number,
 ): Payout {
@@ -40,6 +42,7 @@ export function startPayout(
     chips,
     subtotal,
     total,
+    isPartial,
     // Losing or winning just that barely registers. 500 to 1 maxes it out.
     power: Math.min(1, Math.log10(1 + Math.abs(total) / stake) / 2.7),
     bankroll: chipsAfter - total,

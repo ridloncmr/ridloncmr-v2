@@ -46,10 +46,14 @@ export class CasinoShellComponent<Game extends CasinoGame = CasinoGame> {
 
   protected readonly startingChips = STARTING_CHIPS;
   protected readonly rules = computed(() => this.session().rules);
+  protected readonly buttons = computed(() =>
+    this.session()
+      .actions()
+      .filter(({ isKeyOnly }) => !isKeyOnly),
+  );
   /** The buttons beside the cards on wide screens. The rest of the time they're under the table. */
   protected readonly tableButtons = computed(() => {
-    const { playing, actions } = this.session();
-    return playing() ? actions().filter(({ hasSpot }) => !hasSpot) : [];
+    return this.session().playing() ? this.buttons().filter(({ hasSpot }) => !hasSpot) : [];
   });
   protected readonly result = computed(() => {
     const result = this.session().result();

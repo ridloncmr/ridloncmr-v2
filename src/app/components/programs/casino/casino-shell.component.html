@@ -32,13 +32,13 @@
   <div
     class="table"
     [class.closing]="casino.closing()"
-    [class.shake-win]="casino.payout()?.stage === 'total' && casino.payout()!.total > 0"
+    [class.shake-win]="casino.payout()?.stage === 'total' && casino.payout()!.total > 0 && !casino.payout()!.isPartial"
     [class.shake-loss]="casino.payout()?.stage === 'total' && casino.payout()!.total < 0"
     [style.--power]="casino.payout()?.power"
   >
     <div class="actions main field">
       <ng-container
-        [ngTemplateOutlet]="buttons"
+        [ngTemplateOutlet]="buttonList"
         [ngTemplateOutletContext]="{ actions: tableButtons() }"
       />
     </div>
@@ -67,11 +67,11 @@
     </div>
   }
   <div class="actions main" [class.bar]="casino.playing()">
-    <ng-container [ngTemplateOutlet]="buttons" [ngTemplateOutletContext]="{ actions: casino.actions() }" />
+    <ng-container [ngTemplateOutlet]="buttonList" [ngTemplateOutletContext]="{ actions: buttons() }" />
   </div>
 </div>
 <div class="actions menu">
-  <ng-container [ngTemplateOutlet]="buttons" [ngTemplateOutletContext]="{ actions: casino.menu() }" />
+  <ng-container [ngTemplateOutlet]="buttonList" [ngTemplateOutletContext]="{ actions: casino.menu() }" />
 </div>
 
 @if (casino.panel() === 'help') {
@@ -135,7 +135,7 @@
   }
 </ng-template>
 
-<ng-template #buttons let-actions="actions">
+<ng-template #buttonList let-actions="actions">
   <!-- By label, so the focus on one button can't end up on another that takes its place -->
   @for (action of actions; track action.label) {
     @if (action.startsRow) {

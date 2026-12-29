@@ -190,6 +190,18 @@ button {
   }
 }
 
+// Pops up over the wager as the reels start, then drops away
+.taken {
+  position: absolute;
+  bottom: 0;
+  left: 2ch;
+  padding: 0 0.5ch;
+  background: var(--color-accent);
+  color: var(--color-bg);
+  font-weight: var(--weight-bold);
+  animation: take-wager 1s ease-in;
+}
+
 .wager:enabled {
   color: var(--color-accent);
 

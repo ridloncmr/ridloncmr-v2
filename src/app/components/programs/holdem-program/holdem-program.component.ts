@@ -9,7 +9,7 @@ import { CasinoShellComponent } from '../casino/casino-shell.component';
 import { CasinoSpotComponent } from '../casino/casino-spot.component';
 import * as holdem from './holdem-game';
 import { HELP, HOUSE_SCORES, PAY_TABLE, STEPS } from './holdem-rules';
-import { bestHand, describeHand } from './poker';
+import { bestHand, describeHand } from '../casino/poker';
 
 @Component({
   selector: 'app-holdem-program',

@@ -27,6 +27,7 @@ interface Offset {
       <span
         class="chip sum"
         [class.gain]="sum.amount > 0"
+        [class.partial]="payout().isPartial"
         [class.loss]="sum.amount < 0"
         [class.leaving]="payout().stage === 'bank'"
         >{{ sum.text }}</span
@@ -36,6 +37,7 @@ interface Offset {
       <span
         class="chip"
         [class.gain]="chip.amount > 0"
+        [class.partial]="payout().isPartial"
         [class.loss]="chip.amount < 0"
         [class.leaving]="chip.leaving"
         [style.--order]="chip.order"

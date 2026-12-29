@@ -157,6 +157,39 @@ describe('BlackjackProgramComponent', () => {
     expect(element.contains(button)).toBe(false);
   });
 
+  it('breaks the cards of a hand that busts, and only that one', () => {
+    const { element, text, press, rig } = setup();
+    const broken = () =>
+      [...element.querySelectorAll('.player')].map((hand) => !!hand.querySelector('.broken'));
+    press('n');
+    rig('8s 8h Td 7c Ks 6h Qd 2c');
+    press('p');
+    expect(broken()).toEqual([false, false]);
+    press('h');
+    expect(text()).toContain('Bust, 28');
+    expect(broken()).toEqual([true, false]);
+    press('s');
+    expect(broken()).toEqual([true, false]);
+    rig('Ts 9h Td 7c');
+    expect(broken()).toEqual([false]);
+  });
+
+  it('pounds the cards once you stand, but not when a hand ends by itself', () => {
+    const { element, press, rig } = setup();
+    const pounded = () =>
+      [...element.querySelectorAll('.player')].map((hand) => !!hand.querySelector('.pounded'));
+    press('n');
+    rig('8s 8h Td 7c Ks 6h 7d');
+    press('p');
+    expect(pounded()).toEqual([false, false]);
+    press('s');
+    expect(pounded()).toEqual([true, false]);
+    press('h'); // 21, so there's nothing left to choose
+    expect(pounded()).toEqual([true, false]);
+    rig('Ts 9h Td 7c');
+    expect(pounded()).toEqual([false]);
+  });
+
   it('surrenders', () => {
     const { text, press, rig, wait } = setup();
     press('n');
@@ -165,6 +198,78 @@ describe('BlackjackProgramComponent', () => {
     wait(3000);
     expect(text()).toContain('You surrender. -5 chips.');
     expect(text()).toContain('You Gave up');
+  });
+
+  it('slides in the cards you draw, but not the ones you start with', () => {
+    const { element, press, rig } = setup();
+    const dealt = () => element.querySelectorAll('.player .dealt').length;
+    press('n');
+    rig('2s 3h Td 7c 4d 5s');
+    expect(dealt()).toBe(0);
+    press('hh');
+    expect(dealt()).toBe(2);
+  });
+
+  it('turns the card you double for on its side', () => {
+    const { element, press, rig, wait } = setup();
+    press('n');
+    rig('5s 6h Td 7c 9d');
+    wait(400);
+    press('d');
+    const cards = [...element.querySelectorAll('.player .card')];
+    expect(cards.map((card) => card.classList.contains('sideways'))).toEqual([false, false, true]);
+    expect(element.querySelector('.doubled')).not.toBeNull();
+  });
+
+  it('makes new hands of a split, and leaves the others alone', () => {
+    const { element, press, rig } = setup();
+    const hands = () => [...element.querySelectorAll('.player')];
+    press('n');
+    rig('8s 8h 9s 9h Td 7c 8d 6h Ks 5h', 2);
+    const [pair, other] = hands();
+    press('p');
+    expect(hands()).toHaveLength(3);
+    expect(hands()).not.toContain(pair);
+    expect(hands()[2]).toBe(other);
+    expect(hands().map((hand) => hand.classList.contains('left'))).toEqual([true, false, false]);
+    const left = hands()[0];
+    press('p'); // the 8 and 8 on the left again
+    expect(hands()).toHaveLength(4);
+    expect(hands()).not.toContain(left);
+    expect(hands()[3]).toBe(other);
+  });
+
+  it('takes the insurance off each bet, unless it pays right away', () => {
+    const { element, press, rig, wait } = setup();
+    const premiums = () => [...element.querySelectorAll('.premium')].map((chip) => chip.textContent);
+    press('n');
+    rig('Ts 9h Ts 8h Ad 7c', 2);
+    press('i');
+    expect(premiums()).toEqual(['-5', '-5']);
+    expect(element.querySelector('.lost')!.textContent).toBe('Insurance lost (10)');
+    wait(1000);
+    expect(premiums()).toEqual([]);
+
+    rig('Ts 9h Ad Kc');
+    press('i');
+    expect(premiums()).toEqual([]);
+    expect(element.querySelector('.won')!.textContent).toBe('Insurance won (5)');
+  });
+
+  it('keeps a hand you gave up face down until the round is over', () => {
+    const { element, press, rig, wait } = setup();
+    const faceDown = () => element.querySelectorAll('.player [aria-label="face down"]').length;
+    press('n');
+    rig('Ts 6h Ts 9h Td 7c', 2);
+    press('u');
+    expect(faceDown()).toBe(2);
+    wait(5000);
+    expect(faceDown()).toBe(2); // the other hand is still going
+    press('s');
+    expect(faceDown()).toBe(2);
+    wait(5000);
+    expect(faceDown()).toBe(0);
+    expect(element.querySelector('.revealed')).not.toBeNull();
   });
 
   it("doesn't double when you press D twice to deal", () => {

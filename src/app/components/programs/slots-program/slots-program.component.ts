@@ -19,6 +19,8 @@ const SCROLL_TIME = 80;
 /** Between free spins. Longer after a win, to see what it was. */
 const FREE_SPIN_GAP = 600;
 const FREE_WIN_GAP = 1300;
+/** How long the wager shows as it's taken. The stylesheet hides it just before that. */
+const COST_TIME = 900;
 
 const PART_NAMES: Record<keyof slots.Round['won'], string> = {
   reels: 'Reels',
@@ -65,6 +67,9 @@ export class SlotsProgramComponent extends BaseProgramComponent {
   private readonly stopped = signal(REELS);
   /** What's going by on the ones that haven't. */
   private readonly blur = signal<Grid>([]);
+
+  /** The wager that was just taken, on its way off the screen. */
+  protected readonly cost = signal<{ spin: number; amount: number } | undefined>(undefined);
 
   protected readonly art = ART;
   /** The line down the side of each reel. */
@@ -137,6 +142,11 @@ export class SlotsProgramComponent extends BaseProgramComponent {
 
   constructor() {
     super();
+    effect((onCleanup) => {
+      if (!this.cost()) return;
+      const timer = setTimeout(() => this.cost.set(undefined), COST_TIME);
+      onCleanup(() => clearTimeout(timer));
+    });
     // Everything that happens by itself. It stops when you leave the table, and picks up when you're back.
     effect((onCleanup) => {
       if (!this.session.inRun()) return;
@@ -202,7 +212,10 @@ export class SlotsProgramComponent extends BaseProgramComponent {
 
   private spin(): void {
     this.stopped.set(0); // so the new symbols can't show before they start to move
+    const { phase, wager } = this.game();
     this.session.update(slots.spin(this.game()));
+    // Free spins don't take anything
+    if (phase === 'betting') this.cost.set({ spin: this.game().hands, amount: wager });
   }
 
   /** Stops the reels, if they haven't already. */
@@ -211,10 +224,10 @@ export class SlotsProgramComponent extends BaseProgramComponent {
     this.advance(slots.settle(this.game()));
   }
 
-  /** Only a round that comes out ahead gets the whole show. Anything less would slow the spins down. */
+  /** Only a round that pays gets a show. The rest already showed what they cost. */
   private advance(game: slots.Game): void {
     const { result } = game;
-    if (result && result.total > 0) this.session.finishHand(game, result.wager);
+    if (result && slots.amountWon(game)) this.session.finishHand(game, result.wager);
     else this.session.update(game);
   }
 
@@ -293,14 +306,14 @@ function describeResult({ result }: slots.Game): HandResult | undefined {
   const { won, wager, total } = result;
   const parts = Object.entries(won) as [keyof typeof won, number][];
   const bets: BetResult[] = parts.map(([part, amount]) => ({ name: PART_NAMES[part], amount }));
-  // The wager crashes into whatever the rest won
-  bets.push({ name: 'Wager', amount: -wager, isSide: parts.length > 0 });
   return {
     outcome: total >= 20 * wager ? 'Big win' : 'You win',
     bets,
-    total,
+    // The wager was taken when the reels started, so this is only what came back
+    total: total + wager,
     lastHand: 'Finished off by a one-armed bandit.',
     isQuiet: total <= 0,
+    isPartial: total < 0,
   };
 }
 

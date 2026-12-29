@@ -37,6 +37,11 @@
     background: var(--color-accent);
   }
 
+  // Between the two
+  &.partial {
+    background: var(--color-symbol-braces);
+  }
+
   &.gain.leaving,
   &.loss.leaving {
     animation: chip-smash 200ms ease-in forwards;

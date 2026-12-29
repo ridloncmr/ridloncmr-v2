@@ -35,6 +35,8 @@ export interface HandResult {
   lastHand: string;
   /** Leaves the result to the hint, for games so quick that most results aren't worth announcing. */
   isQuiet?: boolean;
+  /** It paid, but less than it cost. That gets a color of its own, and no shaking. */
+  isPartial?: boolean;
 }
 
 /** A button, and the key that does the same. */
@@ -47,6 +49,8 @@ export interface Action {
   cost?: string;
   /** One of the betting spots does the same, so wide screens don't need a button for it. */
   hasSpot?: boolean;
+  /** The table has its own button for it at every size, so this only adds the key. */
+  isKeyOnly?: boolean;
   /** Starts a row of its own in the bar on small screens. */
   startsRow?: boolean;
   run: () => void;
