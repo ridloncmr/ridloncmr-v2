@@ -9,6 +9,7 @@ import { HackerProgramComponent } from '../hacker-program/hacker-program.compone
 import { HoldemProgramComponent } from '../holdem-program/holdem-program.component';
 import { SlotsProgramComponent } from '../slots-program/slots-program.component';
 import { ThreeCardProgramComponent } from '../three-card-program/three-card-program.component';
+import { DeucesProgramComponent } from '../video-poker-program/deuces-program.component';
 import { JacksProgramComponent } from '../video-poker-program/jacks-program.component';
 
 const PROGRAMS = new Map<string, Type<BaseProgramComponent>>([
@@ -18,6 +19,7 @@ const PROGRAMS = new Map<string, Type<BaseProgramComponent>>([
   ['blackjack.exe', BlackjackProgramComponent],
   ['slots.exe', SlotsProgramComponent],
   ['jacks.exe', JacksProgramComponent],
+  ['deuces.exe', DeucesProgramComponent],
 ]);
 
 @Component({

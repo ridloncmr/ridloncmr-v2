@@ -221,6 +221,7 @@ export const COMMANDS: Command[] = [
         'blackjack.exe',
         'slots.exe',
         'jacks.exe',
+        'deuces.exe',
       ];
 
       if (!validPrograms.includes(programName)) {

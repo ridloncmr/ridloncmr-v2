@@ -19,6 +19,7 @@ export function buildFileSystem(content: Content): FileNode[] {
     { id: 'blackjack-program', fileName: 'blackjack.exe', type: 'executable' },
     { id: 'slots-program', fileName: 'slots.exe', type: 'executable' },
     { id: 'jacks-program', fileName: 'jacks.exe', type: 'executable' },
+    { id: 'deuces-program', fileName: 'deuces.exe', type: 'executable' },
   ];
 }
 

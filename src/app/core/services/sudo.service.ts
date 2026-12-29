@@ -1,6 +1,13 @@
 import { computed, Service, signal } from '@angular/core';
 
-const ROOT_PROGRAMS = ['holdem.exe', '3card.exe', 'blackjack.exe', 'slots.exe', 'jacks.exe'];
+const ROOT_PROGRAMS = [
+  'holdem.exe',
+  '3card.exe',
+  'blackjack.exe',
+  'slots.exe',
+  'jacks.exe',
+  'deuces.exe',
+];
 const STORAGE_KEY = 'sudo';
 
 /** Who the visitor is signed in as. The way to become root is on the screen the whole time. */
