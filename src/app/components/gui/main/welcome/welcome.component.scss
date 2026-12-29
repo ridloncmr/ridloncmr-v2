@@ -79,7 +79,8 @@
   padding-block: calc(2 * var(--space-8));
 }
 
-// Scrolling away, the greeting and the text below it sink at different speeds and fade
+// Scrolling away, the greeting and the text below it sink at different speeds and fade, while the
+// roles glide off to the left one after another
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: scroll()) {
     .greeting,
@@ -95,6 +96,19 @@
 
     .roles {
       --sink-distance: 230px;
+
+      div {
+        --start: calc(var(--index) * 7vh);
+        animation: glide-off ease-in both;
+        animation-timeline: scroll(root);
+        animation-range: var(--start) calc(var(--start) + 45vh);
+      }
+
+      @for $i from 1 through 6 {
+        div:nth-child(#{$i}) {
+          --index: #{$i - 1};
+        }
+      }
     }
   }
 }

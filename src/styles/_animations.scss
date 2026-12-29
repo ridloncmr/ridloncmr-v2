@@ -39,6 +39,10 @@
   to { transform: translateY(var(--sink-distance)); opacity: 0; }
 }
 
+@keyframes glide-off {
+  to { transform: translateX(-70vw); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
