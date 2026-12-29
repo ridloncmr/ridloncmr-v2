@@ -1,9 +1,9 @@
 import { HandType } from '../casino/poker';
 import { DeucesHand, describeDeuces, rankDeuces } from './deuces-hand';
-import { Variant } from './video-poker-game';
+import { Pay, Variant } from './video-poker-game';
 
 /** The best hands first. Players know this table as "Not So Ugly Deuces". */
-const PAYS: { type: DeucesHand['type']; name: string; pays: number }[] = [
+const PAYS: (Pay & { type: DeucesHand['type'] })[] = [
   { type: HandType.RoyalFlush, name: 'Natural royal flush', pays: 800 },
   { type: 'four-deuces', name: 'Four deuces', pays: 200 },
   { type: 'wild-royal', name: 'Wild royal flush', pays: 25 },
@@ -21,15 +21,17 @@ export const DEUCES_WILD: Variant = {
   steps: [
     'Set your wager.',
     'Deal, and hold the cards you want to keep. Twos are wild.',
-    'Draw the rest.',
+    'Draw the rest, for five hands at once.',
   ],
   help: [
-    'You get five cards. Hold as many as you like, and the rest are replaced once. Then your hand ' +
-      "pays what's in the table times your wager. There's no dealer to beat.",
+    'You get five cards. The ones you hold are held in all five hands, and then each hand draws ' +
+      'the rest from a deck of its own.',
+    "Your wager is on each hand, so a deal costs five times that. Every hand pays what's in the " +
+      "table times the wager. There's no dealer to beat.",
     'Tap a card to hold it, or press its number. Do it again to let it go.',
     'Every two is wild, and counts as whatever card helps the most. That makes good hands so ' +
       'common that nothing under three of a kind pays.',
-    'The payouts include your wager, so 1x only gets it back. The big one is a royal flush ' +
+    'The payouts include your wager, so 1x only gets back what was on that hand. The big one is a royal flush ' +
       'without any deuces in it.',
     'A good rule of thumb: never throw away a deuce. Without one, hold anything that pays, but ' +
       'break up a straight or a flush for four cards to a royal flush. With nothing yet, hold ' +
@@ -44,20 +46,20 @@ export const DEUCES_WILD: Variant = {
   },
   storageKey: 'deuces',
   houseScores: [
-    { name: 'TWO', chips: 42_222, hands: 822 },
-    { name: 'WLD', chips: 22_000, hands: 522 },
-    { name: 'DUE', chips: 12_000, hands: 322 },
-    { name: 'ZWO', chips: 8200, hands: 262 },
-    { name: 'DOS', chips: 5200, hands: 202 },
-    { name: 'CPU', chips: 4000, hands: 128 },
-    { name: 'NSU', chips: 3200, hands: 92 },
-    { name: 'BIL', chips: 2200, hands: 52 },
-    { name: 'TOO', chips: 1520, hands: 22 },
-    { name: 'DRY', chips: 1120, hands: 2 },
+    { name: 'TWO', chips: 42_220, hands: 820 },
+    { name: 'WLD', chips: 22_000, hands: 520 },
+    { name: 'DUE', chips: 12_000, hands: 320 },
+    { name: 'ZWO', chips: 8200, hands: 260 },
+    { name: 'DOS', chips: 5200, hands: 200 },
+    { name: 'CPU', chips: 4000, hands: 130 },
+    { name: 'NSU', chips: 3200, hands: 90 },
+    { name: 'BIL', chips: 2200, hands: 50 },
+    { name: 'TOO', chips: 1520, hands: 20 },
+    { name: 'DRY', chips: 1120, hands: 5 },
   ],
-  pays: (cards) => {
+  payFor: (cards) => {
     const { type } = rankDeuces(cards);
-    return PAYS.find((row) => row.type === type)?.pays ?? 0;
+    return PAYS.find((row) => row.type === type);
   },
   describe: (cards) => describeDeuces(rankDeuces(cards)),
 };

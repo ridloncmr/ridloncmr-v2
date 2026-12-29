@@ -16,6 +16,6 @@ describe('jacks or better', () => {
     ['Ts Th Ad Kc Qs', 0],
     ['As Kh Qd Jc 9s', 0],
   ])('pays for %s', (cards, pays) => {
-    expect(JACKS_OR_BETTER.pays(parseCards(cards))).toBe(pays);
+    expect(JACKS_OR_BETTER.payFor(parseCards(cards))?.pays ?? 0).toBe(pays);
   });
 });

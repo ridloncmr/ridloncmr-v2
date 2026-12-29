@@ -28,7 +28,7 @@ describe('deuces wild', () => {
   ])('ranks %s', (text, pays, description) => {
     // In any order
     for (const cards of [parseCards(text), parseCards(text).reverse()]) {
-      expect(DEUCES_WILD.pays(cards)).toBe(pays);
+      expect(DEUCES_WILD.payFor(cards)?.pays ?? 0).toBe(pays);
       expect(DEUCES_WILD.describe(cards)).toBe(description);
     }
   });

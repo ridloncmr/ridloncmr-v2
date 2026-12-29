@@ -1,11 +1,11 @@
 import { Card } from '../casino/cards';
 import { bestHand, describeHand, HandType } from '../casino/poker';
-import { Variant } from './video-poker-game';
+import { Pay, Variant } from './video-poker-game';
 
 const JACK = 11;
 
 /** The best hands first. This is the "9/6" table, named after its full house and flush. */
-const PAYS: { type: HandType; name: string; pays: number }[] = [
+const PAYS: (Pay & { type: HandType })[] = [
   { type: HandType.RoyalFlush, name: 'Royal flush', pays: 800 },
   { type: HandType.StraightFlush, name: 'Straight flush', pays: 50 },
   { type: HandType.FourOfAKind, name: 'Four of a kind', pays: 25 },
@@ -19,12 +19,14 @@ const PAYS: { type: HandType; name: string; pays: number }[] = [
 
 export const JACKS_OR_BETTER: Variant = {
   title: 'JACKS OR BETTER',
-  steps: ['Set your wager.', 'Deal, and hold the cards you want to keep.', 'Draw the rest.'],
+  steps: ['Set your wager.', 'Deal, and hold the cards you want to keep.', 'Draw the rest, for five hands at once.'],
   help: [
-    'You get five cards. Hold as many as you like, and the rest are replaced once. Then your hand ' +
-      "pays what's in the table times your wager. There's no dealer to beat.",
+    'You get five cards. The ones you hold are held in all five hands, and then each hand draws ' +
+      'the rest from a deck of its own.',
+    "Your wager is on each hand, so a deal costs five times that. Every hand pays what's in the " +
+      "table times the wager. There's no dealer to beat.",
     'Tap a card to hold it, or press its number. Do it again to let it go.',
-    'The payouts include your wager, so 1x only gets it back. A pair has to be jacks, queens, ' +
+    'The payouts include your wager, so 1x only gets back what was on that hand. A pair has to be jacks, queens, ' +
       'kings or aces to pay.',
     'A good rule of thumb: hold anything that pays, but break up a high pair for four cards to a ' +
       'royal flush. With nothing yet, hold four cards to a flush, then a low pair, then four to an ' +
@@ -39,22 +41,22 @@ export const JACKS_OR_BETTER: Variant = {
   storageKey: 'jacks',
   houseScores: [
     { name: 'RYL', chips: 40_000, hands: 800 },
-    { name: 'JAX', chips: 18_000, hands: 411 },
-    { name: 'QUN', chips: 11_000, hands: 312 },
-    { name: 'VEG', chips: 7500, hands: 251 },
-    { name: '9N6', chips: 5000, hands: 196 },
-    { name: 'CPU', chips: 4000, hands: 128 },
+    { name: 'JAX', chips: 18_000, hands: 410 },
+    { name: 'QUN', chips: 11_000, hands: 310 },
+    { name: 'VEG', chips: 7500, hands: 250 },
+    { name: '9N6', chips: 5000, hands: 195 },
+    { name: 'CPU', chips: 4000, hands: 130 },
     { name: 'PAM', chips: 3000, hands: 90 },
-    { name: 'TED', chips: 2200, hands: 52 },
-    { name: 'DUO', chips: 1600, hands: 22 },
+    { name: 'TED', chips: 2200, hands: 50 },
+    { name: 'DUO', chips: 1600, hands: 25 },
     { name: 'MEH', chips: 1100, hands: 5 },
   ],
-  pays,
+  payFor,
   describe: (cards) => describeHand(bestHand(cards)),
 };
 
-function pays(cards: readonly Card[]): number {
+function payFor(cards: readonly Card[]): Pay | undefined {
   const { type, ranks } = bestHand(cards);
-  if (type === HandType.Pair && ranks[0] < JACK) return 0;
-  return PAYS.find((row) => row.type === type)?.pays ?? 0;
+  if (type === HandType.Pair && ranks[0] < JACK) return undefined;
+  return PAYS.find((row) => row.type === type);
 }

@@ -2,14 +2,36 @@
 
 :host {
   --spot-size: 5rem;
-
-  @include below(md) {
-    --spot-size: 4rem;
-  }
 }
 
 // Also where the payout smashes together
-.hand {
+.hands {
   position: relative;
+  display: grid;
+  gap: var(--space-2);
   text-align: center;
+
+  @include below(md) {
+    gap: var(--space-1);
+  }
+}
+
+// Two by two, with the cards overlapping just enough to still show their suits
+.others {
+  display: grid;
+  grid-template-columns: repeat(2, 17ch);
+  justify-content: center;
+  gap: var(--space-1) 3ch;
+  white-space: nowrap;
+
+  @include below(sm) {
+    gap: 0 1ch;
+  }
+}
+
+// Phones have the wager in the bar, and need the room for the hands
+app-casino-spot {
+  @include below(md) {
+    display: none;
+  }
 }

@@ -1,8 +1,20 @@
 <app-casino-shell [session]="session">
-  <div class="hand" data-bet="Hand">
+  <div class="hands">
+    <div class="others">
+      @for (hand of otherHands(); track hand.spot) {
+        <app-casino-hand
+          stacked
+          [attr.data-bet]="hand.spot"
+          [name]="hand.win"
+          [cards]="hand.cards"
+          [maxWidth]="17"
+        />
+      }
+    </div>
     <app-casino-hand
       stacked
       name="You"
+      [attr.data-bet]="mainSpot"
       [cards]="cards()"
       [description]="description()"
       [held]="session.game().held"
@@ -16,6 +28,7 @@
 
   <app-casino-spot
     name="Wager"
+    [label]="wagerLabel"
     [amount]="session.game().wager"
     [raise]="raiseWager"
     [disabled]="!session.canSetBets()"
