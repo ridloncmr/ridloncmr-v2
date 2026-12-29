@@ -37,7 +37,9 @@
     [attr.aria-label]="card.label"
     [class]="card.className"
     [class.dealt]="index >= slidesFrom()"
+    [class.flipped]="flips() && card.rank"
     [class.raised]="raised().includes(index)"
+    [class.lowered]="lowered().includes(index)"
     [class.sideways]="isLastSideways() && index === cards().length - 1"
       >.---.
 @if (card.rank) {|{{ card.rank.padEnd(3) }}|

@@ -1,6 +1,6 @@
 import { compareHands } from './hands';
 import { parseCards } from './parse-cards';
-import { bestHand, describeHand } from './poker';
+import { bestFive, bestHand, describeHand } from './poker';
 
 describe('poker', () => {
   it.each([
@@ -21,6 +21,15 @@ describe('poker', () => {
     ['Ks Kh', 'Pair of Kings'],
   ])('finds the best hand in %s', (text, name) => {
     expect(describeHand(bestHand(parseCards(text)))).toBe(name);
+  });
+
+  it.each([
+    ['As Ah 2s 7h 9d Jc 3s', 'As Ah 7h 9d Jc'], // two of yours
+    ['As 4h Ad 7h 9d Jc 3s', 'As Ad 7h 9d Jc'], // one
+    ['2s 3h As Kh Qd Jc Ts', 'As Kh Qd Jc Ts'], // none, since the board is the best hand
+    ['Ks 3h As Kh Qd Jc Ts', 'As Kh Qd Jc Ts'], // the same straight either way, so the board's
+  ])('picks the best five of %s', (text, five) => {
+    expect(bestFive(parseCards(text))).toEqual(parseCards(five));
   });
 
   it.each([

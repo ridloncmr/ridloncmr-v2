@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { parseCards } from '../casino/parse-cards';
+import * as holdem from './holdem-game';
 import { HoldemProgramComponent } from './holdem-program.component';
 
 describe('HoldemProgramComponent', () => {
@@ -9,16 +11,28 @@ describe('HoldemProgramComponent', () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  /** In small steps, since each card starts the clock for the next. */
   const wait = (time: number) => {
-    vi.advanceTimersByTime(time);
-    TestBed.tick();
+    for (let left = time; left > 0; left -= 50) {
+      vi.advanceTimersByTime(Math.min(left, 50));
+      TestBed.tick();
+    }
   };
 
   function setup(saved?: object) {
     if (saved) localStorage.setItem('holdem', JSON.stringify(saved));
-    const element: HTMLElement = TestBed.createComponent(HoldemProgramComponent).nativeElement;
+    const fixture = TestBed.createComponent(HoldemProgramComponent);
+    const element: HTMLElement = fixture.nativeElement;
     TestBed.tick();
     return {
+      /** Deals chosen cards: yours, the dealer's, then the board. */
+      rig: (text: string) => {
+        const { session } = fixture.componentInstance as unknown as {
+          session: { game(): holdem.Game; update(game: holdem.Game): void };
+        };
+        session.update(holdem.deal(session.game(), parseCards(text)));
+        TestBed.tick();
+      },
       element,
       text: () => element.textContent!.replace(/\s+/g, ' '),
       hidden: () => element.querySelectorAll('[aria-label="face down"]').length,
@@ -44,14 +58,99 @@ describe('HoldemProgramComponent', () => {
     expect(hidden()).toBe(7);
     expect(text()).toContain('[4] Play 4x (40)');
     press('c');
+    wait(1000);
     expect(hidden()).toBe(4);
     press('c');
+    wait(1000);
     expect(hidden()).toBe(2);
     press('f');
-    expect(hidden()).toBe(0);
+    expect(hidden()).toBe(2); // yours, until the payout is over
     wait(3000);
+    expect(hidden()).toBe(0);
     expect(text()).toContain('You fold. -20 chips.');
     expect(stored()).toMatchObject({ chips: 980, peak: 1000, hands: 1 });
+  });
+
+  it('turns the cards over one at a time after a check', () => {
+    const { hidden, text, press } = setup();
+    press('ndc');
+    expect(hidden()).toBe(7);
+    expect(text()).toContain('Here comes the flop...');
+    wait(250);
+    expect(hidden()).toBe(6);
+    wait(400);
+    expect(hidden()).toBe(4);
+    expect(text()).toContain('Play now, or check to see 2 more.');
+    wait(5000); // the rest is up to you
+    expect(hidden()).toBe(4);
+
+    press('c');
+    wait(250);
+    expect(hidden()).toBe(3);
+    expect(text()).toContain('The river...');
+    wait(450);
+    expect(hidden()).toBe(2);
+    expect(text()).toContain('play or fold');
+  });
+
+  it('runs out the whole board after a bet, then the dealer, then pays', () => {
+    const { element, hidden, text, press } = setup();
+    press('nd4');
+    expect(hidden()).toBe(7);
+    // Taken right away, so leaving now can't save it
+    expect(stored()).toMatchObject({ chips: 940, hands: 1 });
+    const steps = [];
+    for (let time = 0; time < 3950; time += 50) {
+      wait(50);
+      if (hidden() !== steps.at(-1)) steps.push(hidden());
+    }
+    expect(steps).toEqual([7, 6, 5, 4, 3, 2, 1, 0]);
+    expect(text()).toContain('And the dealer has...');
+    expect(element.querySelector('.chip')).toBeNull();
+    wait(500);
+    expect(element.querySelector('.chip')).not.toBeNull();
+    expect(text()).toContain('[D]eal');
+  });
+
+  it.each([
+    ['up to the dealer', 'Ks Kh Ad 4c As 7h 9d Jc 3s', '4', 'raised', ['As', '7h', '9d', 'Jc']],
+    ['up without the jack', '2s 3h 9d 8c As Kh Qd Jc 9s', '4', 'raised', ['As', 'Kh', 'Qd', '9s']],
+    ['down to you', 'As 4h Kd Qc Ad 7h 9d Jc 3s', '4', 'lowered', ['Ad', '7h', '9d', 'Jc']],
+    ['down with only three', 'As Ah Kd Qc 2s 7h 9d Jc 3s', '4', 'lowered', ['7h', '9d', 'Jc']],
+    ['nowhere for a push', '2s 3h 2d 3c As Kh Qd Jc Ts', '4', '', []],
+    ['nowhere for a fold', 'Ks Kh Ad 4c As 7h 9d Jc 3s', 'ccf', '', []],
+  ])('slides the board cards that won %s', (_, cards, keys, direction, five) => {
+    const { element, press, rig } = setup();
+    const moved = (name: string) =>
+      [...element.querySelectorAll(`.${name}`)].map((card) => {
+        const [, rank, suit] = card.textContent!.match(/\|(\w+)\s*\|[^♠♥♦♣]*([♠♥♦♣])/)!;
+        return rank + { '♠': 's', '♥': 'h', '♦': 'd', '♣': 'c' }[suit];
+      });
+    press('n');
+    rig(cards);
+    press(keys);
+    expect([...moved('raised'), ...moved('lowered')]).toEqual([]);
+    wait(9000);
+    expect(moved('raised')).toEqual(direction === 'raised' ? five : []);
+    expect(moved('lowered')).toEqual(direction === 'lowered' ? five : []);
+    press('d');
+    expect([...moved('raised'), ...moved('lowered')]).toEqual([]);
+  });
+
+  it('skips to the payout, or waits while you decide about starting over', () => {
+    const { element, hidden, press } = setup();
+    press('nd4');
+    wait(600);
+    expect(hidden()).toBe(6);
+    press('r');
+    wait(9000);
+    expect(hidden()).toBe(6);
+    press('n');
+    press('s');
+    expect(hidden()).toBe(0);
+    expect(element.querySelector('.chip')).not.toBeNull();
+    press('d');
+    expect(hidden()).toBe(7);
   });
 
   it('smashes the bets together before giving the result', () => {
@@ -144,6 +243,9 @@ describe('HoldemProgramComponent', () => {
     press('r'); // waiting for an answer
     expect(labels()).toEqual([]);
     press('n');
+    wait(400);
+    click(0);
+    expect(labels()).toEqual(['[S]kip']);
     wait(400);
     click(0);
     expect(labels()).toEqual(['[D]eal']);

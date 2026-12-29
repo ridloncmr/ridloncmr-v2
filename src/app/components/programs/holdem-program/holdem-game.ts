@@ -28,7 +28,8 @@ export const TRIPS_PAYS: Partial<Record<HandType, number>> = {
   [HandType.ThreeOfAKind]: 3,
 };
 
-export type Phase = 'betting' | 'preflop' | 'flop' | 'river';
+/** `showdown`: the Play bet is in, and the rest of the cards are turning over */
+export type Phase = 'betting' | 'preflop' | 'flop' | 'river' | 'showdown';
 
 export interface Result {
   outcome: 'win' | 'lose' | 'tie' | 'fold';
@@ -94,17 +95,22 @@ export function deal(game: Game, deck: readonly Card[] = shuffledDeck()): Game {
 
 /** The Play bets on offer, as multiples of the ante. */
 export function playOptions({ phase }: Game): number[] {
-  return { betting: [], preflop: [4, 3], flop: [2], river: [1] }[phase];
+  return { betting: [], preflop: [4, 3], flop: [2], river: [1], showdown: [] }[phase];
 }
 
 export function check(game: Game): Game {
   return { ...game, phase: game.phase === 'preflop' ? 'flop' : 'river' };
 }
 
-/** Makes the Play bet, which ends the hand. */
+/** Makes the Play bet, which is your last decision. */
 export function bet(game: Game, multiple: number): Game {
   const play = game.ante * multiple;
-  return finish({ ...game, play, chips: game.chips - play }, false);
+  return { ...game, phase: 'showdown', play, chips: game.chips - play };
+}
+
+/** Compares the hands and pays the bets. */
+export function showDown(game: Game): Game {
+  return finish(game, false);
 }
 
 export function fold(game: Game): Game {
@@ -116,9 +122,9 @@ export function tripsPayout({ trips, player, board }: Game): number {
   return trips * (TRIPS_PAYS[bestHand([...player, ...board]).type] ?? -1);
 }
 
-/** How many of the board's cards are face up. */
+/** How many of the board's cards you get to see. */
 export function boardShown({ phase }: Game): number {
-  return { betting: 5, preflop: 0, flop: 3, river: 5 }[phase];
+  return { betting: 5, preflop: 0, flop: 3, river: 5, showdown: 5 }[phase];
 }
 
 function canAfford({ chips }: Game, ante: number, trips: number): boolean {

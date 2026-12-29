@@ -60,9 +60,14 @@
   }
 }
 
-.raised {
+.raised,
+.lowered {
   translate: 0 -0.5rem;
   transition: translate 200ms 200ms ease-out;
+}
+
+.lowered {
+  translate: 0 0.5rem;
 }
 
 // The other effects use the separate properties, so they add to these
@@ -126,9 +131,11 @@ $crack: 100% 44%, 80% 56%, 60% 45%, 40% 57%, 20% 45%, 0 54%;
   translate: 0 -0.5rem;
   opacity: 0.4;
 
-  .card {
-    animation: flip 250ms;
-  }
+}
+
+.flipped,
+.folded .card {
+  animation: flip 250ms;
 }
 
 .revealed .card {
