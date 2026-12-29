@@ -79,6 +79,7 @@
     @for (paragraph of rules().help; track $index) {
       <p>{{ paragraph }}</p>
     }
+    <p>Click a bet to raise it. Right-click it, or hold it down, to lower it.</p>
     @if (!casino.inRun()) {
       <ng-container [ngTemplateOutlet]="payTableRows" />
     }
@@ -141,7 +142,12 @@
     @if (action.startsRow) {
       <span class="row-break"></span>
     }
-    <button type="button" [disabled]="action.disabled" (click)="click(action)">
+    <button
+      type="button"
+      [disabled]="action.disabled"
+      [appLowerBet]="action.lower"
+      (click)="click(action)"
+    >
       {{ buttonText(action) }}
       @if (action.cost) {
         <span class="cost">({{ action.cost }})</span>

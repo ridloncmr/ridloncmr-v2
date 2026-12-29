@@ -54,16 +54,24 @@ export interface Action {
   /** Starts a row of its own in the bar on small screens. */
   startsRow?: boolean;
   run: () => void;
+  /** Right-clicking or holding the button does this instead. */
+  lower?: () => void;
 }
 
 /** Raises a bet that has a spot on the table. */
-export function betAction(name: string, amount: number, raise: () => void): Action {
+export function betAction(
+  name: string,
+  amount: number,
+  raise: () => void,
+  lower?: () => void,
+): Action {
   return {
     key: name[0].toLowerCase(),
     label: name,
     cost: amount.toLocaleString('en-US'),
     hasSpot: true,
     run: raise,
+    lower,
   };
 }
 

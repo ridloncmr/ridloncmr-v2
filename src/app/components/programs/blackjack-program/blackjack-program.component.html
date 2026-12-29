@@ -49,6 +49,7 @@
             [label]="hands().length > 2 ? '' : 'Wager'"
             [amount]="hand.bet"
             [raise]="raiseWager"
+            [lower]="lowerWager"
             [disabled]="!session.canSetBets()"
           />
           @if (isInsuring()) {

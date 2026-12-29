@@ -1,5 +1,6 @@
 import { Component, computed, effect, signal } from '@angular/core';
 import { BaseProgramComponent } from '../base-program.component';
+import { Card } from '../casino/cards';
 import { CardSlot, CasinoHandComponent, emptySlots, HandEffect } from '../casino/casino-hand.component';
 import { signed } from '../casino/casino-payout';
 import { CasinoPayoutComponent } from '../casino/casino-payout.component';
@@ -105,17 +106,27 @@ export class HoldemProgramComponent extends BaseProgramComponent {
     return board.map((card, i): CardSlot => (i < this.boardShown() ? card : 'hidden'));
   });
 
-  /**
-   * The board's part of the winning five, which is at least three cards. It slides toward whoever won,
-   * and stays where it is after a push or a fold.
-   */
-  protected readonly slide = computed((): { up: number[]; down: number[] } => {
+  /** The cards that won. In a push that's both hands' best five, which can share the whole board. */
+  private readonly bestCards = computed((): readonly Card[] => {
     const { result, player, dealer, board } = this.game();
-    if (result?.outcome !== 'win' && result?.outcome !== 'lose') return { up: [], down: [] };
-    const isYours = result.outcome === 'win';
-    const five = bestFive([...(isYours ? player : dealer), ...board]);
-    const winning = board.flatMap((card, i) => (five.includes(card) ? [i] : []));
-    return isYours ? { up: [], down: winning } : { up: winning, down: [] };
+    if (!result || result.outcome === 'fold') return [];
+    return [
+      ...(result.outcome === 'lose' ? [] : bestFive([...player, ...board])),
+      ...(result.outcome === 'win' ? [] : bestFive([...dealer, ...board])),
+    ];
+  });
+  protected readonly lit = computed(() => {
+    const { player, dealer, board } = this.game();
+    const best = this.bestCards();
+    const find = (cards: readonly Card[]) =>
+      cards.flatMap((card, i) => (best.includes(card) ? [i] : []));
+    return { player: find(player), dealer: find(dealer), board: find(board) };
+  });
+  /** The winning cards on the board slide toward whoever won. */
+  protected readonly slide = computed((): { up: number[]; down: number[] } => {
+    const outcome = this.game().result?.outcome;
+    const { board } = this.lit();
+    return { up: outcome === 'lose' ? board : [], down: outcome === 'win' ? board : [] };
   });
 
   /** What you're holding so far. */
@@ -132,6 +143,8 @@ export class HoldemProgramComponent extends BaseProgramComponent {
 
   protected readonly raiseAnte = () => this.sweep.changeBet(holdem.raiseAnte(this.game()));
   protected readonly raiseTrips = () => this.sweep.changeBet(holdem.raiseTrips(this.game()));
+  protected readonly lowerAnte = () => this.sweep.changeBet(holdem.lowerAnte(this.game()));
+  protected readonly lowerTrips = () => this.sweep.changeBet(holdem.lowerTrips(this.game()));
 
   constructor() {
     super();
@@ -172,8 +185,8 @@ export class HoldemProgramComponent extends BaseProgramComponent {
     const { ante, trips, phase, chips } = game;
     if (phase === 'betting') {
       return [
-        betAction('Ante', ante, this.raiseAnte),
-        betAction('Trips', trips, this.raiseTrips),
+        betAction('Ante', ante, this.raiseAnte, this.lowerAnte),
+        betAction('Trips', trips, this.raiseTrips, this.lowerTrips),
         {
           key: 'd',
           label: 'Deal',

@@ -19,6 +19,12 @@ describe('HoldemProgramComponent', () => {
     }
   };
 
+  /** Such as "Kh". */
+  const readCard = (card: Element) => {
+    const [, rank, suit] = card.textContent!.match(/\|(\w+)\s*\|[^♠♥♦♣]*([♠♥♦♣])/)!;
+    return rank + { '♠': 's', '♥': 'h', '♦': 'd', '♣': 'c' }[suit];
+  };
+
   function setup(saved?: object) {
     if (saved) localStorage.setItem('holdem', JSON.stringify(saved));
     const fixture = TestBed.createComponent(HoldemProgramComponent);
@@ -122,10 +128,9 @@ describe('HoldemProgramComponent', () => {
   ])('slides the board cards that won %s', (_, cards, keys, direction, five) => {
     const { element, press, rig } = setup();
     const moved = (name: string) =>
-      [...element.querySelectorAll(`.${name}`)].map((card) => {
-        const [, rank, suit] = card.textContent!.match(/\|(\w+)\s*\|[^♠♥♦♣]*([♠♥♦♣])/)!;
-        return rank + { '♠': 's', '♥': 'h', '♦': 'd', '♣': 'c' }[suit];
-      });
+      [...element.querySelectorAll(`.${name}`)]
+        .filter((card) => !card.closest('.bottom'))
+        .map(readCard);
     press('n');
     rig(cards);
     press(keys);
@@ -136,6 +141,32 @@ describe('HoldemProgramComponent', () => {
     press('d');
     wait(300);
     expect([...moved('raised'), ...moved('lowered')]).toEqual([]);
+  });
+
+  it.each([
+    ['the dealer wins', 'Ks Kh Ad 4c As 7h 9d Jc 3s', '4', 'Ad As 7h 9d Jc', 'Ks Kh'],
+    ['you win', 'As 4h Kd Qc Ad 7h 9d Jc 3s', '4', 'Ad 7h 9d Jc As', 'Kd Qc'],
+    ['the board ties it', '2s 3h 2d 3c As Kh Qd Jc Ts', '4', 'As Kh Qd Jc Ts', ''],
+    ['your cards tie', 'As 4h Ad 5c Kh Qd 9c 8s 2h', '4', 'Ad Kh Qd 9c 8s As', ''],
+    ['you fold', 'Ks Kh Ad 4c As 7h 9d Jc 3s', 'ccf', '', ''],
+  ])('lights the best cards and cracks the losing hand when %s', (_, cards, keys, lit, cracked) => {
+    const { element, press, rig } = setup();
+    // From the dealer down, without the second halves
+    const find = (name: string) =>
+      [...element.querySelectorAll(`.cards > .${name}`)]
+        .filter((card) => !card.closest('.bottom'))
+        .map(readCard)
+        .join(' ');
+    press('n');
+    rig(cards);
+    press(keys);
+    expect([find('lit'), find('cracked')]).toEqual(['', '']);
+    wait(9000);
+    expect([find('lit').replace('10s', 'Ts'), find('cracked')]).toEqual([lit, cracked]);
+    press('d'); // still cracked on the way out
+    expect(find('cracked')).toBe(cracked);
+    wait(300);
+    expect([find('lit'), find('cracked')]).toEqual(['', '']);
   });
 
   it('sweeps the last hand off the table before the next one', () => {
@@ -450,14 +481,79 @@ describe('HoldemProgramComponent', () => {
     press('n');
     const spots = () => [...element.querySelectorAll('.bet:not(.play) .spot')].map((spot) => spot.textContent);
     const buttons = element.querySelectorAll<HTMLButtonElement>('button.spot');
+    // Trips once, then the ante from its own spot and from the blind's
     for (const button of buttons) button.click();
     TestBed.tick();
-    expect(spots()).toEqual(['10', '20', '20']);
+    expect(spots()).toEqual(['10', '50', '50']);
     press('d');
     for (const button of buttons) button.click();
     TestBed.tick();
-    expect(spots()).toEqual(['10', '20', '20']);
-    expect(text()).toContain('Bankroll 950');
+    expect(spots()).toEqual(['10', '50', '50']);
+    expect(text()).toContain('Bankroll 890');
+  });
+
+  describe('lowering a bet', () => {
+    function table() {
+      const { element, press, text } = setup();
+      const spot = (name: string) =>
+        element.querySelector<HTMLButtonElement>(`button[data-bet="${name}"]`)!;
+      const send = (button: Element, type: string, init: PointerEventInit = {}) => {
+        const event = new PointerEvent(type, { bubbles: true, cancelable: true, detail: 1, ...init });
+        button.dispatchEvent(event);
+        TestBed.tick();
+        return event;
+      };
+      const bets = () => ['Trips', 'Ante', 'Blind'].map((name) => spot(name).textContent);
+      press('naaattt');
+      return { element, press, text, spot, send, bets };
+    }
+
+    it('goes down a size with a right click, on any of the three', () => {
+      const { spot, send, bets } = table();
+      expect(bets()).toEqual(['50', '100', '100']);
+      expect(send(spot('Ante'), 'contextmenu').defaultPrevented).toBe(true);
+      expect(bets()).toEqual(['50', '50', '50']);
+      send(spot('Blind'), 'contextmenu');
+      expect(bets()).toEqual(['50', '20', '20']);
+      for (let i = 0; i < 5; i++) send(spot('Trips'), 'contextmenu');
+      expect(bets()).toEqual(['0', '20', '20']);
+    });
+
+    it('goes down while you hold it, and swallows the click after', () => {
+      const { spot, send, bets } = table();
+      send(spot('Ante'), 'pointerdown', { pointerType: 'touch' });
+      wait(400);
+      expect(bets()[1]).toBe('100');
+      wait(50);
+      expect(bets()[1]).toBe('50');
+      send(spot('Ante'), 'contextmenu'); // Android opens the menu as well
+      wait(300);
+      expect(bets()[1]).toBe('20');
+      send(spot('Ante'), 'pointerup');
+      send(spot('Ante'), 'contextmenu'); // Windows does it once you let go
+      send(spot('Ante'), 'click');
+      wait(1000);
+      expect(bets()[1]).toBe('20');
+      // A tap still raises it
+      send(spot('Ante'), 'pointerdown', { pointerType: 'touch' });
+      send(spot('Ante'), 'pointerup');
+      send(spot('Ante'), 'click');
+      expect(bets()[1]).toBe('50');
+    });
+
+    it('works on the buttons in the bar, but not on the others', () => {
+      const { element, press, send, bets } = table();
+      const button = (label: string) =>
+        [...element.querySelectorAll('.bar button')].find((b) => b.textContent!.includes(label))!;
+      send(button('[T]rips'), 'contextmenu');
+      send(button('[A]nte'), 'contextmenu');
+      expect(bets()).toEqual(['20', '50', '50']);
+      expect(send(button('[D]eal'), 'contextmenu').defaultPrevented).toBe(false);
+      press('d');
+      send(element.querySelector('[data-bet="Ante"]')!, 'pointerdown');
+      wait(1000);
+      expect(bets()).toEqual(['20', '50', '50']); // too late once the cards are out
+    });
   });
 
   it('starts over if the saved game is unreadable', () => {

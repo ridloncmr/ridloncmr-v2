@@ -6,6 +6,8 @@
       flips
       [cards]="dealerCards()"
       [description]="dealerHand()"
+      [isCracked]="game().result?.outcome === 'win'"
+      [lit]="lit().dealer"
       [effect]="tableEffect()"
     />
     <app-casino-hand
@@ -16,11 +18,14 @@
       [effect]="tableEffect()"
       [raised]="slide().up"
       [lowered]="slide().down"
+      [lit]="lit().board"
     />
     <app-casino-hand
       name="You"
       [cards]="playerCards()"
       [description]="playerHand()"
+      [isCracked]="game().result?.outcome === 'lose'"
+      [lit]="lit().player"
       [effect]="tableEffect() ?? foldEffect()"
     />
   </div>
@@ -32,12 +37,14 @@
       isSide
       [amount]="game().trips"
       [raise]="raiseTrips"
+      [lower]="lowerTrips"
       [disabled]="!session.canSetBets()"
     />
     <app-casino-spot
       name="Ante"
       [amount]="game().ante"
       [raise]="raiseAnte"
+      [lower]="lowerAnte"
       [disabled]="!session.canSetBets()"
     />
     <div class="equals">
@@ -46,7 +53,15 @@
         <app-casino-payout [payout]="payout" />
       }
     </div>
-    <app-casino-spot name="Blind" [amount]="game().ante" />
+    <!-- The same bet as the ante, from either side. B is for banking. -->
+    <app-casino-spot
+      name="Blind"
+      isKeyless
+      [amount]="game().ante"
+      [raise]="raiseAnte"
+      [lower]="lowerAnte"
+      [disabled]="!session.canSetBets()"
+    />
     <app-casino-spot class="play" name="Play" [amount]="game().play" />
   </div>
 </app-casino-shell>

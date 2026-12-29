@@ -65,6 +65,17 @@ export class ThreeCardProgramComponent extends BaseProgramComponent {
     return this.game().phase === 'playing' ? 'arriving' : undefined;
   });
 
+  protected readonly outcome = computed(() => this.game().result?.outcome);
+  /** All three cards always count, so the whole winning hand lights up. In a push that's both. */
+  protected readonly lit = computed(() => {
+    const outcome = this.outcome();
+    const all = [0, 1, 2];
+    return {
+      player: outcome === 'win' || outcome === 'tie' ? all : [],
+      dealer: outcome === 'lose' || outcome === 'tie' ? all : [],
+    };
+  });
+
   protected readonly playerCards = computed(() => {
     const { player } = this.game();
     if (!player.length) return emptySlots(3);
@@ -95,6 +106,10 @@ export class ThreeCardProgramComponent extends BaseProgramComponent {
   protected readonly raisePairPlus = () =>
     this.sweep.changeBet(threeCard.raisePairPlus(this.game()));
 
+  protected readonly lowerAnte = () => this.sweep.changeBet(threeCard.lowerAnte(this.game()));
+  protected readonly lowerPairPlus = () =>
+    this.sweep.changeBet(threeCard.lowerPairPlus(this.game()));
+
   constructor() {
     super();
     // Turns the dealer's cards over one at a time, then pays. It waits while you're asked about starting over.
@@ -123,8 +138,8 @@ export class ThreeCardProgramComponent extends BaseProgramComponent {
     const { phase, ante, pairPlus } = game;
     if (phase === 'betting') {
       return [
-        betAction('Ante', ante, this.raiseAnte),
-        betAction('Pair Plus', pairPlus, this.raisePairPlus),
+        betAction('Ante', ante, this.raiseAnte, this.lowerAnte),
+        betAction('Pair Plus', pairPlus, this.raisePairPlus, this.lowerPairPlus),
         {
           key: 'd',
           label: 'Deal',

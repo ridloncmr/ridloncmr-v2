@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { parseCards } from '../casino/parse-cards';
+import * as threeCard from './three-card-game';
 import { ThreeCardProgramComponent } from './three-card-program.component';
 
 describe('ThreeCardProgramComponent', () => {
@@ -9,9 +11,18 @@ describe('ThreeCardProgramComponent', () => {
   afterEach(() => vi.useRealTimers());
 
   function setup() {
-    const element: HTMLElement = TestBed.createComponent(ThreeCardProgramComponent).nativeElement;
+    const fixture = TestBed.createComponent(ThreeCardProgramComponent);
+    const element: HTMLElement = fixture.nativeElement;
     TestBed.tick();
     return {
+      /** Deals chosen cards: yours, then the dealer's. */
+      rig: (text: string) => {
+        const { session } = fixture.componentInstance as unknown as {
+          session: { game(): threeCard.Game; update(game: threeCard.Game): void };
+        };
+        session.update(threeCard.deal(session.game(), parseCards(text)));
+        TestBed.tick();
+      },
       element,
       text: () => element.textContent!.replace(/\s+/g, ' '),
       hidden: () => element.querySelectorAll('[aria-label="face down"]').length,
@@ -72,6 +83,26 @@ describe('ThreeCardProgramComponent', () => {
     press('s');
     expect(hidden()).toBe(0);
     expect(element.querySelector('.chip')).not.toBeNull();
+  });
+
+  it.each([
+    ['you win', 'As Ah Kd Ks Kh 2d', 'ps', { lit: [0, 3], cracked: [3, 0] }],
+    ['the dealer wins', 'Qs 8h 4d Ks Kh 2d', 'ps', { lit: [3, 0], cracked: [0, 3] }],
+    ["the dealer doesn't qualify", '9s 5h 2d Js 8h 4d', 'ps', { lit: [0, 3], cracked: [3, 0] }],
+    ['it is a push', 'Ks 8h 4d Kd 8c 4s', 'ps', { lit: [3, 3], cracked: [0, 0] }],
+    ['you fold', 'Qs 8h 4d Ks Kh 2d', 'f', { lit: [0, 0], cracked: [0, 0] }],
+  ])('lights the best hand and cracks the losing one when %s', (_, cards, keys, expected) => {
+    const { element, press, rig } = setup();
+    /** How many of the dealer's cards, then of yours. The second halves don't count. */
+    const count = (name: string) =>
+      [...element.querySelectorAll('app-casino-hand')].map(
+        (hand) => hand.querySelectorAll(`.${name}:not(.bottom *)`).length,
+      );
+    press('n');
+    rig(cards);
+    expect({ lit: count('lit'), cracked: count('cracked') }).toEqual({ lit: [0, 0], cracked: [0, 0] });
+    press(keys);
+    expect({ lit: count('lit'), cracked: count('cracked') }).toEqual(expected);
   });
 
   it('matches the ante when you play', () => {

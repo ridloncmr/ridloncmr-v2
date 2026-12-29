@@ -45,6 +45,8 @@ export abstract class VideoPokerComponent extends BaseProgramComponent {
 
   protected readonly raiseWager = () =>
     this.session.update(videoPoker.raiseWager(this.session.game()));
+  protected readonly lowerWager = () =>
+    this.session.update(videoPoker.lowerWager(this.session.game()));
   protected readonly toggleHold = (position: number) =>
     this.session.update(videoPoker.toggleHold(this.session.game(), position));
 
@@ -88,7 +90,7 @@ export abstract class VideoPokerComponent extends BaseProgramComponent {
   private actions(game: videoPoker.Game): Action[] {
     if (game.phase === 'betting') {
       return [
-        { ...betAction('Wager', game.wager, this.raiseWager), label: WAGER_LABEL },
+        { ...betAction('Wager', game.wager, this.raiseWager, this.lowerWager), label: WAGER_LABEL },
         {
           key: 'd',
           label: 'Deal',

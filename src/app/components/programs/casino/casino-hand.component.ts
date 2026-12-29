@@ -54,6 +54,10 @@ export class CasinoHandComponent {
   readonly raised = input<readonly number[]>([]);
   /** The same, but down. */
   readonly lowered = input<readonly number[]>([]);
+  /** Snaps the cards in half like `broken` does, along with any other effect. */
+  readonly isCracked = input(false);
+  /** The positions of cards that light up, for the ones that matter most. */
+  readonly lit = input<readonly number[]>([]);
   /** Turns the last card on its side, like the one you get for doubling. */
   readonly isLastSideways = input(false);
 
@@ -65,6 +69,7 @@ export class CasinoHandComponent {
   readonly held = input<readonly number[]>([]);
 
   protected readonly views = computed(() => this.cards().map(viewCard));
+  protected readonly isBroken = computed(() => this.isCracked() || this.effect() === 'broken');
   /** From the edge of one card to the next. */
   protected readonly step = computed(() => {
     const room = (this.maxWidth() - CARD_WIDTH) / Math.max(1, this.cards().length - 1);
