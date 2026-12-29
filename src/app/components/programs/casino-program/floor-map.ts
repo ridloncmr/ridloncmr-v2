@@ -215,6 +215,19 @@ export const WIDE_FLOOR = new FloorMap(84, 24, {
   cashier: ['bottomRight', 67, 18],
 });
 
+/** The narrow one with less carpet, for phones that are short as well. */
+export const SHORT_FLOOR = new FloorMap(51, 22, {
+  holdem: ['topLeft', 1, 1],
+  'three-card': ['topWall', 18, 1],
+  blackjack: ['topRight', 34, 1],
+  slots: ['leftWall', 1, 8],
+  jacks: ['island', 19, 12],
+  deuces: ['rightWall', 37, 10],
+  keno: ['bottomLeft', 1, 16],
+  concessions: ['octagon', 18, 5],
+  cashier: ['bottomRight', 34, 16],
+});
+
 /** Narrow enough for a phone. */
 export const NARROW_FLOOR = new FloorMap(51, 28, {
   holdem: ['topLeft', 1, 1],

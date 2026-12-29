@@ -14,8 +14,49 @@
 
 // The big map takes all the room there is
 :host(.roomy) {
-  @media (min-width: 1200px) {
-    max-width: none;
+  max-width: none;
+
+  // Lines up with both edges of the map, which has the same widths
+  .sheet {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    gap: 0;
+    white-space: nowrap;
+
+    > :nth-child(even) {
+      text-align: right;
+    }
+
+    @media (min-width: 900px) {
+      width: 51ch;
+    }
+
+    @media (min-width: 1100px) {
+      width: min(84ch, 100% - 320px - 2ch);
+    }
+  }
+
+  @media (max-width: 899px) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+
+  @include below(sm) {
+    .title {
+      display: none;
+    }
+
+    .sheet {
+      margin: 0 0 var(--space-1);
+      font-size: min(var(--text-sm), 3.5vw); // the longest name still leaves room for the time
+      line-height: 1.4;
+    }
+
+    .menu {
+      margin-top: var(--space-1);
+    }
   }
 }
 

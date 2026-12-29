@@ -1,5 +1,6 @@
-<div class="frame">
-  <div class="map">
+<div class="frame" [style.--columns]="map().width" [style.--rows]="map().height">
+  <!-- For touch screens, mostly. The arrow keys do the same. -->
+  <div #floor class="map" (pointerdown)="press = $event" (click)="walkTo($event)">
     <pre aria-hidden="true">{{ map().carpet }}</pre>
     @for (block of blocks(); track block.place.id) {
       <!-- No line breaks in the rows, since they'd show -->
@@ -12,7 +13,7 @@
         [style.--x]="block.x"
         [style.--y]="block.y"
         [attr.aria-label]="block.label"
-        (click)="goTo(block.place.id)"
+        (click)="clickBlock($event, block.place.id)"
       >@for (row of block.rows; track $index) {<span class="row" [style.margin-left.ch]="row.indent">@for (part of row.parts; track $index) {<span [class]="part.kind">{{ part.text }}</span>}</span>}</button>
     }
     @for (patron of patrons(); track patron.name) {
@@ -21,8 +22,13 @@
     <span class="you at" aria-hidden="true" [style.--x]="position().x" [style.--y]="position().y">@</span>
   </div>
 </div>
-<div #log class="log" role="log" tabindex="0" aria-label="What's happening">
-  @for (line of casino.log(); track line.id) {
-    <div [style.color]="line.color">{{ line.text }}</div>
-  }
+<div class="log-box">
+  <div #log class="log" role="log" tabindex="0" aria-label="What's happening">
+    @for (line of casino.log(); track line.id) {
+      <div [style.color]="line.color">{{ line.text }}</div>
+    }
+  </div>
+  <div class="items" [style.--length]="itemsLength()">
+    <app-casino-perks [slots]="traySize" [perks]="casino.perks()" />
+  </div>
 </div>

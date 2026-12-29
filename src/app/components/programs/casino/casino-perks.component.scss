@@ -16,6 +16,27 @@ button {
   animation: perk-swell 15s calc(var(--order) * -3.7s) linear infinite;
 }
 
+:host(.one-row) {
+  button,
+  .empty {
+    display: flex;
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  // Not the color of any tier
+  .empty {
+    color: color-mix(in srgb, var(--color-accent) 65%, var(--color-text-subtle));
+  }
+
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 [role='tooltip'] {
   position: absolute;
   bottom: calc(100% + var(--space-1));
@@ -37,6 +58,10 @@ button {
     top: calc(100% + var(--space-1));
     bottom: auto;
   }
+}
+
+.title {
+  display: block;
 }
 
 // Trembles as it grows, holds it in, then lets go. All in the last second and a half.

@@ -1,8 +1,9 @@
-import { FloorMap, NAME_ROOM, NARROW_FLOOR, PLACES, WIDE_FLOOR } from './floor-map';
+import { FloorMap, NAME_ROOM, NARROW_FLOOR, PLACES, SHORT_FLOOR, WIDE_FLOOR } from './floor-map';
 
 describe.each<[string, FloorMap]>([
   ['wide', WIDE_FLOOR],
   ['narrow', NARROW_FLOOR],
+  ['short', SHORT_FLOOR],
 ])('%s floor map', (_, map) => {
   it('is as big as it says', () => {
     const rows = map.carpet.split('\n');

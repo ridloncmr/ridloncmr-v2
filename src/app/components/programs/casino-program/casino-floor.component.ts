@@ -11,23 +11,36 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { pick } from './casino-run';
+import { CasinoPerksComponent, perkLabel } from '../casino/casino-perks.component';
+import { pick, TRAY_SIZE } from './casino-run';
 import { CasinoRunService } from './casino-run.service';
 import { DENIED, ENTER, PatronKind, PATRONS } from './flavor';
 import * as map from './floor-map';
 
-/** In milliseconds, for each step when you click a block. */
+/** In milliseconds, for each step when you click somewhere. */
 const STEP_TIME = 20;
-/** Fits the big map with the log beside it. Matches the stylesheet. */
-const WIDE_SCREEN = '(min-width: 1200px)';
+/** Fits the big map, with the log beside it or under it. In between, the log beside it needs the room. */
+const WIDE_SCREEN = '(min-width: 1100px), (min-width: 560px) and (max-width: 899px)';
+/** Where the tall map wouldn't fit, or would push the log off the screen. */
+const SHORT_SCREEN =
+  '(max-width: 1099px) and (max-height: 799px), (min-width: 480px) and (max-width: 559px) and (max-height: 999px)';
 /** How often a patron moves when you do. */
 const WANDER_ODDS = 0.4;
+/** How close to someone a click has to be, in pixels. They're a lot smaller than a finger. */
+const MOUSE_REACH = 8;
+const TOUCH_REACH = 22;
+/** The same, on top of a block. Any more would make the block hard to hit. */
+const TOUCH_REACH_ON_BLOCK = 10;
 /** How many steps you take before someone who talked to you has more to say. */
 const CHAT_GAP = 25;
 
-/** The casino as a map, with you on it. Click a block to walk there, or steer with the arrow keys. */
+/**
+ * The casino as a map, with you on it. Click a block, someone or the carpet to walk there, or steer with
+ * the arrow keys.
+ */
 @Component({
   selector: 'app-casino-floor',
+  imports: [CasinoPerksComponent],
   templateUrl: './casino-floor.component.html',
   styleUrl: './casino-floor.component.scss',
   host: { '(document:keydown)': 'handleKey($event)' },
@@ -36,15 +49,22 @@ export class CasinoFloorComponent {
   protected readonly casino = inject(CasinoRunService);
   readonly entered = output<map.PlaceId>();
 
+  private readonly mapElement = viewChild.required<ElementRef<HTMLElement>>('floor');
   private readonly logElement = viewChild.required<ElementRef<HTMLElement>>('log');
   private steps = 0;
   /** When each patron last talked, in steps. */
   private readonly chats = new Map<string, number>();
-  private walk?: { timer: ReturnType<typeof setInterval>; id: map.PlaceId };
+  /** Where you're on your way to, if that's a block. */
+  private walk?: { timer: ReturnType<typeof setInterval>; id?: map.PlaceId };
 
-  /** Whether there's room for the big one. */
-  private readonly isWide = signal(false);
-  protected readonly map = computed(() => (this.isWide() ? map.WIDE_FLOOR : map.NARROW_FLOOR));
+  /**
+   * Where the last click began. Touch screens move the click itself onto the nearest button, which could
+   * be a block when you were after someone beside it.
+   */
+  protected press?: MouseEvent;
+
+  /** The one that fits the screen. */
+  protected readonly map = signal(map.NARROW_FLOOR);
   /** Where you're standing: outside the last place you were in, or at the front door. */
   protected readonly position = linkedSignal(() => {
     const floor = this.map();
@@ -55,6 +75,12 @@ export class CasinoFloorComponent {
     const floor = this.map();
     const you = untracked(this.position);
     return PATRONS.map((patron) => ({ ...patron, ...randomSpot(floor, you) }));
+  });
+  protected readonly traySize = TRAY_SIZE;
+  /** How many characters the row of items takes, to make it fit. The columns are as wide as each other. */
+  protected readonly itemsLength = computed(() => {
+    const longest = Math.max(0, ...this.casino.perks().map((perk) => perkLabel(perk).length));
+    return TRAY_SIZE * longest + (TRAY_SIZE - 1) * ' | '.length;
   });
   protected readonly blocks = computed(() => {
     const { hot, chips, stock } = this.casino.run()!;
@@ -88,15 +114,18 @@ export class CasinoFloorComponent {
   constructor() {
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(() => this.stopWalking());
-    const query = window.matchMedia?.(WIDE_SCREEN);
-    if (query) {
-      const update = () => {
-        this.stopWalking();
-        this.isWide.set(query.matches);
-      };
-      update();
-      query.addEventListener('change', update);
-      destroyRef.onDestroy(() => query.removeEventListener('change', update));
+    const wide = window.matchMedia?.(WIDE_SCREEN);
+    const short = window.matchMedia?.(SHORT_SCREEN);
+    const update = () => {
+      this.stopWalking();
+      this.map.set(
+        wide?.matches ? map.WIDE_FLOOR : short?.matches ? map.SHORT_FLOOR : map.NARROW_FLOOR,
+      );
+    };
+    update();
+    for (const query of [wide, short]) {
+      query?.addEventListener('change', update);
+      destroyRef.onDestroy(() => query?.removeEventListener('change', update));
     }
     afterRenderEffect(() => {
       this.casino.log();
@@ -116,11 +145,69 @@ export class CasinoFloorComponent {
       this.enter(place);
       return;
     }
+    this.follow(path, (next) => this.position.set(next), () => this.enter(place), id);
+  }
+
+  /** Goes in, unless a finger was after someone standing next to it. */
+  protected clickBlock(event: MouseEvent, id: map.PlaceId): void {
+    // The keyboard clicks too, but not anywhere in particular
+    const isTouch = event.detail > 0 && !isMouse(event);
+    const press = this.press ?? event;
+    if (isTouch && this.closestTo(press, this.patrons()).distance <= TOUCH_REACH_ON_BLOCK) return;
+    event.stopPropagation();
+    this.press = undefined;
+    this.goTo(id);
+  }
+
+  /** Walks to the carpet you clicked, or up to someone for a chat. */
+  protected walkTo(event: MouseEvent): void {
+    const press = this.press ?? event;
+    this.press = undefined;
+    this.stopWalking();
+    const patron = this.closestTo(press, this.patrons());
+    const isPatron = patron.distance <= (isMouse(event) ? MOUSE_REACH : TOUCH_REACH);
+    const { x, y } = isPatron ? patron.point : this.closestTo(press, this.map().openSpots).point;
+    const path = this.map().findPath(this.position(), { x, y });
+    if (!path.length) return;
+    const last = path.at(-1)!;
+    const move = (next: map.Point) => this.moveTo(next, isPatron && map.isSame(next, last));
+    if (prefersReducedMotion()) {
+      this.position.set(path.at(-2) ?? this.position());
+      move(last);
+      this.wander();
+      return;
+    }
+    // Everyone else waits until you're there, or they'd walk off before you could talk to them
+    this.follow(path, move, () => this.wander());
+  }
+
+  /** Which of these is closest to a click, and how far from it, in pixels. */
+  private closestTo({ clientX, clientY }: MouseEvent, points: readonly map.Point[]) {
+    const floor = this.map();
+    const { left, top, width, height } = this.mapElement().nativeElement.getBoundingClientRect();
+    return points
+      .map((point) => ({
+        point,
+        distance: Math.hypot(
+          left + ((point.x + 0.5) * width) / floor.width - clientX,
+          top + ((point.y + 0.5) * height) / floor.height - clientY,
+        ),
+      }))
+      .reduce((best, other) => (other.distance < best.distance ? other : best));
+  }
+
+  /** Takes a step at a time, then does whatever you went there for. */
+  private follow(
+    path: map.Point[],
+    move: (next: map.Point) => void,
+    arrive: () => void,
+    id?: map.PlaceId,
+  ): void {
     const timer = setInterval(() => {
       const next = path.shift();
-      if (next) return this.position.set(next);
+      if (next) return move(next);
       this.stopWalking();
-      this.enter(place);
+      arrive();
     }, STEP_TIME);
     this.walk = { timer, id };
   }
@@ -138,16 +225,21 @@ export class CasinoFloorComponent {
   }
 
   private step(step: map.Point): void {
-    const from = this.position();
-    const to = map.add(from, step);
-    const patron = this.patrons().find((patron) => map.isSame(patron, to));
+    const to = map.add(this.position(), step);
     const block = this.map().blockAt(to);
     if (block) return this.enter(block.place);
     if (!this.map().isOpen(to)) return;
+    this.moveTo(to);
+    this.wander();
+  }
+
+  /** One step over the carpet. If it's to talk to someone, they always have something to say. */
+  private moveTo(to: map.Point, isVisit = false): void {
+    const from = this.position();
+    const patron = this.patrons().find((patron) => map.isSame(patron, to));
     this.steps++;
     this.position.set(to);
-    if (patron) this.squeezePast(patron, from);
-    this.wander();
+    if (patron) this.squeezePast(patron, from, isVisit);
   }
 
   private enter(place: map.Place): void {
@@ -162,11 +254,11 @@ export class CasinoFloorComponent {
   }
 
   /** You trade places, so nobody can block the way. They might have something to say about it. */
-  private squeezePast({ name, lines }: PatronKind, from: map.Point): void {
+  private squeezePast({ name, lines }: PatronKind, from: map.Point, isVisit: boolean): void {
     this.patrons.update((patrons) =>
       patrons.map((patron) => (patron.name === name ? { ...patron, ...from } : patron)),
     );
-    if (this.steps - (this.chats.get(name) ?? -Infinity) < CHAT_GAP) return;
+    if (!isVisit && this.steps - (this.chats.get(name) ?? -Infinity) < CHAT_GAP) return;
     this.chats.set(name, this.steps);
     this.casino.say(`${name}: ${pick(lines)}`, 'var(--color-accent-alt)');
   }
@@ -190,6 +282,11 @@ export class CasinoFloorComponent {
     clearInterval(this.walk?.timer);
     this.walk = undefined;
   }
+}
+
+/** Browsers say what a click came from, but its type doesn't. */
+function isMouse(event: MouseEvent): boolean {
+  return (event as PointerEvent).pointerType === 'mouse';
 }
 
 function center(text: string): string {

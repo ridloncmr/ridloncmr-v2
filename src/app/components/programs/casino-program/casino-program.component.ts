@@ -151,6 +151,11 @@ export class CasinoProgramComponent extends BaseProgramComponent {
   constructor() {
     super();
     afterRenderEffect(() => this.nameInput()?.nativeElement.focus({ preventScroll: true }));
+    // Panels open under everything else, which can fill the screen
+    const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    afterRenderEffect(() => {
+      if (this.panel()) element.querySelector('.panel')?.scrollIntoView?.();
+    });
   }
 
   protected start(event: Event, name: string): void {

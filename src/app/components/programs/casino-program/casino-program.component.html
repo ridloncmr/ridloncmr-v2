@@ -10,7 +10,10 @@
         <span>{{ time() }} ({{ run.rounds }}/{{ lastRound }})</span>
         <span>Bankroll <b>{{ run.chips | number }}</b></span>
         <span>Hot: <b class="hot">{{ hotTable() }}</b></span>
-        <app-casino-perks [perks]="casino.perks()" [isBelow]="true" />
+        <!-- The floor has them under the log -->
+        @if (view() !== 'floor') {
+          <app-casino-perks [perks]="casino.perks()" [isBelow]="true" />
+        }
       </div>
     }
   }
@@ -115,7 +118,7 @@
 
   @if (panel() === 'help') {
     <div class="panel">
-      <p>Click a block to go there, or press its number. The arrow keys walk. Walk into people. They have opinions.</p>
+      <p>Click a block to go there, or press its number. Click the carpet to walk there, or use the arrow keys. Click people, or walk into them. They have opinions.</p>
       <p>
         Your chips go with you from table to table. The number on each one is what it takes to play a round there.
       </p>

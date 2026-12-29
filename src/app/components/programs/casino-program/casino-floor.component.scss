@@ -1,7 +1,21 @@
 @use 'mixins' as *;
 
+// Where the log goes under the map, they fill the screen together
+@mixin stacked {
+  @media (max-width: 899px) {
+    @content;
+  }
+}
+
 :host {
   display: block;
+
+  @include stacked {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    container-type: inline-size;
+  }
 
   // The log goes beside the map where there's room, so short screens fit both
   @media (min-width: 900px) {
@@ -10,25 +24,41 @@
     gap: 2ch;
   }
 
-  @media (min-width: 1200px) {
-    grid-template-columns: 84ch 1fr;
+  // The big map shrinks a little to leave the log enough. The header above it does the same.
+  @media (min-width: 1100px) {
+    grid-template-columns: min(84ch, 100% - 320px - 2ch) 1fr;
   }
 }
 
-// The narrow map is 51 characters wide, and each is about 0.6 of the font size
+// As wide as there's room for. Each character is about 0.6 of the font size.
+$map-font-size: calc(100cqw / (var(--columns) * 0.602));
+
 .frame {
   container-type: inline-size;
+
+  // The map gets the first pick of any height that's left, by spreading out its rows
+  @include stacked {
+    // It has to start from a length, or `cqh` comes out as 0
+    flex: 1000 0 calc(var(--rows) * 1.2 * #{$map-font-size});
+    max-height: calc(var(--rows) * 1.5 * #{$map-font-size});
+    container-type: size;
+  }
 }
 
 .map {
   position: relative;
   width: fit-content;
   margin: 0 auto;
-  font-size: min(1rem, 3.25cqw);
+  font-size: min(1rem, #{$map-font-size});
   line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation; // or tapping around quickly zooms in
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 
-  @media (min-width: 1200px) {
-    font-size: 1rem;
+  @include stacked {
+    font-size: $map-font-size;
+    line-height: clamp(1.2em, 100cqh / var(--rows), 1.5em);
   }
 }
 
@@ -73,12 +103,22 @@ pre {
     color: var(--color-accent-alt);
   }
 
-  &:hover,
-  &:focus-visible {
+  @mixin highlight {
     color: var(--color-text);
 
     .row {
       background: linear-gradient(var(--color-highlight) 0 0), var(--color-bg);
+    }
+  }
+
+  &:focus-visible {
+    @include highlight;
+  }
+
+  // Touch screens leave the last one you tapped near hovered
+  @media (hover: hover) {
+    &:hover {
+      @include highlight;
     }
   }
 }
@@ -113,27 +153,64 @@ pre {
   color: var(--color-success);
 }
 
-.log {
-  @include focus-ring;
+.log-box {
+  position: relative;
+  z-index: 2; // for the tooltips, which can cover the map
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
   height: 7lh;
   box-sizing: border-box;
   margin-top: var(--space-2);
-  padding: var(--space-1) 1ch;
   border: 2px dashed var(--color-border);
-  overflow-y: auto;
   font-size: var(--text-sm);
 
-  @media (min-width: 900px) {
-    height: 100%;
-    max-height: calc(28 * 1.2rem); // as tall as the map
-    margin-top: 0;
+  @include stacked {
+    flex: 1 0 auto;
+    height: auto;
+    margin-top: var(--space-1);
   }
 
-  @media (min-width: 1200px) {
-    max-height: calc(24 * 1.2rem);
+  @include below(sm) {
+    font-size: var(--text-xs);
+    line-height: 1.4;
+  }
+
+  @media (min-width: 900px) {
+    // As tall as the map, however much is in it
+    height: 0;
+    min-height: 100%;
+    margin-top: 0;
+  }
+}
+
+.log {
+  @include focus-ring;
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-1) 1ch;
+  overflow-y: auto;
+
+  // At least three lines, and whatever else is left
+  @include stacked {
+    flex: 1 0 calc(3lh + 4px);
+    box-sizing: border-box;
+    padding-block: 2px;
   }
 
   > :last-child {
     font-weight: var(--weight-bold);
   }
+}
+
+// What you're carrying
+.items {
+  position: relative; // for the tooltips
+  display: flex;
+  justify-content: center;
+  gap: 1ch;
+  padding: 2px 1ch;
+  border-top: 2px dashed var(--color-border);
+  // Always one row. It shrinks to fit, but not to where you can't read it.
+  font-size: clamp(10px, 100cqw / ((var(--length) + 2) * 0.605), 1em);
 }

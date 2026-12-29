@@ -30,6 +30,7 @@ const PROGRAMS = new Map<string, Type<BaseProgramComponent>>([
   selector: 'app-program-loader',
   imports: [NgComponentOutlet],
   template: `<ng-container *ngComponentOutlet="program() ?? null" />`,
+  styles: ':host { display: contents }', // so programs can be as tall as the terminal
 })
 export class ProgramLoaderComponent {
   private readonly router = inject(Router);

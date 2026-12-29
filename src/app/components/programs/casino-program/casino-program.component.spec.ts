@@ -16,9 +16,18 @@ const saved = () => JSON.parse(localStorage.getItem('casino')!);
 describe('CasinoProgramComponent', () => {
   beforeEach(() => {
     localStorage.clear();
+    // No query matches, which gives them the narrow map
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
     vi.useFakeTimers();
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   function setup() {
     const fixture = TestBed.createComponent(CasinoProgramComponent);
@@ -86,6 +95,37 @@ describe('CasinoProgramComponent', () => {
     expect(text()).toContain('* HOT *');
   });
 
+  it('lists what you carry under the log, with lines in between', () => {
+    const items = (...ids: PerkId[]) => {
+      const { element, walkIn, close } = setup();
+      walkIn({ perks: perks(...ids) });
+      const text = element.querySelector('.items')!.textContent!.replace(/\s+/g, ' ').trim();
+      close();
+      return text.split(/ ?\| ?/);
+    };
+    expect(items()).toEqual(['-empty-', '-empty-', '-empty-']);
+    expect(items('nachos')).toEqual([
+      expect.stringMatching(/^Nachos x\d+$/),
+      '-empty-',
+      '-empty-',
+    ]);
+    expect(items('nachos', 'cone', 'corndog')).toEqual([
+      expect.stringMatching(/^Nachos x\d+$/),
+      expect.stringMatching(/^Soft serve x\d+$/),
+      'The Golden Corn Dog',
+    ]);
+  });
+
+  it('says the whole name of an item when you tap it', () => {
+    const { element, walkIn } = setup();
+    walkIn({ perks: perks('pretzel') });
+    element.querySelector<HTMLElement>('.items button')!.click();
+    TestBed.tick();
+    const tooltip = element.querySelector('.items [role=tooltip]')!;
+    expect(tooltip.querySelector('.title')!.textContent).toBe('Pub crawl pretzel');
+    expect(tooltip.textContent).toContain('Waiting for: first win at');
+  });
+
   it('walks to a block you click, then goes in', () => {
     const { element, has, walkIn, wait } = setup();
     walkIn();
@@ -129,6 +169,86 @@ describe('CasinoProgramComponent', () => {
     expect(you()).toBe(start - 3);
     expect(chats()).toBe(1);
     vi.restoreAllMocks();
+  });
+
+  describe('clicking the floor', () => {
+    function setupFloor() {
+      const page = setup();
+      page.walkIn();
+      const floor = page.find(CasinoFloorComponent) as unknown as {
+        position: () => { x: number; y: number };
+        patrons: WritableSignal<{ name: string; x: number; y: number }[]>;
+      };
+      // Out of the way, along the top
+      floor.patrons.update((all) => all.map((patron, i) => ({ ...patron, x: 20 + i, y: 5 })));
+      const map = page.element.querySelector<HTMLElement>('.map')!;
+      // 51 by 28 characters, each 10 by 20 pixels
+      map.getBoundingClientRect = () => new DOMRect(0, 0, 510, 560);
+      const click = (x: number, y: number) => {
+        const [clientX, clientY] = [x * 10 + 5, y * 20 + 10];
+        map.dispatchEvent(new MouseEvent('click', { clientX, clientY, bubbles: true }));
+      };
+      const { element } = page;
+      const chats = () => element.querySelector('.log')!.textContent!.split('Earl:').length - 1;
+      return { ...page, floor, click, chats };
+    }
+
+    it('walks there a step at a time', () => {
+      const { floor, click, wait } = setupFloor();
+      expect(floor.position()).toEqual({ x: 25, y: 26 });
+      click(30, 24);
+      wait(60);
+      expect(floor.position()).not.toEqual({ x: 25, y: 26 });
+      expect(floor.position()).not.toEqual({ x: 30, y: 24 });
+      wait(400);
+      expect(floor.position()).toEqual({ x: 30, y: 24 });
+    });
+
+    it('gets as close as it can to a wall, without going in', () => {
+      const { floor, click, wait, has } = setupFloor();
+      click(25, 27);
+      wait(400);
+      expect(floor.position()).toEqual({ x: 25, y: 26 });
+      expect(has('app-casino-floor')).toBe(true);
+    });
+
+    it('talks to someone beside a block, rather than going in', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.99);
+      const { element, floor, wait, chats, has } = setupFloor();
+      // Right of the slots, whose wall is at 13
+      floor.patrons.update(([earl, ...others]) => [{ ...earl, x: 14, y: 10 }, ...others]);
+      const slots = element.querySelector('[aria-label^=Slots]')!;
+      const tap = (clientX: number) => {
+        slots.dispatchEvent(new MouseEvent('pointerdown', { clientX, clientY: 210, bubbles: true }));
+        // Phones move it further onto the button
+        const moved = { clientX: clientX - 20, clientY: 210, detail: 1, bubbles: true };
+        slots.dispatchEvent(new MouseEvent('click', moved));
+      };
+      tap(137);
+      wait(1500);
+      expect(chats()).toBe(1);
+      expect(has('app-casino-floor')).toBe(true);
+      tap(60);
+      wait(1500);
+      expect(has('app-slots-program')).toBe(true);
+      vi.restoreAllMocks();
+    });
+
+    it('walks up to people near where you click, who talk every time', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.99); // they stay where they are
+      const { floor, click, wait, chats } = setupFloor();
+      floor.patrons.update(([earl, ...others]) => [{ ...earl, x: 30, y: 24 }, ...others]);
+      click(31, 24); // just off
+      wait(400);
+      expect(floor.position()).toEqual({ x: 30, y: 24 });
+      expect(chats()).toBe(1);
+      const { x, y } = floor.patrons()[0]; // traded places
+      expect(Math.abs(x - 30) + Math.abs(y - 24)).toBe(1);
+      click(x, y);
+      wait(400);
+      expect(chats()).toBe(2);
+      vi.restoreAllMocks();
+    });
   });
 
   it('takes the chips from table to table', () => {
