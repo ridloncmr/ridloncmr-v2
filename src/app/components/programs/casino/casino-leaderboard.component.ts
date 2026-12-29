@@ -23,6 +23,8 @@ export interface BankedRun {
   place: number;
   /** What one hand is called. */
   handName: string;
+  /** The score already has its name, so there's no need to ask. */
+  isSigned?: boolean;
 }
 
 /**
@@ -91,6 +93,7 @@ export class CasinoLeaderboardComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    if (this.run().isSigned) this.name.set(this.run().score.name);
     if (this.missed()) {
       this.at(900, () => this.stage.set('bump'));
       this.at(2000, () => this.finish());
@@ -99,7 +102,7 @@ export class CasinoLeaderboardComponent implements OnInit {
     const landed = 900 + this.climbTime();
     this.at(900, () => this.stage.set('climb'));
     this.at(landed + 250, () => this.stage.set('push'));
-    this.at(landed + 1000, () => this.askForName());
+    this.at(landed + 1000, () => (this.run().isSigned ? this.finish() : this.askForName()));
   }
 
   protected clean(input: HTMLInputElement): void {

@@ -24,6 +24,16 @@ export interface BetResult {
   isSide?: boolean;
 }
 
+/** Something the casino did to the total once the game was done with it, such as doubling it. */
+export interface Extra {
+  name: string;
+  /** What it did, such as "x2". */
+  label: string;
+  amount: number;
+  /** A CSS color, which the total takes on. */
+  color: string;
+}
+
 /** How a hand ended. */
 export interface HandResult {
   /** Such as "You win". */
@@ -31,6 +41,8 @@ export interface HandResult {
   /** Only the bets that were made, in the order they pop up. */
   bets: BetResult[];
   total: number;
+  /** What happened after the bets were added up, in order. The total has them in it. */
+  extras?: Extra[];
   /** What finished you off, in case this was your last hand. */
   lastHand: string;
   /** Leaves the result to the hint, for games so quick that most results aren't worth announcing. */
@@ -56,6 +68,13 @@ export interface Action {
   run: () => void;
   /** Right-clicking or holding the button does this instead. */
   lower?: () => void;
+}
+
+/** `[D]eal`, or `[4] Play 4x` when the label doesn't start with its key. */
+export function buttonText({ key, label }: Action): string {
+  if (!key) return label;
+  const upperKey = key.toUpperCase();
+  return `[${upperKey}]${label.startsWith(upperKey) ? label.slice(1) : ` ${label}`}`;
 }
 
 /** Raises a bet that has a spot on the table. */

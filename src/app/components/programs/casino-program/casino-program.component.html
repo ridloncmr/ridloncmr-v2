@@ -1,0 +1,158 @@
+@if (view() === 'table') {
+  <ng-container *ngComponentOutlet="game()" />
+} @else {
+  <div class="title">*** CASINO.EXE ***</div>
+
+  @if (run(); as run) {
+    @if (view() === 'floor' || view() === 'concessions' || view() === 'cashier') {
+      <div class="sheet">
+        <span><b>{{ run.name }}</b> the {{ roleName() }}</span>
+        <span>{{ time() }} ({{ run.rounds }}/{{ lastRound }})</span>
+        <span>Bankroll <b>{{ run.chips | number }}</b></span>
+        <span>Hot: <b class="hot">{{ hotTable() }}</b></span>
+        <app-casino-perks [perks]="casino.perks()" [isBelow]="true" />
+      </div>
+    }
+  }
+
+  @switch (view()) {
+    @case ('title') {
+      <pre class="banner" role="img" aria-label="Casino">{{ art }}</pre>
+      <p>Seven games. One bankroll. A concession stand that should not have passed inspection.</p>
+      @if (run(); as run) {
+        <p>
+          Welcome back, {{ run.name }}. It’s {{ time() }}, and you have {{ run.chips | number }} chips. Nobody touched your
+          seat. Nobody wanted to.
+        </p>
+      } @else {
+        <p>
+          You get {{ startingChips | number }} chips and one night. Last until 4 AM and the casino goes bankrupt. Go broke
+          first and it doesn’t.
+        </p>
+      }
+    }
+    @case ('create') {
+      <form (submit)="start($event, nameInput.value)">
+        @if (run()) {
+          <p class="warning">This ends the night you’ve got going. It won’t be scored. It won’t be missed.</p>
+        }
+        <label class="name">
+          Who are you?
+          <input
+            #nameInput
+            type="text"
+            autocapitalize="characters"
+            autocomplete="off"
+            enterkeyhint="go"
+            spellcheck="false"
+            placeholder="STRANGER"
+            [attr.maxlength]="nameLength"
+            [value]="casino.name()"
+          />
+        </label>
+        <fieldset>
+          <legend>And what’s your deal?</legend>
+          @for (option of roles; track option.id) {
+            <label class="role" [class.chosen]="role() === option.id">
+              <input type="radio" name="role" [value]="option.id" [checked]="role() === option.id" (change)="role.set(option.id)" />
+              <span><b>The {{ option.name }}.</b> {{ option.bio }} <span class="perk">{{ option.perk }}</span></span>
+            </label>
+          }
+        </fieldset>
+        <div class="actions"><button type="submit">[Enter] Walk in</button></div>
+      </form>
+    }
+    @case ('floor') {
+      <app-casino-floor (entered)="enter($event)" />
+    }
+    @case ('concessions') {
+      <app-concessions />
+    }
+    @case ('cashier') {
+      @if (run()?.hands) {
+        <p>
+          The cashier counts your {{ run()!.chips | number }} chips twice, sighs once. “Cash out? That’s the whole night.
+          You don’t get to come back in.”
+        </p>
+      } @else {
+        <p>“You haven’t bet anything,” says the cashier. “This is just your money. I’d be handing you your money.”</p>
+      }
+    }
+    @case ('vault') {
+      <div class="vault" role="status">
+        <pre class="banner safe" role="img" aria-label="An empty vault with an IOU from management">{{ vaultArt }}</pre>
+        <div class="won">*** YOU BANKRUPTED THE CASINO ***</div>
+        <p>
+          It’s 4 AM. The vault is empty, except for the note. {{ lastRound }} rounds. Nobody should be playing this that
+          long. We mean that with love.
+        </p>
+        <p>You walk out with {{ banked()!.score.chips | number }} chips. The pit boss holds the door. He isn’t mad. He’s updating his résumé.</p>
+      </div>
+    }
+    @case ('banked') {
+      <app-casino-leaderboard class="board" [run]="banked()!" (finished)="finishBoard()" />
+    }
+    @case ('busted') {
+      <app-casino-busted [run]="busted()!" />
+    }
+  }
+
+  @if (actions().length) {
+    <div class="actions" [class.centered]="view() === 'busted' || view() === 'banked' || view() === 'vault'">
+      @for (action of actions(); track action.label) {
+        <button type="button" (click)="action.run()">{{ buttonText(action) }}</button>
+      }
+    </div>
+  }
+  <div class="menu">
+    @for (item of menu(); track item.label) {
+      <button type="button" (click)="item.run()">{{ buttonText(item) }}</button>
+    }
+  </div>
+
+  @if (panel() === 'help') {
+    <div class="panel">
+      <p>Click a block to go there, or press its number. The arrow keys walk. Walk into people. They have opinions.</p>
+      <p>
+        Your chips go with you from table to table. The number on each one is what it takes to play a round there.
+      </p>
+      <p>
+        Time only moves when you finish a round, five minutes a pop. Every {{ roundsPerHour }} rounds is an hour, and every
+        hour the hot table moves and concessions restocks. Stand around all you want. The clock doesn’t care.
+      </p>
+      <p>
+        You can carry {{ traySize }} snacks. Prices go up with the most chips you’ve ever had, because we saw you had them.
+        From “fine” to “call somebody”:
+        @for (tier of tiers; track tier.name) {
+          <b [style.color]="tier.color">{{ tier.name }}</b>{{ $last ? '.' : ', ' }}
+        }
+      </p>
+      <p>
+        Bonuses hit your winnings one at a time, and each one builds on the last. A x2 and a x10 make a x20. Yes, really. They go off on their own, at any table. Hover or tap one to see what it’s waiting for. Breaking even isn’t a win. It isn’t a loss either. It’s a Tuesday.
+      </p>
+      <p>
+        Cash out at the cashier any time to put your chips on the board. Make it {{ lastRound }} rounds and you break the
+        bank, which does it for you. Go broke and you get nothing.
+      </p>
+      <p>The night is saved between visits. Leaving Hold’em, 3-Card or Blackjack mid-hand forfeits your bets.</p>
+    </div>
+  } @else if (panel() === 'scores') {
+    <div class="panel">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Name</th><th>Chips</th><th>Hands</th></tr>
+        </thead>
+        <tbody>
+          @for (score of casino.board(); track $index) {
+            <tr [class.won]="score.mine">
+              <td>{{ $index + 1 }}</td>
+              <td>{{ score.name }}</td>
+              <td>{{ score.chips | number }}</td>
+              <td>{{ score.hands | number }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

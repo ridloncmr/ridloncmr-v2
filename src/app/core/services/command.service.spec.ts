@@ -257,9 +257,60 @@ describe('CommandService', () => {
         'jacks.exe',
         'deuces.exe',
         'keno.exe',
+        'casino.exe',
       ]) {
         expect(JSON.stringify(last())).toContain(`run ${game}`);
       }
+    });
+
+    it('runs a program by name, with or without the .exe', () => {
+      service.sudo.tryPassword(service.sudo.sessionId);
+      for (const command of ['sudo holdem', 'holdem.exe', 'run HOLDEM']) {
+        service.executeCommand(command);
+        expect(last()).toBe('Executing holdem.exe...');
+      }
+    });
+
+    it('needs super sudo for casino.exe', () => {
+      service.executeCommand('sudo casino');
+      service.submitPassword(service.sudo.sessionId);
+      expect(service.outputHistory().at(-2)).toBe(
+        'Access denied: casino.exe requires super sudo privileges.',
+      );
+      service.executeCommand('casino');
+      service.executeCommand('casino');
+      expect(last()).toContain('>super</span>');
+      expect(service.sudo.isSuper()).toBe(false);
+
+      service.executeCommand('super sudo casino');
+      expect(service.outputHistory().slice(-2)).toEqual([
+        'SUPER access granted. Please use it irresponsibly.',
+        'Executing casino.exe...',
+      ]);
+      service.executeCommand('whoami');
+      expect(last()).toBe('ridloncmr\\super-root');
+      service.executeCommand('run casino.exe');
+      expect(last()).toBe('Executing casino.exe...');
+    });
+
+    it('still asks for the password before anyone gets to be super', () => {
+      service.executeCommand('super sudo casino');
+      expect(service.isAskingPassword()).toBe(true);
+      service.submitPassword(service.sudo.sessionId);
+      expect(last()).toBe('Executing casino.exe...');
+    });
+
+    it('keeps super a secret', () => {
+      service.executeCommand('help');
+      expect(JSON.stringify(last())).not.toContain('super');
+      expect(service.getCompletions('su')).toEqual(['sudo']);
+      expect(service.getCompletions('super')).toEqual([]);
+      service.executeCommand('supr');
+      expect(last()).toBe('Unknown command: supr');
+      service.executeCommand('super');
+      expect(last()).toBe('Super what?');
+      expect(service.getCompletions('super sudo cas')).toEqual([]);
+      expect(service.getCompletions('super sudo run cas')).toEqual(['super sudo run casino.exe']);
     });
 
     it('completes the command after it', () => {

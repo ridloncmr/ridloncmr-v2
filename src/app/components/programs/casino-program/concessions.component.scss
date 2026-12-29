@@ -1,0 +1,112 @@
+@use 'mixins' as *;
+
+p {
+  margin: var(--space-1) 0;
+}
+
+.items {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+
+  @include below(md) {
+    grid-template-columns: 1fr;
+  }
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2) 1ch;
+  border: 2px solid var(--tier);
+
+  button {
+    margin-top: auto;
+  }
+}
+
+.epic {
+  border-style: double;
+  border-width: 4px;
+}
+
+// It should be hard to miss
+.legendary:not(.sold) {
+  border-width: 4px;
+  box-shadow:
+    0 0 1.5rem var(--tier),
+    inset 0 0 1.5rem color-mix(in srgb, var(--tier) 35%, transparent);
+
+  h3 {
+    animation: pulse 700ms ease-in-out infinite alternate;
+    transform-origin: 0 50%;
+  }
+}
+
+.sold {
+  opacity: 0.45;
+}
+
+h3 {
+  margin: 0;
+  color: var(--tier);
+  font: inherit;
+  font-weight: var(--weight-bold);
+}
+
+.tier {
+  color: var(--tier);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+}
+
+.pitch {
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+}
+
+.problem {
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
+
+.heading {
+  margin-top: var(--space-4);
+  color: var(--color-accent-alt);
+  font-weight: var(--weight-bold);
+}
+
+.held {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 2ch;
+  padding: var(--space-1) 0;
+}
+
+button {
+  @include focus-ring;
+  padding: var(--space-1) 1ch;
+  border: 2px solid;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover:enabled {
+    background: var(--color-accent);
+    color: var(--color-bg);
+  }
+
+  &:disabled {
+    color: var(--color-text-subtle);
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.toss {
+  padding: 0 1ch;
+  color: var(--color-text-subtle);
+}

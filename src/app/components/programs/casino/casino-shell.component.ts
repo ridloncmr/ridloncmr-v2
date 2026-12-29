@@ -13,8 +13,9 @@ import { CasinoBonusesComponent } from './casino-bonuses.component';
 import { CasinoBustedComponent } from './casino-busted.component';
 import { CasinoLeaderboardComponent } from './casino-leaderboard.component';
 import { signed } from './casino-payout';
+import { CasinoPerksComponent } from './casino-perks.component';
 import { CasinoResultComponent } from './casino-result.component';
-import { Action, CasinoGame, STARTING_CHIPS } from './casino-rules';
+import { Action, buttonText, CasinoGame, STARTING_CHIPS } from './casino-rules';
 import { CasinoSession } from './casino-session';
 import { LowerBetDirective } from './lower-bet.directive';
 
@@ -31,6 +32,7 @@ const DOUBLE_TAP_TIME = 350;
     CasinoBonusesComponent,
     CasinoBustedComponent,
     CasinoLeaderboardComponent,
+    CasinoPerksComponent,
     CasinoResultComponent,
     DecimalPipe,
     LowerBetDirective,
@@ -47,6 +49,7 @@ export class CasinoShellComponent<Game extends CasinoGame = CasinoGame> {
   private lastStep = -Infinity;
 
   protected readonly startingChips = STARTING_CHIPS;
+  protected readonly buttonText = buttonText;
   protected readonly rules = computed(() => this.session().rules);
   protected readonly payTable = computed(() => {
     const { inRun, game } = this.session();
@@ -65,9 +68,10 @@ export class CasinoShellComponent<Game extends CasinoGame = CasinoGame> {
   protected readonly result = computed(() => {
     const result = this.session().result();
     if (!result || result.isQuiet) return undefined;
-    const { outcome, bets, total } = result;
+    const { outcome, bets, total, extras } = result;
     return {
       total,
+      extras,
       headline: `${outcome}. ${total ? `${signed(total)} chips.` : 'You break even.'}`,
       // A bet and its result stay on the same line
       payouts: bets
@@ -113,12 +117,5 @@ export class CasinoShellComponent<Game extends CasinoGame = CasinoGame> {
     if (now - this.lastStep < DOUBLE_TAP_TIME) return;
     if (!action.hasSpot) this.lastStep = now; // bets go up a click at a time, as fast as you like
     action.run();
-  }
-
-  /** `[D]eal`, or `[4] Play 4x` when the label doesn't start with its key. */
-  protected buttonText({ key, label }: Action): string {
-    if (!key) return label;
-    const upperKey = key.toUpperCase();
-    return `[${upperKey}]${label.startsWith(upperKey) ? label.slice(1) : ` ${label}`}`;
   }
 }

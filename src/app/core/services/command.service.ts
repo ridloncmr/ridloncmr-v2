@@ -1,7 +1,7 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Router } from '@angular/router';
-import { COMMANDS, commandLink, escapeHtml } from '../command-data';
+import { COMMANDS, commandLink, escapeHtml, findProgram } from '../command-data';
 import { FileNode } from '../models/file-node.model';
 import { readFlag, saveFlag } from '../stored-flag';
 import { ContentService } from './content.service';
@@ -13,9 +13,10 @@ const HISTORY_LIMIT = 50;
 const GLITCH_KEY = 'glitch';
 
 // The names people should learn come first
+const LISTED_COMMANDS = COMMANDS.filter(({ isHidden }) => !isHidden);
 const COMMAND_NAMES = [
-  ...COMMANDS.map(({ name }) => name),
-  ...COMMANDS.flatMap(({ aliases }) => aliases ?? []),
+  ...LISTED_COMMANDS.map(({ name }) => name),
+  ...LISTED_COMMANDS.flatMap(({ aliases }) => aliases ?? []),
 ];
 
 interface PasswordRequest {
@@ -67,6 +68,8 @@ export class CommandService {
     const command = this.findCommand(commandName);
     if (command) {
       command.execute(args, this);
+    } else if (findProgram(commandName)) {
+      this.executeCommand(`run ${commandName}`);
     } else {
       const guess = COMMAND_NAMES.find((name) => isTypo(commandName, name));
       const hint = guess ? `. Did you mean ${commandLink(guess, guess)}?` : '';

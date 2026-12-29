@@ -42,7 +42,7 @@ The GUI uses that data as is. The terminal's folders and files are generated fro
 | `dir [folder]`, `ls` | List the current folder (dates are made up, and so are sizes other than text) |
 | `cd <folder>`, `cd ..`, `cd \` | Change folder |
 | `open <file>`, `cat`, `type` | Print a file, show an image, or open a link in a new tab |
-| `run <program.exe>` | Run a program from any folder. `holdem.exe`, `3card.exe`, `blackjack.exe`, `slots.exe`, `jacks.exe`, `deuces.exe` and `keno.exe` need administrator privileges |
+| `run <program.exe>` | Run a program from any folder. `holdem.exe`, `3card.exe`, `blackjack.exe`, `slots.exe`, `jacks.exe`, `deuces.exe` and `keno.exe` need administrator privileges. `casino.exe` needs a little more than that. Any program also runs by its name alone, like `holdem` |
 | `glitch on`, `glitch off` | Turn the glitch effects on or off |
 | `theme light`, `theme dark`, `theme system` | Change the color theme |
 | `cls`, `clear` | Clear the screen |
@@ -152,8 +152,14 @@ Add an object to `COMMANDS` in `src/app/core/command-data.ts`. It shows up in `h
 
 1. Create a component in `src/app/components/programs/` that extends `BaseProgramComponent`.
 2. Add it to `PROGRAMS` in `program-loader.component.ts`.
-3. Add its name to `validPrograms` in the `run` command.
+3. Add its name to `PROGRAMS` in `src/app/core/command-data.ts`.
 4. Add an `executable` node to `buildFileSystem` in `src/app/core/file-system.ts` so it shows up in `dir`.
+
+### Casino games
+
+A casino game gives its rules to a `CasinoSession` and puts its table in an `app-casino-shell`. On its own it keeps its own chips and scores.
+
+`casino.exe` (`src/app/components/programs/casino-program/`) runs the same components on one shared bankroll. It provides a `CasinoSeat`, and any session that finds one uses it for its chips, power-ups and way out. To add a game to the floor, add it to `TABLES` in `tables.ts` and `GAMES` in `casino-program.component.ts`, and give it a spot on both maps in `floor-map.ts`. Power-ups are in `perks.ts`, and everything anyone says is in `flavor.ts`.
 
 ## Credits
 

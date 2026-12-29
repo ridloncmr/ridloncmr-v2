@@ -5,6 +5,7 @@ import { denyAccess } from '../../../core/command-data';
 import { CommandService } from '../../../core/services/command.service';
 import { BaseProgramComponent } from '../base-program.component';
 import { BlackjackProgramComponent } from '../blackjack-program/blackjack-program.component';
+import { CasinoProgramComponent } from '../casino-program/casino-program.component';
 import { HackerProgramComponent } from '../hacker-program/hacker-program.component';
 import { HoldemProgramComponent } from '../holdem-program/holdem-program.component';
 import { KenoProgramComponent } from '../keno-program/keno-program.component';
@@ -22,6 +23,7 @@ const PROGRAMS = new Map<string, Type<BaseProgramComponent>>([
   ['jacks.exe', JacksProgramComponent],
   ['deuces.exe', DeucesProgramComponent],
   ['keno.exe', KenoProgramComponent],
+  ['casino.exe', CasinoProgramComponent],
 ]);
 
 @Component({

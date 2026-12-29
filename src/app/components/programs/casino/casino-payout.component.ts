@@ -8,7 +8,7 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { Payout, signed } from './casino-payout';
+import { extraTimes, Payout, signed } from './casino-payout';
 import { CasinoShellComponent } from './casino-shell.component';
 
 interface Offset {
@@ -30,8 +30,18 @@ interface Offset {
         [class.partial]="payout().isPartial"
         [class.loss]="sum.amount < 0"
         [class.leaving]="payout().stage === 'bank'"
+        [style.background]="sum.color"
         >{{ sum.text }}</span
       >
+    }
+    @for (extra of extra(); track extra.name) {
+      <span class="extra" [style.background]="extra.color" [style.--time.ms]="extra.time">
+        <span class="extra-name">{{ extra.name }}</span>
+        <span class="extra-label">{{ extra.label || extra.amount }}</span>
+        @if (extra.label) {
+          <span>{{ extra.amount }}</span>
+        }
+      </span>
     }
     @for (chip of chips(); track chip.name) {
       <span
@@ -69,7 +79,7 @@ export class CasinoPayoutComponent {
   protected readonly bank = signal<Offset>({ x: 0, y: 0 });
   private readonly stage = computed(() => this.payout().stage);
 
-  private readonly landed = computed(() => ['total', 'bank'].includes(this.payout().stage));
+  private readonly landed = computed(() => ['total', 'extra', 'bank'].includes(this.payout().stage));
 
   /** The bets still on their way to the middle. */
   protected readonly chips = computed(() => {
@@ -88,10 +98,20 @@ export class CasinoPayoutComponent {
 
   /** What has landed in the middle, if anything has. A list, so a new amount slams in again. */
   protected readonly sums = computed(() => {
-    const { stage, subtotal, total } = this.payout();
+    const { stage, subtotal, total, extras, applied, chips } = this.payout();
     if (stage === 'pop' || stage === 'smash') return [];
     const amount = this.landed() ? total : subtotal;
-    return [{ amount, text: amount ? signed(amount) : 'even' }];
+    const text = amount ? signed(amount) : chips.length || applied ? 'even' : 'no win';
+    // The color of whatever hit it last
+    return [{ amount, text, color: extras[applied - 1]?.color }];
+  });
+
+  /** The one that's about to hit the total. */
+  protected readonly extra = computed(() => {
+    const payout = this.payout();
+    if (payout.stage !== 'extra') return [];
+    const extra = payout.extras[payout.applied];
+    return [{ ...extra, amount: signed(extra.amount), time: extraTimes(payout).hit }];
   });
 
   constructor() {

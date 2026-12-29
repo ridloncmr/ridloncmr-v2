@@ -66,6 +66,37 @@
   }
 }
 
+// Shows up over the total, long enough to read, then drops into it
+.extra {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  padding: 0.4rem 1.5ch;
+  color: var(--color-bg);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+  translate: -50% calc(-50% - 5rem);
+  animation: extra-hit var(--time) ease-in forwards;
+}
+
+.extra-name {
+  font-size: var(--text-sm);
+}
+
+.extra-label {
+  font-size: var(--text-xl);
+}
+
+@keyframes extra-hit {
+  from { scale: 0; }
+  15% { scale: 1.25; }
+  25%, 78% { scale: 1; translate: -50% calc(-50% - 5rem); }
+  88% { translate: -50% calc(-50% - 6rem); }
+  to { translate: -50% -50%; scale: 0.7; }
+}
+
 @keyframes chip-pop {
   from { scale: 0; }
   60% { scale: 1.4; }
