@@ -5,6 +5,8 @@ export interface EndedRun {
   /** The most chips held. */
   peak: number;
   hands: number;
+  /** What one is called. */
+  handName: string;
   message: string;
   /** What finished you off, if it's known. */
   lastHand: string;
@@ -36,7 +38,7 @@ const BUSTED_ART = `
       <div>{{ run().message }}</div>
       <div>
         You peaked at {{ run().peak | number }} chips and lasted {{ run().hands | number }}
-        {{ run().hands === 1 ? 'hand' : 'hands' }}.
+        {{ run().handName }}{{ run().hands === 1 ? '' : 's' }}.
       </div>
       <div>You never banked it, so none of it counts.</div>
     </div>

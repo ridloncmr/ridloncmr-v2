@@ -33,6 +33,8 @@ export interface HandResult {
   total: number;
   /** What finished you off, in case this was your last hand. */
   lastHand: string;
+  /** Leaves the result to the hint, for games so quick that most results aren't worth announcing. */
+  isQuiet?: boolean;
 }
 
 /** A button, and the key that does the same. */
@@ -61,9 +63,20 @@ export function betAction(name: string, amount: number, raise: () => void): Acti
   };
 }
 
+export interface Bonus {
+  name: string;
+  /** A CSS color. */
+  color: string;
+  text: string;
+}
+
 export interface PayTable {
   headings: string[];
   rows: string[][];
+  /** CSS colors for the first cell of each row, for games that color what they pay for. */
+  colors?: string[];
+  /** What doesn't fit in the table, listed under it during a run. */
+  bonuses?: Bonus[];
 }
 
 /** Everything the casino needs to know about a game. The rest is the game's own table. */
@@ -79,7 +92,23 @@ export interface CasinoRules<Game extends CasinoGame> {
   /** The scores to beat. A full board has ten. */
   houseScores: Score[];
 
-  newGame(chips?: number, peak?: number, hands?: number, shoe?: readonly Card[]): Game;
+  /** What one hand is called, if it isn't a hand. */
+  handName?: string;
+
+  newGame(
+    chips?: number,
+    peak?: number,
+    hands?: number,
+    shoe?: readonly Card[],
+    extra?: unknown,
+  ): Game;
+  /** A new game that keeps what outlasts a run, if anything does. */
+  nextRun?(game: Game): Game;
+  /**
+   * Anything else to save, which comes back in `newGame`. A game that has this can be left in the
+   * middle of a hand.
+   */
+  extra?(game: Game): unknown;
   /** Whether it's between hands, with bets to set. */
   isBetting(game: Game): boolean;
   /** Between hands, without enough left for another. */

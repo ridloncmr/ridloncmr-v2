@@ -1,5 +1,5 @@
 // Every bet is a multiple of 10, so a 3 to 2 payout never needs half a chip
-const BET_SIZES = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000];
+export const BET_SIZES = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000];
 export const SMALLEST_BET = BET_SIZES[0];
 
 /** The next size up, or 0 if you can't afford it. */

@@ -1,0 +1,68 @@
+<app-casino-shell [session]="session">
+  <div class="machine">
+    <div class="jackpots">
+      @for (jackpot of jackpots(); track jackpot.id) {
+        <span [attr.data-bet]="jackpot.name">
+          <span class="jackpot-name">{{ jackpot.name }}</span><b>{{ jackpot.amount | number }}</b>
+        </span>
+      }
+    </div>
+
+    <div class="screen">
+      @if (board(); as board) {
+        <div class="tiles" [class.pick]="board.type === 'pick'">
+          @for (tile of board.tiles; track $index) {
+            <button
+              type="button"
+              [class]="tile.color"
+              [class.tile]="true"
+              [class.win]="tile.isWin"
+              [class.dim]="tile.isOpen && !tile.isChosen"
+              [attr.aria-label]="tile.label"
+              [disabled]="tile.isOpen || !session.playing()"
+              (click)="choose($index)"
+              >{{ tile.text }}</button
+            >
+          }
+        </div>
+      } @else {
+        <div class="reels" role="img" [attr.aria-label]="reelsLabel()">
+          @for (reel of reels(); track $index) {
+            <span class="edge">{{ edge }}</span>
+            <span class="reel" [attr.data-bet]="reel.spot">
+              @for (cell of reel.cells; track $index) {
+                <span class="edge">-----</span>
+                <span
+                  [class]="cell.symbol"
+                  [class.cell]="true"
+                  [class.blurred]="cell.isBlurred"
+                  [class.win]="cell.isWin"
+                  [class.dim]="cell.isDim"
+                  >{{ art[cell.symbol] }}</span
+                >
+              }
+              <span class="edge">-----</span>
+            </span>
+          }
+          <span class="edge">{{ edge }}</span>
+        </div>
+      }
+      @if (session.payout(); as payout) {
+        <app-casino-payout [payout]="payout" />
+      }
+    </div>
+
+    <div class="readout">
+      <button
+        type="button"
+        class="wager"
+        data-bet="Wager"
+        [attr.aria-label]="'Wager, ' + (game().wager | number) + '. Raise'"
+        [disabled]="!session.canSetBets()"
+        (click)="raiseWager()"
+        >[W]ager <b>{{ game().wager | number }}</b></button
+      >
+      <span>Won <b>{{ won() | number }}</b></span>
+    </div>
+  </div>
+</app-casino-shell>

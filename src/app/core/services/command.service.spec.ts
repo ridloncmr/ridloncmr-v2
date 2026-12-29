@@ -249,7 +249,7 @@ describe('CommandService', () => {
 
     it('shows the locked games in the first dir', () => {
       service.executeCommand('dir');
-      for (const game of ['holdem.exe', '3card.exe', 'blackjack.exe']) {
+      for (const game of ['holdem.exe', '3card.exe', 'blackjack.exe', 'slots.exe']) {
         expect(JSON.stringify(last())).toContain(`run ${game}`);
       }
     });

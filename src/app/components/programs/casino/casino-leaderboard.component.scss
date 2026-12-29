@@ -28,6 +28,10 @@
   }
 }
 
+.hands {
+  text-transform: capitalize;
+}
+
 .heading {
   border-bottom: 2px dashed var(--color-border);
   color: var(--color-text-subtle);

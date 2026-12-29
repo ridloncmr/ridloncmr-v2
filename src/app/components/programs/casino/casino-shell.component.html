@@ -18,7 +18,7 @@
   @if (casino.game().hands) {
     <p>
       Welcome back. You have {{ casino.game().chips | number }} chips after {{ casino.game().hands | number }}
-      {{ casino.game().hands === 1 ? 'hand' : 'hands' }}.
+      {{ casino.handName }}{{ casino.game().hands === 1 ? '' : 's' }}.
     </p>
   } @else {
     <p>You start with {{ casino.game().chips | number }} chips.</p>
@@ -83,10 +83,13 @@
       <ng-container [ngTemplateOutlet]="payTableRows" />
     }
     <p>
-      Bank your score between hands to end the run and put your chips on the leaderboard. Go broke
+      Bank your score between {{ casino.handName }}s to end the run and put your chips on the leaderboard. Go broke
       first and you get nothing.
     </p>
-    <p>Your chips are saved between visits. Leaving mid-hand forfeits your bets.</p>
+    <p>
+      Your chips are saved between visits.
+      {{ rules().extra ? 'You can leave at any time.' : 'Leaving mid-hand forfeits your bets.' }}
+    </p>
   </div>
 } @else if (casino.panel() === 'scores') {
   <ng-container [ngTemplateOutlet]="highScores" />
@@ -96,6 +99,9 @@
   <aside>
     <div class="heading">Payouts</div>
     <ng-container [ngTemplateOutlet]="payTableRows" />
+    @if (rules().payTable.bonuses; as bonuses) {
+      <app-casino-bonuses [bonuses]="bonuses" />
+    }
   </aside>
 }
 
@@ -111,8 +117,9 @@
     <tbody>
       @for (row of rules().payTable.rows; track $index) {
         <tr>
+          @let color = rules().payTable.colors?.[$index];
           @for (cell of row; track $index) {
-            <td>{{ cell }}</td>
+            <td [style.color]="$first ? color : null">{{ cell }}</td>
           }
         </tr>
       }
@@ -148,7 +155,7 @@
     <div class="heading">High scores</div>
     <table>
       <thead>
-        <tr><th>#</th><th>Name</th><th>Chips</th><th>Hands</th></tr>
+        <tr><th>#</th><th>Name</th><th>Chips</th><th class="hands">{{ casino.handName }}s</th></tr>
       </thead>
       <tbody>
         @for (score of casino.board(); track $index) {
