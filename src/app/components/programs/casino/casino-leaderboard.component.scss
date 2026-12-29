@@ -78,19 +78,33 @@ li {
   visibility: hidden;
 }
 
+// Part of the row, with a line under each letter. The row's color and the cursor show it has focus.
 input {
-  @include focus-ring;
-  width: 5ch;
-  padding: 0 0.5ch;
+  display: block;
+  width: 4ch; // room for the cursor after the last letter
+  height: 100%;
+  padding: 0;
   border: none;
-  background: var(--color-bg);
-  color: var(--color-text);
+  outline: none;
+  background: repeating-linear-gradient(90deg, currentColor 0 0.8ch, transparent 0.8ch 1ch) 0
+    calc(100% - 3px) / 3ch 2px no-repeat;
+  color: inherit;
   font: inherit;
-  line-height: 1.4;
   text-transform: uppercase;
+  caret-color: currentColor;
+
+  &::selection {
+    background: var(--color-bg);
+    color: var(--color-success);
+  }
+}
+
+form {
+  height: 100%;
 }
 
 .message {
+  font-size: var(--text-md); // so the prompt fits on one line on phones
   min-height: 6rem;
   padding-top: var(--space-2);
   text-align: center;
