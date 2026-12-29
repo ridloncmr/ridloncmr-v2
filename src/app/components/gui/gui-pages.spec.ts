@@ -72,7 +72,7 @@ describe('GUI pages', () => {
     const links = card('Yeast of Eden').querySelectorAll('.links a');
     expect(links.length).toBeGreaterThan(1);
     expect(links[links.length - 1].textContent).toBe('Full pilot available on request');
-    expect(card('Yeast of Eden').querySelector('.text a')).toBeNull();
+    expect(card('Yeast of Eden').querySelector('.text')?.textContent).not.toContain(links[0].textContent);
     expect(card('Yeast of Eden').querySelectorAll('.column')).toHaveLength(1);
     expect(card('Bullwinkles').querySelector('.links')?.textContent).toContain('Source redacted');
     // A wide card has a column per project
