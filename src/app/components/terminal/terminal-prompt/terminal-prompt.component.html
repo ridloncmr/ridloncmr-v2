@@ -1,4 +1,4 @@
-<div class="terminal-prompt-container" (click)="focusInput()">
+<div class="terminal-prompt-container" (click)="handleClick($event)">
   @for (line of outputHistory(); track $index) {
     <div class="output" [innerHTML]="line"></div>
   }
@@ -12,14 +12,14 @@
         [formField]="commandField"
         (keydown.tab)="handleTab($event, 1)"
         (keydown.shift.tab)="handleTab($event, -1)"
+        (keydown.arrowup)="handleRecall($event, 1)"
+        (keydown.arrowdown)="handleRecall($event, -1)"
         (keydown.enter)="handleCommand()"
         (keyup.enter)="handleCommand()"
         autofocus
       />
       @if (inlineSuggestion(); as suggestion) {
-        <span #suggestionElement class="suggestion-inline">
-          {{ suggestion }}
-        </span>
+        <span #suggestionElement class="suggestion-inline">{{ suggestion }}</span>
       }
     </div>
   </div>

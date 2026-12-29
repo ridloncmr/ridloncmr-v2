@@ -47,6 +47,27 @@
   }
 }
 
+// Runs a command when clicked
+.terminal-link {
+  @include link;
+  @include focus-ring;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+}
+
+.terminal-image {
+  display: block;
+  box-sizing: border-box;
+  width: min(240px, 100%);
+  height: 140px; // fixed, so the prompt doesn't move when it loads
+  object-fit: contain;
+  padding: var(--space-2);
+  background: #fff; // logos are drawn for a light page
+}
+
 // The columns of `dir`
 .terminal-list {
   border-collapse: collapse;

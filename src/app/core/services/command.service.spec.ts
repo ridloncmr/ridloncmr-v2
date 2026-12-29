@@ -12,6 +12,7 @@ describe('CommandService', () => {
   const fileSystem = buildFileSystem(contentData);
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         { provide: ContentService, useValue: { fileSystem: signal(fileSystem) } },
@@ -40,7 +41,7 @@ describe('CommandService', () => {
     service.executeCommand('theme purple');
     expect(service.themeService.preference()).toBe('dark');
     expect(service.outputHistory().at(-1)).toBe('Usage: theme light | dark | system');
-    expect(service.getAutoCompleteOptions('theme l')).toEqual(['light']);
+    expect(service.getCompletions('theme l')).toEqual(['theme light']);
     localStorage.clear();
   });
 
@@ -80,8 +81,51 @@ describe('CommandService', () => {
 
   it('only suggests folders matching everything typed', () => {
     service.executeCommand('cd projects');
-    expect(service.getAutoCompleteOptions('cd term')).toEqual(['terminal-app']);
-    expect(service.getAutoCompleteOptions('cd terminal app')).toEqual([]);
+    expect(service.getCompletions('cd term')).toEqual(['cd terminal-app']);
+    expect(service.getCompletions('cd terminal app')).toEqual([]);
+  });
+
+  it('completes command names', () => {
+    expect(service.getCompletions('he')).toEqual(['help']);
+    expect(service.getCompletions('cl')).toEqual(['cls', 'clear']);
+    expect(service.getCompletions('')).toEqual([]);
+    expect(service.getCompletions('nope x')).toEqual([]);
+  });
+
+  it('knows the names other shells use', () => {
+    service.executeCommand('cd ridloncmr');
+    service.executeCommand('cat introduction.txt');
+    expect(service.outputHistory().at(-1)).toContain('Christian');
+    expect(service.getCompletions('cat intro')).toEqual(['cat Introduction.txt']);
+    service.executeCommand('clear');
+    expect(service.outputHistory()).toEqual([]);
+  });
+
+  it('suggests a command for a typo, but not for anything else', () => {
+    const html = () => JSON.stringify(service.outputHistory().at(-1));
+    for (const typo of ['hlep', 'hepl', 'hel', 'helpp', 'halp']) {
+      service.executeCommand(typo);
+      expect(html()).toContain('Did you mean');
+      expect(html()).toContain('>help<');
+    }
+    service.executeCommand('banana');
+    expect(html()).not.toContain('Did you mean');
+  });
+
+  it('lists the same dates and sizes every time', () => {
+    service.executeCommand('cd ridloncmr');
+    service.executeCommand('dir');
+    service.executeCommand('dir');
+    const [first, second] = service.outputHistory().slice(-2).map((line) => JSON.stringify(line));
+    expect(first).toBe(second);
+    const size = new TextEncoder().encode(contentData.intro).length.toLocaleString('en-US');
+    expect(first).toContain(`<td>${size}</td>`);
+  });
+
+  it('remembers commands between visits, without repeats', () => {
+    for (const command of ['dir', 'dir', 'help']) service.remember(command);
+    expect(service.commandHistory()).toEqual(['dir', 'help']);
+    expect(JSON.parse(localStorage.getItem('terminal-history')!)).toEqual(['dir', 'help']);
   });
 
   it('has a scheme or root path on every link', () => {

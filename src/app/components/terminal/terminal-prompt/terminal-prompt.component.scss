@@ -51,7 +51,7 @@ input {
   position: absolute;
   top: 0;
   left: 0;
-  white-space: nowrap;
+  white-space: pre; // it can start with a space
   padding-top: var(--space-1);
   color: var(--color-text-subtle);
   font-style: italic;

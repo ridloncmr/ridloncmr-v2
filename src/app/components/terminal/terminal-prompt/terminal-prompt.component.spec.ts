@@ -13,7 +13,9 @@ describe('TerminalPromptComponent', () => {
   let input: HTMLInputElement;
 
   beforeEach(async () => {
-    // jsdom has no canvas
+    localStorage.clear();
+    // jsdom has no scrolling and no canvas
+    Element.prototype.scrollIntoView = () => {};
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     TestBed.configureTestingModule({
       providers: [
@@ -87,6 +89,45 @@ describe('TerminalPromptComponent', () => {
     expect(input.value).toBe('cd projects');
     await press('Tab');
     expect(input.value).toBe('cd projects');
+  });
+
+  it('completes a command, then what follows it', async () => {
+    await type('ope');
+    expect(suggestion()).toBe('n');
+    await type('th');
+    await press('Tab');
+    expect(input.value).toBe('theme');
+    await press('Tab');
+    expect(input.value).toBe('theme light');
+  });
+
+  it('recalls earlier commands with the arrows and returns to the unfinished line', async () => {
+    for (const command of ['glitch on', 'glitch off']) {
+      await type(command);
+      await press('Enter');
+    }
+    await type('th');
+    const lines: string[] = [];
+    for (const key of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowDown']) {
+      await press(key);
+      lines.push(input.value);
+    }
+    expect(lines).toEqual(['glitch off', 'glitch on', 'glitch on', 'glitch off', 'th', 'th']);
+  });
+
+  it('opens a folder from a listing, even after moving elsewhere', async () => {
+    await type('dir');
+    await press('Enter');
+    const link = (name: string) =>
+      [...element.querySelectorAll<HTMLElement>('.terminal-link')].find(
+        ({ textContent }) => textContent === name,
+      )!;
+    link('stories').click();
+    await fixture.whenStable();
+    expect(TestBed.inject(CommandService).currentPath()).toEqual(['stories']);
+    link('projects').click();
+    await fixture.whenStable();
+    expect(TestBed.inject(CommandService).currentPath()).toEqual(['projects']);
   });
 
   it('only runs what is on the line, not the hint', async () => {

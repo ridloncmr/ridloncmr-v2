@@ -39,16 +39,16 @@ The GUI uses that data as is. The terminal's folders and files are generated fro
 | Command | What it does |
 |---------|--------------|
 | `help` | List commands |
-| `dir` | List the current folder (dates and sizes are made up) |
+| `dir`, `ls` | List the current folder (dates are made up, and so are sizes other than text) |
 | `cd <folder>`, `cd ..` | Change folder |
-| `open <file>` | Print a file, or open a link in a new tab |
+| `open <file>`, `cat`, `type` | Print a file, show an image, or open a link in a new tab |
 | `run <program.exe>` | Run a program from any folder; `hacker.exe` is the only one |
 | `glitch on`, `glitch off` | Turn the glitch effects on or off |
 | `theme light`, `theme dark`, `theme system` | Change the color theme |
-| `cls` | Clear the screen |
-| `gui` | Switch to the GUI |
+| `cls`, `clear` | Clear the screen |
+| `gui`, `exit` | Switch to the GUI |
 
-Tab completes folder, file and program names. Ctrl+C exits a program.
+Tab and Shift+Tab cycle through matching commands, folders, files and programs. The up and down arrows recall earlier commands. Names in a listing can be clicked. Ctrl+C exits a program.
 
 ## Styling and themes
 

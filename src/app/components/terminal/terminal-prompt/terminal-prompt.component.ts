@@ -34,15 +34,19 @@ export class TerminalPromptComponent {
   protected readonly commandField = form(this.commandInput);
 
   private readonly options = computed(() =>
-    this.commandService.getAutoCompleteOptions(this.commandInput()),
+    this.commandService.getCompletions(this.commandInput()),
   );
   // What Tab is cycling through, and what it last filled in. Editing the line ends the cycle.
   private cycle?: { options: string[]; index: number; filled: string };
+  // How far back the arrow keys have gone, and the unfinished line to come back to
+  private recall = { steps: 0, draft: '' };
 
   /** The rest of the first match, shown as a hint of what Tab will fill in. */
   protected readonly inlineSuggestion = computed(() => {
-    const [, ...args] = this.commandInput().trim().split(' ');
-    return this.options()[0]?.slice(args.join(' ').length) ?? '';
+    const input = this.commandInput();
+    const [match] = this.options();
+    const continues = match?.toLowerCase().startsWith(input.toLowerCase());
+    return continues ? match.slice(input.length) : '';
   });
 
   constructor() {
@@ -50,11 +54,8 @@ export class TerminalPromptComponent {
 
     // Line the suggestion up with the end of the typed text
     afterRenderEffect({
-      earlyRead: () => {
-        const input = this.commandInput();
-        const text = input.includes(' ') ? input : `${input} `; // Tab adds this space too
-        return measureTextWidth(text, this.terminalInput().nativeElement);
-      },
+      earlyRead: () =>
+        measureTextWidth(this.commandInput(), this.terminalInput().nativeElement),
       write: (textWidth) => {
         const element = this.suggestionElement()?.nativeElement;
         if (element) element.style.paddingLeft = `${textWidth() + 1}px`;
@@ -75,30 +76,77 @@ export class TerminalPromptComponent {
     if (!options.length) return;
 
     const next = (index + step + options.length) % options.length;
-    const [commandName] = input.trim().split(' ');
-    const filled = `${commandName} ${options[next]}`;
-    this.cycle = { options, index: next, filled };
+    const filled = options[next];
+    // With a single match there's nothing to cycle, so the next Tab completes what follows it
+    this.cycle = options.length > 1 ? { options, index: next, filled } : undefined;
     this.setInput(filled);
+  }
+
+  /** Steps through earlier commands: 1 for older, -1 for newer. */
+  protected handleRecall(event: Event, step: 1 | -1): void {
+    event.preventDefault(); // the arrows would move the cursor to the ends of the line
+    const history = this.commandService.commandHistory();
+    const steps = this.recall.steps + step;
+    if (steps < 0 || steps > history.length) return;
+
+    if (this.recall.steps === 0) this.recall.draft = this.commandInput();
+    this.recall.steps = steps;
+    this.setInput(steps ? history[history.length - steps] : this.recall.draft);
+    this.terminalInput().nativeElement.scrollIntoView({ block: 'nearest' });
   }
 
   protected handleCommand(): void {
     const command = this.commandInput();
     if (command.trim()) {
-      const formattedCommand = escapeHtml(command)
-        .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>') // Bold
-        .replace(/\*(.*?)\*/g, '<i>$1</i>'); // Italic
-
-      this.commandService.printTrustedHtml(`${this.prompt()} ${formattedCommand}`);
-      this.commandService.executeCommand(command);
+      this.showOutputFrom(this.outputHistory().length);
+      this.run(command);
       this.setInput('');
       this.cycle = undefined;
+      this.recall = { steps: 0, draft: '' };
     }
     this.focusInput();
   }
 
-  // Waits for the render so that focusing also scrolls past any new output
+  protected handleClick(event: Event): void {
+    const link = (event.target as Element).closest<HTMLElement>('[data-command]');
+    if (!link) return this.focusInput();
+
+    const { command = '', path } = link.dataset;
+    this.showOutputFrom(this.outputHistory().length);
+    if (path !== undefined) this.commandService.goTo(path.split('/').filter(Boolean));
+    this.run(command);
+    if (command.startsWith('cd ')) this.run('dir'); // show what's there, to keep browsing
+
+    // Focusing would open the keyboard over the output on a touch screen
+    if (!window.matchMedia?.('(pointer: coarse)').matches) this.focusInput();
+  }
+
+  private run(command: string): void {
+    const formattedCommand = escapeHtml(command)
+      .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>') // Bold
+      .replace(/\*(.*?)\*/g, '<i>$1</i>'); // Italic
+
+    this.commandService.printTrustedHtml(`${this.prompt()} ${formattedCommand}`);
+    this.commandService.remember(command.trim());
+    this.commandService.executeCommand(command);
+  }
+
+  /** Scrolls to the prompt, or to the start of the new output if they don't both fit. */
+  private showOutputFrom(index: number): void {
+    afterNextRender(
+      () => {
+        const input = this.terminalInput().nativeElement;
+        const lines = input.closest('.terminal-prompt-container')?.querySelectorAll('.output');
+        input.scrollIntoView({ block: 'nearest' });
+        lines?.[index]?.scrollIntoView({ block: 'nearest' });
+      },
+      { injector: this.injector },
+    );
+  }
+
+  // Waits for the render, since the input isn't there yet at first
   protected focusInput(): void {
-    afterNextRender(() => this.terminalInput().nativeElement.focus(), {
+    afterNextRender(() => this.terminalInput().nativeElement.focus({ preventScroll: true }), {
       injector: this.injector,
     });
   }
