@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { CommandService } from '../../../core/services/command.service';
 import { TerminalInfoComponent } from './terminal-info.component';
 
@@ -7,7 +8,10 @@ describe('TerminalInfoComponent', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     TestBed.configureTestingModule({
-      providers: [{ provide: CommandService, useValue: { isGlitching: signal(false) } }],
+      providers: [
+        { provide: CommandService, useValue: { isGlitching: signal(false) } },
+        provideRouter([{ path: '**', children: [] }]),
+      ],
     });
   });
 
@@ -42,6 +46,17 @@ describe('TerminalInfoComponent', () => {
     await advance(20_000);
     expect(element.querySelector('.typing-text')?.textContent).toBe('Glitched Out OS v1.6');
     expect(element.querySelector('.cursor')).toBeNull();
+  });
+
+  it('makes room when a program starts', async () => {
+    const { element, advance } = setup();
+    const router = TestBed.inject(Router);
+    router.navigateByUrl('/');
+    await advance(100);
+    expect(element.querySelector('.collapsed')).toBeNull();
+    router.navigateByUrl('/program?executable=holdem.exe');
+    await advance(100);
+    expect(element.querySelector('.collapsed')).not.toBeNull();
   });
 
   it('skips the intro when collapsed', async () => {

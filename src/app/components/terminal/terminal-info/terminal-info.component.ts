@@ -1,5 +1,6 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
 import { filter, interval, Subscription, take, timer } from 'rxjs';
 import { CommandService } from '../../../core/services/command.service';
 import { SudoService } from '../../../core/services/sudo.service';
@@ -64,6 +65,16 @@ export class TerminalInfoComponent {
   constructor() {
     inject(DestroyRef).onDestroy(() => this.intro.unsubscribe());
     this.simulateBoot();
+
+    // Programs need the room
+    inject(Router)
+      .events.pipe(
+        filter((event) => event instanceof NavigationEnd && event.url.startsWith('/program')),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        if (!this.isCollapsed()) this.toggleCollapse();
+      });
 
     // Glitch every 3-10 seconds
     interval(Math.random() * 7000 + 3000)

@@ -2,18 +2,19 @@
 
 :host {
   display: block;
+  position: relative;
+  max-width: 80ch;
   color: var(--color-text-muted);
 }
 
 p {
   max-width: 70ch;
-  margin: var(--space-2) 0;
 }
 
-.title {
-  @include below(sm) {
-    display: none;
-  }
+p,
+ol,
+.broke {
+  margin: var(--space-2) 0;
 }
 
 .title,
@@ -29,36 +30,108 @@ p {
   gap: var(--space-1) 2ch;
 }
 
+ol {
+  padding-left: 3ch;
+}
+
 .table {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) 4ch;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-2) 2ch;
   margin-top: var(--space-2);
+  padding: var(--space-2) 2ch;
+  border: 2px dashed var(--color-border);
 
-  // Room for the longest hand name, so the board doesn't move at the showdown
-  section:not(.board) {
-    min-width: 31ch;
-  }
-
-  // Both hands side by side above the board, so the buttons fit on the screen
   @include below(md) {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-1) 2ch;
-
-    section:not(.board) {
-      min-width: 0;
-    }
-
-    .board {
-      grid-column: 1 / -1;
-      order: 1;
-    }
+    grid-template-columns: 1fr;
+    padding: var(--space-1);
   }
+}
+
+.hands {
+  display: grid;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.bets {
+  --spot-size: 5rem;
+  min-width: 15rem; // room for the label beside the diamond
+  display: grid;
+  grid-template-columns: auto auto auto;
+  justify-content: center;
+  gap: var(--space-2) 1ch;
+
+  @include below(md) {
+    --spot-size: 4rem;
+    row-gap: 0;
+  }
+}
+
+.trips,
+.play,
+.status {
+  grid-column: 1 / -1;
+}
+
+.bet {
+  @include flex(column);
+}
+
+// The diamond sits centered above the circles, with its label off to the right
+.trips {
+  position: relative;
+
+  .name {
+    position: absolute;
+    left: calc(50% + var(--spot-size) / 2 + 1rem);
+  }
+}
+
+.spot {
+  @include flex;
+  box-sizing: border-box;
+  position: relative;
+  width: var(--spot-size);
+  height: var(--spot-size);
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+  color: var(--color-text);
+  font-weight: var(--weight-bold);
+}
+
+.diamond {
+  width: calc(var(--spot-size) + 1rem);
+  height: calc(var(--spot-size) + 1rem);
+  border: none;
+  border-radius: 0;
+
+  // A square on its corner, exactly as wide as the button
+  &::before {
+    content: '';
+    box-sizing: border-box;
+    position: absolute;
+    inset: 14.65%;
+    border: 2px solid var(--color-border);
+    transform: rotate(45deg);
+  }
+}
+
+.equals {
+  align-self: start;
+  line-height: var(--spot-size);
+}
+
+.status {
+  justify-content: center;
+  padding-top: var(--space-2);
+  border-top: 2px dashed var(--color-border);
 }
 
 .cards {
   display: flex;
+  justify-content: center;
 }
 
 .card {
@@ -69,6 +142,10 @@ p {
 
   &.red {
     color: var(--color-accent);
+  }
+
+  &.empty {
+    color: var(--color-border);
   }
 }
 
@@ -81,13 +158,19 @@ p {
   vertical-align: top;
 }
 
-// Holds its height, so the buttons don't move when a hand ends
-.hand {
-  min-height: 1lh;
+// Stays on screen when the table is taller than the terminal
+.controls {
+  position: sticky;
+  bottom: calc(-1 * var(--space-1)); // over the terminal's padding
+  z-index: 1;
+  padding: var(--space-2) 0 var(--space-1);
+  background: var(--color-bg);
 }
 
+// Holds its height, so the buttons don't move when a hand ends
 .result {
   min-height: 2lh;
+  margin-bottom: var(--space-1);
 }
 
 .headline {
@@ -106,30 +189,94 @@ p {
   color: var(--color-accent);
 }
 
-.broke {
-  margin: var(--space-2) 0;
-}
-
-.actions {
-  margin-top: var(--space-2);
-}
-
 button {
-  @include link;
   @include focus-ring;
-  padding: var(--space-1) 0;
+  padding: 0;
   border: none;
   background: none;
   font: inherit;
+  cursor: pointer;
 
-  .menu & {
-    color: var(--color-text-subtle);
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.spot:enabled:hover,
+.diamond:enabled:hover::before {
+  border-color: var(--color-accent);
+}
+
+.main button {
+  padding: var(--space-1) 1ch;
+  border: 2px solid;
+  color: var(--color-accent);
+
+  &:hover:enabled {
+    background: var(--color-accent);
+    color: var(--color-bg);
   }
 
   &:disabled {
     color: var(--color-text-subtle);
-    text-decoration: line-through;
-    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.main {
+  column-gap: 1ch;
+}
+
+// Wide screens have these buttons on the table instead. Phones can't fit it all, so they keep the bar.
+.bar {
+  display: none;
+
+  @include below(md) {
+    display: flex;
+  }
+}
+
+.field {
+  flex-direction: column;
+  gap: var(--space-2);
+
+  @include below(md) {
+    display: none;
+  }
+}
+
+.play {
+  flex-direction: row;
+  width: 0; // keeps two buttons from pushing the circles apart
+  min-width: 100%;
+  justify-content: center;
+  gap: 0 1ch;
+
+  button {
+    min-width: 8ch;
+    line-height: var(--leading-tight);
+  }
+
+  .name {
+    flex-basis: 100%;
+    text-align: center;
+  }
+}
+
+.menu {
+  // Across from the title, or under the controls where there isn't room
+  position: absolute;
+  top: 0;
+  right: 0;
+
+  @include below(md) {
+    position: static;
+  }
+
+  button {
+    @include link;
+    padding: var(--space-1) 0;
+    color: var(--color-text-subtle);
   }
 }
 
@@ -144,5 +291,52 @@ td {
 
   &:first-child {
     text-align: left;
+  }
+}
+
+// The pay table, beside the field where there's room and below it where there isn't
+aside {
+  margin-top: var(--space-4);
+  white-space: nowrap;
+
+  @media (min-width: 1200px) {
+    position: absolute;
+    top: 1rem;
+    left: calc(100% + 4ch);
+  }
+}
+
+// Phones need the room for cards, so that all three hands fit above the buttons
+@include below(sm) {
+  :host {
+    font-size: var(--text-sm);
+  }
+
+  .title.playing {
+    display: none;
+  }
+
+  // Names go beside the cards
+  section {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    text-align: left;
+  }
+
+  .hand {
+    flex: 1 1 5ch;
+  }
+
+  .card {
+    line-height: 1.05;
+  }
+
+  .result {
+    min-height: 1lh;
+  }
+
+  .menu {
+    column-gap: 1ch;
   }
 }

@@ -63,6 +63,15 @@ describe('holdem game', () => {
     });
   });
 
+  it('still pays trips on a fold', () => {
+    const river = holdem.check(holdem.check(holdem.deal(game, TRIPS_LOSE)));
+    expect(holdem.tripsPayout(river)).toBe(30);
+    expect(holdem.fold(river)).toMatchObject({
+      chips: 830,
+      result: { outcome: 'fold', ante: -100, blind: -100, play: 0, trips: 30, total: -170 },
+    });
+  });
+
   it('remembers the most chips held', () => {
     const won = play(PAIR_BEATS_PAIR);
     expect(won.peak).toBe(1490);

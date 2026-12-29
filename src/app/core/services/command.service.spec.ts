@@ -13,6 +13,7 @@ describe('CommandService', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         { provide: ContentService, useValue: { fileSystem: signal(fileSystem) } },

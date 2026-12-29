@@ -14,6 +14,7 @@ describe('TerminalPromptComponent', () => {
 
   beforeEach(async () => {
     localStorage.clear();
+    sessionStorage.clear();
     // jsdom has no scrolling and no canvas
     Element.prototype.scrollIntoView = () => {};
     Element.prototype.animate ??= () => ({ finish: () => {} }) as Animation;

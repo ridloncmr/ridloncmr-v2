@@ -118,6 +118,11 @@ export function fold(game: Game): Game {
   return finish(game, true);
 }
 
+/** Chips won or lost on Trips once the whole board shows. Beating the dealer or folding don't matter. */
+export function tripsPayout({ trips, player, board }: Game): number {
+  return trips * (TRIPS_PAYS[bestHand([...player, ...board]).type] ?? -1);
+}
+
 /** How many of the board's cards are face up. */
 export function boardShown({ phase }: Game): number {
   return { betting: 5, preflop: 0, flop: 3, river: 5 }[phase];
@@ -141,7 +146,8 @@ function finish(game: Game, folded: boolean): Game {
   return next;
 }
 
-function settle({ ante, trips, play, player, dealer, board }: Game, folded: boolean): Result {
+function settle(game: Game, folded: boolean): Result {
+  const { ante, play, player, dealer, board } = game;
   const playerHand = bestHand([...player, ...board]);
   const dealerHand = bestHand([...dealer, ...board]);
   const dealerQualifies = dealerHand.type >= HandType.Pair;
@@ -152,7 +158,7 @@ function settle({ ante, trips, play, player, dealer, board }: Game, folded: bool
     ante: folded || dealerQualifies ? difference * ante : 0,
     blind: difference > 0 ? ante * (BLIND_PAYS[playerHand.type] ?? 0) : difference * ante,
     play: difference * play,
-    trips: trips * (TRIPS_PAYS[playerHand.type] ?? -1),
+    trips: tripsPayout(game),
   };
   for (const key of ['ante', 'blind', 'play', 'trips'] as const) bets[key] ||= 0; // no -0
 
