@@ -1,11 +1,10 @@
-import { bestHand, Card, compareHands, Hand, HandType, shuffledDeck } from './poker';
+import { largestBet, raiseBet, SMALLEST_BET } from '../casino/bets';
+import { Card, shuffledDeck } from '../casino/cards';
+import { CasinoGame, STARTING_CHIPS } from '../casino/casino-rules';
+import { bestHand, compareHands, Hand, HandType } from './poker';
 
-export const STARTING_CHIPS = 1000;
 /** The smallest ante, its blind, and enough left to call on the river. */
 export const TABLE_MINIMUM = 30;
-
-// Every bet is a multiple of 10, so a 3 to 2 payout never needs half a chip
-const BET_SIZES = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000];
 
 /** What the Blind bet pays per chip when you win. Anything less gets the bet back. */
 export const BLIND_PAYS: Partial<Record<HandType, number>> = {
@@ -43,10 +42,8 @@ export interface Result {
   total: number;
 }
 
-export interface Game {
+export interface Game extends CasinoGame {
   phase: Phase;
-  /** Chips that aren't on the table. */
-  chips: number;
   /** The blind always matches it. */
   ante: number;
   trips: number;
@@ -57,15 +54,11 @@ export interface Game {
   board: readonly Card[];
   /** How the last hand ended, until the next deal. */
   result?: Result;
-  /** The most chips held between hands since the last time you went broke. */
-  peak: number;
-  /** Hands dealt since the last time you went broke. */
-  hands: number;
 }
 
 export function newGame(chips = STARTING_CHIPS, peak = chips, hands = 0): Game {
   const cards = { player: [], dealer: [], board: [] };
-  return { phase: 'betting', chips, ante: 10, trips: 0, play: 0, ...cards, peak, hands };
+  return { phase: 'betting', chips, ante: SMALLEST_BET, trips: 0, play: 0, ...cards, peak, hands };
 }
 
 export function isBroke({ phase, chips }: Game): boolean {
@@ -74,14 +67,13 @@ export function isBroke({ phase, chips }: Game): boolean {
 
 /** Moves the ante to the next size you can afford, then back to the smallest. */
 export function raiseAnte(game: Game): Game {
-  const next = BET_SIZES.find((size) => size > game.ante);
-  return { ...game, ante: next && canAfford(game, next, game.trips) ? next : BET_SIZES[0] };
+  const canRaise = (size: number) => canAfford(game, size, game.trips);
+  return { ...game, ante: raiseBet(game.ante, canRaise) || SMALLEST_BET };
 }
 
 /** Moves the Trips bet to the next size you can afford, then back to none. */
 export function raiseTrips(game: Game): Game {
-  const next = BET_SIZES.find((size) => size > game.trips);
-  return { ...game, trips: next && canAfford(game, game.ante, next) ? next : 0 };
+  return { ...game, trips: raiseBet(game.trips, (size) => canAfford(game, game.ante, size)) };
 }
 
 export function deal(game: Game, deck: readonly Card[] = shuffledDeck()): Game {
@@ -141,7 +133,7 @@ function finish(game: Game, folded: boolean): Game {
   // Keep the same bets for the next hand if there's enough left
   if (!canAfford(next, ante, trips)) {
     next.trips = 0;
-    next.ante = BET_SIZES.filter((size) => size <= ante && canAfford(next, size, 0)).at(-1) ?? 10;
+    next.ante = largestBet(ante, (size) => canAfford(next, size, 0));
   }
   return next;
 }

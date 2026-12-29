@@ -1,0 +1,66 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.name {
+  color: var(--color-accent-alt);
+  font-weight: var(--weight-bold);
+}
+
+.cards {
+  display: flex;
+  justify-content: center;
+}
+
+.card {
+  margin: 0;
+  color: var(--color-text);
+  font: inherit;
+  line-height: 1.2;
+
+  // A four-color deck, so a flush is easy to spot. Spades keep the text color.
+  &.hearts {
+    color: var(--color-accent);
+  }
+
+  &.diamonds {
+    color: var(--color-diamonds);
+  }
+
+  &.clubs {
+    color: var(--color-success);
+  }
+
+  &.empty {
+    color: var(--color-border);
+  }
+}
+
+// The font has no suits, and the one that stands in can be wider
+.suit {
+  display: inline-block;
+  width: 1ch;
+  height: 1.2em;
+  overflow: visible;
+  vertical-align: top;
+}
+
+// Phones need the room, so that every hand fits above the buttons. Names go beside the cards.
+@include below(sm) {
+  :host {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    text-align: left;
+  }
+
+  .hand {
+    flex: 1 1 5ch;
+  }
+
+  .card {
+    line-height: 1.05;
+  }
+}

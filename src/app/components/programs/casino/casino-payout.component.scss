@@ -1,8 +1,7 @@
 @use 'mixins' as *;
 
-// The middle of the equals sign, where the bets smash together
+// Where the bets smash together
 :host {
-  --beside: calc(var(--spot-size) / 2 + 1.5ch);
   position: absolute;
   top: calc(50% - var(--lift, 0px));
   left: 50%;
@@ -12,8 +11,9 @@
 }
 
 .chip {
+  // Just above the middle, until it finds its spot
   --x: 0px;
-  --y: 0px;
+  --y: calc(-1 * (var(--spot-size) / 2 + 0.25rem));
   position: absolute;
   padding: 0.2em 0.5ch;
   background: var(--color-text-subtle);
@@ -43,32 +43,8 @@
   }
 }
 
-.on-ante {
-  --x: calc(-1 * var(--beside));
-}
-
-.on-blind {
-  --x: var(--beside);
-}
-
-.on-trips {
-  --y: calc(-1 * (var(--spot-size) + 0.5rem + var(--space-2)));
-
-  @include below(md) {
-    --y: calc(-1 * (var(--spot-size) + 0.5rem));
-  }
-}
-
-.on-play {
-  --y: calc(var(--spot-size) + 1.5rem + var(--space-2));
-
-  // The Play bets are off the table here, so it goes between Trips and the circles
-  @include below(md) {
-    --y: calc(-1 * (var(--spot-size) / 2 + 0.25rem));
-  }
-}
-
 .sum {
+  --y: 0px;
   font-size: calc(1.5rem + var(--power) * 1.5rem);
   animation: sum-slam 220ms ease-out;
 

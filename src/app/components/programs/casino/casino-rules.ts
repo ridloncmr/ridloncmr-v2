@@ -1,0 +1,78 @@
+import { Score } from './casino-storage';
+
+export const STARTING_CHIPS = 1000;
+
+/** What every game keeps track of. */
+export interface CasinoGame {
+  /** Chips that aren't on the table. */
+  chips: number;
+  /** The most chips held between hands since the last time you went broke. */
+  peak: number;
+  /** Hands dealt since the last time you went broke. */
+  hands: number;
+}
+
+/** What one bet won or lost. */
+export interface BetResult {
+  /** Matches the name of its spot on the table. */
+  name: string;
+  amount: number;
+  /** It pays on its own terms, so it can go against the rest of the hand. */
+  isSide?: boolean;
+}
+
+/** How a hand ended. */
+export interface HandResult {
+  /** Such as "You win". */
+  outcome: string;
+  /** Only the bets that were made, in the order they pop up. */
+  bets: BetResult[];
+  total: number;
+  /** What finished you off, in case this was your last hand. */
+  lastHand: string;
+}
+
+/** A button, and the key that does the same. */
+export interface Action {
+  key: string;
+  label: string;
+  disabled?: boolean;
+  /** What it costs, in brackets after the label. */
+  cost?: string;
+  /** One of the betting spots does the same, so wide screens don't need a button for it. */
+  hasSpot?: boolean;
+  /** Starts a row of its own in the bar on small screens. */
+  startsRow?: boolean;
+  run: () => void;
+}
+
+export interface PayTable {
+  headings: string[];
+  rows: string[][];
+}
+
+/** Everything the casino needs to know about a game. The rest is the game's own table. */
+export interface CasinoRules<Game extends CasinoGame> {
+  title: string;
+  /** How to play, in a few words each. */
+  steps: string[];
+  /** The finer points, a paragraph each. */
+  help: string[];
+  payTable: PayTable;
+  /** Where the chips and scores are saved. Each game has its own. */
+  storageKey: string;
+  /** The scores to beat. A full board has ten. */
+  houseScores: Score[];
+
+  newGame(chips?: number, peak?: number, hands?: number): Game;
+  /** Whether it's between hands, with bets to set. */
+  isBetting(game: Game): boolean;
+  /** Between hands, without enough left for another. */
+  isBroke(game: Game): boolean;
+  /** What to do next, short enough for one line on a phone. */
+  hint(game: Game): string;
+  /** What you can do now, whether that's betting or playing a hand. */
+  actions(game: Game): Action[];
+  /** How the last hand ended, until the next deal. */
+  result(game: Game): HandResult | undefined;
+}

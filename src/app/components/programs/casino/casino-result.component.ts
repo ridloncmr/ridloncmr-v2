@@ -9,7 +9,7 @@ const SWIPE_DISTANCE = 40;
  * The content takes its place under the table.
  */
 @Component({
-  selector: 'app-holdem-result',
+  selector: 'app-casino-result',
   template: `
     <div
       class="outcome"
@@ -31,9 +31,9 @@ const SWIPE_DISTANCE = 40;
     </div>
     <div class="instead"><ng-content /></div>
   `,
-  styleUrl: './holdem-result.component.scss',
+  styleUrl: './casino-result.component.scss',
 })
-export class HoldemResultComponent {
+export class CasinoResultComponent {
   readonly headline = input.required<string>();
   readonly payouts = input.required<string>();
   /** Chips won or lost, for the color. */

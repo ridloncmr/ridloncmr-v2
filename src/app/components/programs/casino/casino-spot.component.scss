@@ -1,0 +1,66 @@
+@use 'mixins' as *;
+
+:host {
+  @include flex(column);
+}
+
+.name {
+  color: var(--color-accent-alt);
+  font-weight: var(--weight-bold);
+}
+
+.spot {
+  @include flex;
+  box-sizing: border-box;
+  position: relative;
+  width: var(--spot-size);
+  height: var(--spot-size);
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+  color: var(--color-text);
+  font-weight: var(--weight-bold);
+}
+
+button {
+  @include focus-ring;
+  padding: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+:host(.side) {
+  position: relative;
+
+  .name {
+    position: absolute;
+    left: calc(50% + var(--spot-size) / 2 + 1rem);
+  }
+
+  .spot {
+    width: calc(var(--spot-size) + 1rem);
+    height: calc(var(--spot-size) + 1rem);
+    border: none;
+    border-radius: 0;
+
+    // A square on its corner, exactly as wide as the button
+    &::before {
+      content: '';
+      box-sizing: border-box;
+      position: absolute;
+      inset: 14.65%;
+      border: 2px solid var(--color-border);
+      transform: rotate(45deg);
+    }
+  }
+}
+
+.spot:enabled:hover,
+.spot:enabled:hover::before {
+  border-color: var(--color-accent);
+}

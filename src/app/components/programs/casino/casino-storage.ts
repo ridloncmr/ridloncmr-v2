@@ -1,4 +1,4 @@
-import { Game, STARTING_CHIPS } from './holdem-game';
+import { CasinoGame, STARTING_CHIPS } from './casino-rules';
 
 /** A run you banked, or one of the house's. */
 export interface Score {
@@ -23,33 +23,22 @@ export interface SavedGame extends Records {
   hands: number;
 }
 
-const STORAGE_KEY = 'holdem';
 const SCORE_LIMIT = 10;
 export const NAME_LENGTH = 3;
 const DEFAULT_NAME = 'YOU';
 
-/** Like any arcade cabinet, the board comes with scores to beat. */
-const HOUSE_SCORES: Score[] = [
-  { name: 'ACE', chips: 25_000, hands: 210 },
-  { name: 'KNG', chips: 15_000, hands: 164 },
-  { name: 'QUE', chips: 10_000, hands: 121 },
-  { name: 'JAK', chips: 7500, hands: 98 },
-  { name: 'TEN', chips: 5000, hands: 77 },
-  { name: 'CPU', chips: 4000, hands: 64 },
-  { name: 'ROB', chips: 3000, hands: 42 },
-  { name: 'BOB', chips: 2500, hands: 35 },
-  { name: 'LOL', chips: 1750, hands: 20 },
-  { name: 'BUM', chips: 1250, hands: 6 },
-];
-
 /** Your scores in among the house's, best first. */
-export function leaderboard(scores: readonly Score[]): Score[] {
-  return rank([...HOUSE_SCORES, ...scores]);
+export function leaderboard(house: readonly Score[], scores: readonly Score[]): Score[] {
+  return rank([...house, ...scores]);
 }
 
 /** Adds a run to your scores. Its place on the board counts from 0, or is -1 if it didn't make it. */
-export function addScore(scores: readonly Score[], score: Score): { scores: Score[]; place: number } {
-  const place = leaderboard([...scores, score]).indexOf(score);
+export function addScore(
+  house: readonly Score[],
+  scores: readonly Score[],
+  score: Score,
+): { scores: Score[]; place: number } {
+  const place = leaderboard(house, [...scores, score]).indexOf(score);
   return { scores: place < 0 ? [...scores] : rank([...scores, score]), place };
 }
 
@@ -62,10 +51,10 @@ function rank(scores: Score[]): Score[] {
   return scores.sort((a, b) => b.chips - a.chips || b.hands - a.hands).slice(0, SCORE_LIMIT);
 }
 
-export function load(): SavedGame {
+export function load(storageKey: string): SavedGame {
   let saved: Partial<SavedGame> | null = null;
   try {
-    saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+    saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
   } catch {
     // Storage is blocked or was edited by hand, so start over
   }
@@ -78,9 +67,13 @@ export function load(): SavedGame {
   return { chips, peak, hands, scores, name };
 }
 
-export function save({ chips, peak, hands }: Game, records: Records): void {
+export function save(
+  storageKey: string,
+  { chips, peak, hands }: CasinoGame,
+  records: Records,
+): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ chips, peak, hands, ...records }));
+    localStorage.setItem(storageKey, JSON.stringify({ chips, peak, hands, ...records }));
   } catch {
     // Storage can be blocked. The game still works until the page closes.
   }

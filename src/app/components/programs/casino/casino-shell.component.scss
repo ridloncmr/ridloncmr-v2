@@ -1,0 +1,257 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  position: relative;
+  // Keeps the falling chips behind the text but in front of the terminal, and the result over the
+  // buttons in the corners
+  z-index: 1;
+  max-width: 80ch;
+  color: var(--color-text-muted);
+}
+
+p {
+  max-width: 70ch;
+}
+
+p,
+ol {
+  margin: var(--space-2) 0;
+}
+
+.title,
+.heading {
+  color: var(--color-accent-alt);
+  font-weight: var(--weight-bold);
+}
+
+.status,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) 2ch;
+}
+
+ol {
+  padding-left: 3ch;
+}
+
+.table {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-2) 2ch;
+  margin-top: var(--space-2);
+  padding: var(--space-2) 2ch;
+  border: 2px dashed var(--color-border);
+
+  @include below(md) {
+    grid-template-columns: 1fr;
+    padding: var(--space-1);
+  }
+}
+
+.closing {
+  animation: switch-off 450ms ease-in forwards;
+}
+
+.shake-win {
+  animation: shake-win 350ms;
+}
+
+.shake-loss {
+  animation: shake-loss 300ms ease-out;
+}
+
+// Rattles side to side, harder for bigger wins
+@keyframes shake-win {
+  15%, 55% { translate: calc(-2px - var(--power) * 12px) 0; }
+  35%, 75% { translate: calc(2px + var(--power) * 12px) 0; }
+}
+
+.status {
+  grid-column: 1 / -1;
+  justify-content: center;
+  padding-top: var(--space-2);
+  border-top: 2px dashed var(--color-border);
+}
+
+// Stays on screen when the table is taller than the terminal
+.controls {
+  position: sticky;
+  bottom: calc(-1 * var(--space-1)); // over the terminal's padding
+  z-index: 1;
+  padding: var(--space-2) 0 var(--space-1);
+  background: var(--color-bg);
+}
+
+// The falling chips show through once the run is over
+.over {
+  position: static;
+  background: none;
+}
+
+// Holds its height, so the buttons don't move when a hand ends
+.result {
+  min-height: 2lh;
+  margin-bottom: var(--space-1);
+}
+
+// Under a table that fills the screen, everything lines up with its middle
+.controls,
+.menu {
+  @include below(md) {
+    justify-content: center;
+    text-align: center;
+
+    .actions {
+      justify-content: center;
+    }
+  }
+}
+
+.won {
+  color: var(--color-success);
+}
+
+button {
+  @include focus-ring;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.main button {
+  padding: var(--space-1) 1ch;
+  border: 2px solid;
+  color: var(--color-accent);
+
+  &:hover:enabled {
+    background: var(--color-accent);
+    color: var(--color-bg);
+  }
+
+  &:disabled {
+    color: var(--color-text-subtle);
+    opacity: 0.6;
+  }
+}
+
+.main {
+  column-gap: 1ch;
+}
+
+// Wide screens have these buttons on the table instead. Phones can't fit it all, so they keep the bar.
+.bar {
+  display: none;
+
+  @include below(md) {
+    display: flex;
+  }
+}
+
+.field {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--space-2);
+  width: 14ch; // so the cards stay put as the buttons change
+
+  .cost {
+    display: block;
+  }
+
+  @include below(md) {
+    display: none;
+  }
+}
+
+.row-break {
+  flex-basis: 100%;
+
+  .field & {
+    display: none;
+  }
+}
+
+.menu {
+  // Across from the title, or under the controls where there isn't room
+  position: absolute;
+  top: 0;
+  right: 0;
+
+  @include below(md) {
+    position: static;
+  }
+
+  button {
+    @include link;
+    padding: var(--space-1) 0;
+    color: var(--color-text-subtle);
+
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+}
+
+.panel {
+  margin: var(--space-3) 0;
+}
+
+th,
+td {
+  padding: 0 3ch 0 0;
+  text-align: right;
+
+  &:first-child {
+    text-align: left;
+  }
+}
+
+// The pay table, beside the field where there's room and below it where there isn't
+aside {
+  margin-top: var(--space-4);
+
+  @media (min-width: 1200px) {
+    position: absolute;
+    top: 1rem;
+    left: calc(100% + 4ch);
+    white-space: nowrap;
+  }
+}
+
+// Phones need the room for cards, so that all three hands fit above the buttons
+@include below(sm) {
+  :host {
+    font-size: var(--text-sm);
+  }
+
+  .title.playing {
+    display: none;
+  }
+
+  .result {
+    min-height: 1lh;
+  }
+
+  // Small enough for all of it to share a line
+  .menu {
+    flex-wrap: nowrap;
+    column-gap: 1ch;
+    font-size: min(var(--text-sm), 3.3vw);
+    white-space: nowrap;
+  }
+}
+
+// Like an old TV: down to a line, then a dot
+@keyframes switch-off {
+  55% { scale: 1 0.01; filter: brightness(2); }
+  to { scale: 0 0.01; filter: brightness(3); }
+}

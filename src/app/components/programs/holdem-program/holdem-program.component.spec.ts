@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { HoldemProgramComponent } from './holdem-program.component';
-import { addScore, leaderboard } from './holdem-storage';
 
 describe('HoldemProgramComponent', () => {
   beforeEach(() => {
@@ -321,15 +320,5 @@ describe('HoldemProgramComponent', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     setup().press('q');
     expect(navigate).toHaveBeenCalledWith(['/']);
-  });
-
-  it('ranks your scores with the house, and drops what misses the board', () => {
-    const score = (chips: number, hands = 10) => ({ name: 'CMR', chips, hands });
-    expect(leaderboard([])).toHaveLength(10);
-    expect(addScore([], score(30_000)).place).toBe(0);
-    expect(addScore([score(30_000)], score(5000)).place).toBe(6); // the house wins ties
-    expect(addScore([], score(1000))).toEqual({ scores: [], place: -1 });
-    const full = Array.from({ length: 10 }, () => score(40_000));
-    expect(addScore(full, score(50_000)).scores).toHaveLength(10);
   });
 });

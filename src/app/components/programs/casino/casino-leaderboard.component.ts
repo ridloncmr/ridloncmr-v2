@@ -13,7 +13,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { cleanName, NAME_LENGTH, Score } from './holdem-storage';
+import { cleanName, NAME_LENGTH, Score } from './casino-storage';
 
 export interface BankedRun {
   score: Score;
@@ -34,12 +34,12 @@ const ROWS_SHOWN = 6;
 
 /** An arcade leaderboard, for a run that was just banked. */
 @Component({
-  selector: 'app-holdem-leaderboard',
+  selector: 'app-casino-leaderboard',
   imports: [DecimalPipe],
-  templateUrl: './holdem-leaderboard.component.html',
-  styleUrl: './holdem-leaderboard.component.scss',
+  templateUrl: './casino-leaderboard.component.html',
+  styleUrl: './casino-leaderboard.component.scss',
 })
-export class HoldemLeaderboardComponent implements OnInit {
+export class CasinoLeaderboardComponent implements OnInit {
   readonly run = input.required<BankedRun>();
   readonly named = output<string>();
   readonly finished = output<void>();

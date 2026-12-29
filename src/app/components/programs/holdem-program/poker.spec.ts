@@ -1,4 +1,5 @@
-import { bestHand, Card, compareHands, describeHand, shuffledDeck, Suit } from './poker';
+import { Card, Suit } from '../casino/cards';
+import { bestHand, compareHands, describeHand } from './poker';
 
 const SUITS: Record<string, Suit> = { s: '♠', h: '♥', d: '♦', c: '♣' };
 
@@ -38,10 +39,5 @@ describe('poker', () => {
   ])('compares %s with %s', (a, b, winner) => {
     const result = compareHands(bestHand(cards(a)), bestHand(cards(b)));
     expect(Math.sign(result)).toBe(winner);
-  });
-
-  it('shuffles all 52 cards', () => {
-    const deck = shuffledDeck();
-    expect(new Set(deck.map(({ rank, suit }) => rank + suit)).size).toBe(52);
   });
 });

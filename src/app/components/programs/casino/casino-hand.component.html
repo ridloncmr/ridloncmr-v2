@@ -1,0 +1,14 @@
+<div class="hand"><span class="name">{{ name() }}</span> {{ description() }}</div>
+<div class="cards">
+  @for (card of views(); track $index) {
+    <pre class="card" role="img" [attr.aria-label]="card.label" [class]="card.className"
+      >.---.
+@if (card.rank) {|{{ card.rank.padEnd(3) }}|
+| <span class="suit">{{ card.suit }}</span> |
+} @else if (card.className === 'empty') {|   |
+|   |
+} @else {|:::|
+|:::|
+}'---'</pre>
+  }
+</div>

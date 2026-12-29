@@ -1,241 +1,32 @@
-<div class="title" [class.playing]="started()">*** ULTIMATE TEXAS HOLD'EM ***</div>
-
-@if (ended(); as run) {
-  <app-holdem-busted [run]="run" />
-} @else if (banked(); as run) {
-  <app-holdem-leaderboard
-    [run]="run"
-    (named)="signScore($event)"
-    (finished)="boardDone.set(true)"
-  />
-} @else if (!started()) {
-  <ol>
-    <li>Set your bets.</li>
-    <li>Deal.</li>
-    <li>Beat the dealer's hand.</li>
-  </ol>
-  @if (game().hands) {
-    <p>
-      Welcome back. You have {{ format(game().chips) }} chips after {{ format(game().hands) }}
-      {{ game().hands === 1 ? 'hand' : 'hands' }}.
-    </p>
-  } @else {
-    <p>You start with {{ format(game().chips) }} chips.</p>
-  }
-  <div role="status">
-    @if (confirming()) {
-      <ng-container [ngTemplateOutlet]="confirmQuestion" />
-    }
+<app-casino-shell [session]="session">
+  <div class="hands">
+    <app-casino-hand name="Dealer" [cards]="dealerCards()" [description]="dealerHand()" />
+    <app-casino-hand name="Board" [cards]="boardCards()" />
+    <app-casino-hand name="You" [cards]="playerCards()" [description]="playerHand()" />
   </div>
-} @else {
-  <div
-    class="table"
-    [class.closing]="closing()"
-    [class.shake-win]="payout()?.stage === 'total' && payout()!.total > 0"
-    [class.shake-loss]="payout()?.stage === 'total' && payout()!.total < 0"
-    [style.--power]="payout()?.power"
-  >
-    <div class="actions main field">
-      <ng-container
-        [ngTemplateOutlet]="buttons"
-        [ngTemplateOutletContext]="{ actions: tableButtons() }"
-      />
-    </div>
-    <div class="hands">
-      <ng-container
-        [ngTemplateOutlet]="cards"
-        [ngTemplateOutletContext]="{ name: 'Dealer', cards: dealerCards(), hand: dealerHand() }"
-      />
-      <ng-container
-        [ngTemplateOutlet]="cards"
-        [ngTemplateOutletContext]="{ name: 'Board', cards: boardCards(), hand: '' }"
-      />
-      <ng-container
-        [ngTemplateOutlet]="cards"
-        [ngTemplateOutletContext]="{ name: 'You', cards: playerCards(), hand: playerHand() }"
-      />
-    </div>
 
-    <div class="bets">
-      <div class="bet trips">
-        <button
-          type="button"
-          class="spot diamond"
-          [attr.aria-label]="'Trips bet, ' + format(game().trips) + '. Raise'"
-          [disabled]="!canSetBets()"
-          (click)="raiseTrips()"
-        >{{ format(game().trips) }}</button>
-        <span class="name">[T]rips</span>
-      </div>
-      <div class="bet">
-        <button
-          type="button"
-          class="spot"
-          [attr.aria-label]="'Ante, ' + format(game().ante) + '. Raise'"
-          [disabled]="!canSetBets()"
-          (click)="raiseAnte()"
-        >{{ format(game().ante) }}</button>
-        <span class="name">[A]nte</span>
-      </div>
-      <div class="equals">
-        =
-        @if (payout(); as payout) {
-          <!-- For show only. The result below says the same thing. -->
-          <app-holdem-payout aria-hidden="true" [payout]="payout" />
-        }
-      </div>
-      <div class="bet">
-        <span class="spot">{{ format(game().ante) }}</span>
-        <span class="name">Blind</span>
-      </div>
-      <div class="bet play">
-        <span class="spot">{{ game().play ? format(game().play) : '' }}</span>
-        <span class="name">Play</span>
-      </div>
-    </div>
-
-    <div class="status">
-      <span>Bankroll <b class="bankroll">{{ format(bankroll()) }}</b></span>
-    </div>
-  </div>
-}
-
-<div class="controls" [class.over]="ended()">
-  @if (inRun()) {
-    <div class="result" role="status">
-      @if (confirming()) {
-        <ng-container [ngTemplateOutlet]="confirmQuestion" />
-      } @else if (payout() || closing()) {
-        <!-- Not until it's over. The text would push the buttons up into it on phones. -->
-      } @else if (game().result; as result) {
-        <app-holdem-result [headline]="headline()" [payouts]="payouts()" [total]="result.total">
-          {{ hint() }}
-        </app-holdem-result>
-      } @else {
-        {{ hint() }}
+  <div class="bets">
+    <app-casino-spot
+      class="trips"
+      name="Trips"
+      isSide
+      [amount]="game().trips"
+      [raise]="raiseTrips"
+      [disabled]="!session.canSetBets()"
+    />
+    <app-casino-spot
+      name="Ante"
+      [amount]="game().ante"
+      [raise]="raiseAnte"
+      [disabled]="!session.canSetBets()"
+    />
+    <div class="equals">
+      =
+      @if (session.payout(); as payout) {
+        <app-casino-payout [payout]="payout" />
       }
     </div>
-  }
-  <div class="actions main" [class.bar]="playing()">
-    <ng-container [ngTemplateOutlet]="buttons" [ngTemplateOutletContext]="{ actions: actions() }" />
+    <app-casino-spot name="Blind" [amount]="game().ante" />
+    <app-casino-spot class="play" name="Play" [amount]="game().play" />
   </div>
-</div>
-<div class="actions menu">
-  <ng-container [ngTemplateOutlet]="buttons" [ngTemplateOutletContext]="{ actions: menu() }" />
-</div>
-
-@if (panel() === 'help') {
-  <div class="panel">
-    <p>
-      The Ante and Blind are always equal. You get one Play bet, and the longer you wait, the
-      smaller it is: 3x or 4x the ante before the flop, 2x after it, or 1x at the end. If you
-      still haven't bet by then, it's that or fold.
-    </p>
-    <p>
-      The dealer needs a pair to qualify. Without one, your ante comes back unless you folded. The
-      Blind only pays when you win with a straight or better.
-    </p>
-    <p>
-      Trips is a side bet on your own hand. It pays for three of a kind or better, even if the
-      dealer wins.
-    </p>
-    <p>
-      Folding gives up your ante and blind, but not a winning Trips bet. You can only fold on the
-      last round, and it rarely comes up with a hand that good. The usual case is three of a kind
-      on the board: the dealer has it too, so if your other cards are low, you can fold, save the
-      Play bet and still collect on Trips.
-    </p>
-    @if (!inRun()) {
-      <ng-container [ngTemplateOutlet]="payTableRows" />
-    }
-    <p>
-      Bank your score between hands to end the run and put your chips on the leaderboard. Go broke
-      first and you get nothing.
-    </p>
-    <p>Your chips are saved between visits. Leaving mid-hand forfeits your bets.</p>
-  </div>
-} @else if (panel() === 'scores') {
-  <ng-container [ngTemplateOutlet]="highScores" />
-}
-
-@if (inRun()) {
-  <aside>
-    <div class="name">Payouts</div>
-    <ng-container [ngTemplateOutlet]="payTableRows" />
-  </aside>
-}
-
-<ng-template #cards let-name="name" let-cards="cards" let-hand="hand">
-  <section>
-    <div class="hand"><span class="name">{{ name }}</span> {{ hand }}</div>
-    <div class="cards">
-      @for (card of cards; track $index) {
-        <pre class="card" role="img" [attr.aria-label]="card.name" [class]="card.suitName" [class.empty]="card.isEmpty"
-          >.---.
-@if (card.rank) {|{{ card.rank.padEnd(3) }}|
-| <span class="suit">{{ card.suit }}</span> |
-} @else if (card.isEmpty) {|   |
-|   |
-} @else {|:::|
-|:::|
-}'---'</pre>
-      }
-    </div>
-  </section>
-</ng-template>
-
-<ng-template #payTableRows>
-  <table>
-    <thead>
-      <tr><th>Your hand</th><th>Blind</th><th>Trips</th></tr>
-    </thead>
-    <tbody>
-      @for (row of payTable; track row.name) {
-        <tr><td>{{ row.name }}</td><td>{{ row.blind }}</td><td>{{ row.trips }}</td></tr>
-      }
-    </tbody>
-  </table>
-</ng-template>
-
-<ng-template #confirmQuestion>
-  @if (confirming() === 'bank') {
-    Bank {{ format(game().chips) }} chips as your score? That ends this run.
-  } @else {
-    Start over with {{ format(startingChips) }} chips? This run won't be scored unless you bank it.
-  }
-</ng-template>
-
-<ng-template #buttons let-actions="actions">
-  @for (action of actions; track $index) {
-    @if (action.startsRow) {
-      <span class="row-break"></span>
-    }
-    <button type="button" [disabled]="action.disabled" (click)="click(action)">
-      {{ buttonText(action) }}
-      @if (action.cost) {
-        <span class="cost">({{ action.cost }})</span>
-      }
-    </button>
-  }
-</ng-template>
-
-<ng-template #highScores>
-  <div class="panel">
-    <div class="name">High scores</div>
-    <table>
-      <thead>
-        <tr><th>#</th><th>Name</th><th>Chips</th><th>Hands</th></tr>
-      </thead>
-      <tbody>
-        @for (score of board(); track $index) {
-          <tr [class.won]="score.mine">
-            <td>{{ $index + 1 }}</td>
-            <td>{{ score.name }}</td>
-            <td>{{ format(score.chips) }}</td>
-            <td>{{ format(score.hands) }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </div>
-</ng-template>
+</app-casino-shell>

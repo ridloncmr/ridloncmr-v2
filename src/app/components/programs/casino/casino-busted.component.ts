@@ -20,7 +20,7 @@ const BUSTED_ART = `
 
 /** The screen for going broke. */
 @Component({
-  selector: 'app-holdem-busted',
+  selector: 'app-casino-busted',
   imports: [DecimalPipe],
   template: `
     <div class="snow" aria-hidden="true">
@@ -41,9 +41,9 @@ const BUSTED_ART = `
       <div>You never banked it, so none of it counts.</div>
     </div>
   `,
-  styleUrl: './holdem-busted.component.scss',
+  styleUrl: './casino-busted.component.scss',
 })
-export class HoldemBustedComponent {
+export class CasinoBustedComponent {
   readonly run = input.required<EndedRun>();
   protected readonly art = BUSTED_ART;
   /** The chips you lost, snowing down behind the text. */

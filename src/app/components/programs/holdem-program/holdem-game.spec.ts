@@ -1,5 +1,5 @@
+import { Card, Suit } from '../casino/cards';
 import * as holdem from './holdem-game';
-import { Card, Suit } from './poker';
 
 const SUITS: Record<string, Suit> = { s: '♠', h: '♥', d: '♦', c: '♣' };
 
