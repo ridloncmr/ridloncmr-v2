@@ -122,6 +122,7 @@ export class BlackjackProgramComponent extends BaseProgramComponent {
   protected readonly maxWidth = computed(() => (this.hands().length > 1 ? 13 : 30));
 
   protected readonly raiseWager = () => this.session.update(blackjack.raiseWager(this.game()));
+  protected readonly lowerWager = () => this.session.update(blackjack.lowerWager(this.game()));
 
   constructor() {
     super();
@@ -147,7 +148,7 @@ export class BlackjackProgramComponent extends BaseProgramComponent {
     if (game.phase === 'betting') {
       const isOne = game.handCount === 1;
       return [
-        betAction('Wager', game.wager, this.raiseWager),
+        betAction('Wager', game.wager, this.raiseWager, this.lowerWager),
         {
           key: 't',
           label: isOne ? 'Two hands' : 'To one hand',

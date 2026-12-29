@@ -143,6 +143,8 @@ export class HoldemProgramComponent extends BaseProgramComponent {
 
   protected readonly raiseAnte = () => this.sweep.changeBet(holdem.raiseAnte(this.game()));
   protected readonly raiseTrips = () => this.sweep.changeBet(holdem.raiseTrips(this.game()));
+  protected readonly lowerAnte = () => this.sweep.changeBet(holdem.lowerAnte(this.game()));
+  protected readonly lowerTrips = () => this.sweep.changeBet(holdem.lowerTrips(this.game()));
 
   constructor() {
     super();
@@ -183,8 +185,8 @@ export class HoldemProgramComponent extends BaseProgramComponent {
     const { ante, trips, phase, chips } = game;
     if (phase === 'betting') {
       return [
-        betAction('Ante', ante, this.raiseAnte),
-        betAction('Trips', trips, this.raiseTrips),
+        betAction('Ante', ante, this.raiseAnte, this.lowerAnte),
+        betAction('Trips', trips, this.raiseTrips, this.lowerTrips),
         {
           key: 'd',
           label: 'Deal',

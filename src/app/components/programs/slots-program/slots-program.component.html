@@ -70,6 +70,7 @@
         data-bet="Wager"
         [attr.aria-label]="'Wager, ' + (game().wager | number) + '. Raise'"
         [disabled]="!session.canSetBets()"
+        [appLowerBet]="lowerWager"
         (click)="raiseWager()"
         >[W]ager <b>{{ game().wager | number }}</b></button
       >

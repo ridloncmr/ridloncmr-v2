@@ -1,4 +1,4 @@
-import { largestBet, raiseBet, SMALLEST_BET } from '../casino/bets';
+import { largestBet, lowerBet, raiseBet, SMALLEST_BET } from '../casino/bets';
 import { Card, shuffledDeck } from '../casino/cards';
 import { CasinoGame, STARTING_CHIPS } from '../casino/casino-rules';
 import { compareHands } from '../casino/hands';
@@ -76,6 +76,16 @@ export function raiseAnte(game: Game): Game {
 /** Moves the Trips bet to the next size you can afford, then back to none. */
 export function raiseTrips(game: Game): Game {
   return { ...game, trips: raiseBet(game.trips, (size) => canAfford(game, game.ante, size)) };
+}
+
+/** Moves the ante down a size, and stops at the smallest. */
+export function lowerAnte(game: Game): Game {
+  return { ...game, ante: lowerBet(game.ante) || SMALLEST_BET };
+}
+
+/** Moves the Trips bet down a size, and stops at none. */
+export function lowerTrips(game: Game): Game {
+  return { ...game, trips: lowerBet(game.trips) };
 }
 
 /** Takes the last hand off the table. The bets stay. */

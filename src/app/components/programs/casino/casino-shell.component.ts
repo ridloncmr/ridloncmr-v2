@@ -16,6 +16,7 @@ import { signed } from './casino-payout';
 import { CasinoResultComponent } from './casino-result.component';
 import { Action, CasinoGame, STARTING_CHIPS } from './casino-rules';
 import { CasinoSession } from './casino-session';
+import { LowerBetDirective } from './lower-bet.directive';
 
 /** How long clicks do nothing after a step, so a double tap on Check can't hit Fold. */
 const DOUBLE_TAP_TIME = 350;
@@ -32,6 +33,7 @@ const DOUBLE_TAP_TIME = 350;
     CasinoLeaderboardComponent,
     CasinoResultComponent,
     DecimalPipe,
+    LowerBetDirective,
     NgTemplateOutlet,
   ],
   templateUrl: './casino-shell.component.html',

@@ -37,12 +37,14 @@
       isSide
       [amount]="game().trips"
       [raise]="raiseTrips"
+      [lower]="lowerTrips"
       [disabled]="!session.canSetBets()"
     />
     <app-casino-spot
       name="Ante"
       [amount]="game().ante"
       [raise]="raiseAnte"
+      [lower]="lowerAnte"
       [disabled]="!session.canSetBets()"
     />
     <div class="equals">
@@ -51,7 +53,15 @@
         <app-casino-payout [payout]="payout" />
       }
     </div>
-    <app-casino-spot name="Blind" [amount]="game().ante" />
+    <!-- The same bet as the ante, from either side. B is for banking. -->
+    <app-casino-spot
+      name="Blind"
+      isKeyless
+      [amount]="game().ante"
+      [raise]="raiseAnte"
+      [lower]="lowerAnte"
+      [disabled]="!session.canSetBets()"
+    />
     <app-casino-spot class="play" name="Play" [amount]="game().play" />
   </div>
 </app-casino-shell>

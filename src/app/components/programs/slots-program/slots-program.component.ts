@@ -6,6 +6,7 @@ import { payoutPower, Payout } from '../casino/casino-payout';
 import { Action, betAction, BetResult, HandResult } from '../casino/casino-rules';
 import { CasinoSession } from '../casino/casino-session';
 import { CasinoShellComponent } from '../casino/casino-shell.component';
+import { LowerBetDirective } from '../casino/lower-bet.directive';
 import * as slots from './slots-game';
 import { cellId, countSymbol, countWays, drawReels, findWins, Grid, Line, REELS, ROWS, Way } from './slots-reels';
 import { SlotsLineComponent } from './slots-line.component';
@@ -49,7 +50,7 @@ const REEL_SPOTS = [null, PART_NAMES.reels, PART_NAMES.match, PART_NAMES.free, n
 
 @Component({
   selector: 'app-slots-program',
-  imports: [CasinoPayoutComponent, CasinoShellComponent, DecimalPipe, SlotsLineComponent],
+  imports: [CasinoPayoutComponent, CasinoShellComponent, DecimalPipe, LowerBetDirective, SlotsLineComponent],
   templateUrl: './slots-program.component.html',
   styleUrl: './slots-program.component.scss',
 })
@@ -211,6 +212,7 @@ export class SlotsProgramComponent extends BaseProgramComponent {
   });
 
   protected readonly raiseWager = () => this.session.update(slots.raiseWager(this.game()));
+  protected readonly lowerWager = () => this.session.update(slots.lowerWager(this.game()));
 
   constructor() {
     super();
@@ -312,7 +314,7 @@ export class SlotsProgramComponent extends BaseProgramComponent {
     // The same two all the way through, so they stay put
     const run = game.phase === 'spinning' ? () => this.settle() : () => this.spin();
     return [
-      { ...betAction('Wager', game.wager, this.raiseWager), disabled: game.phase !== 'betting' },
+      { ...betAction('Wager', game.wager, this.raiseWager, this.lowerWager), disabled: game.phase !== 'betting' },
       { key: 's', label: this.isCounting() ? 'Skip' : 'Spin', startsRow: true, run },
     ];
   }

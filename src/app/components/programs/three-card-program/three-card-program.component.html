@@ -27,12 +27,14 @@
       isSide
       [amount]="game().pairPlus"
       [raise]="raisePairPlus"
+      [lower]="lowerPairPlus"
       [disabled]="!session.canSetBets()"
     />
     <app-casino-spot
       name="Ante"
       [amount]="game().ante"
       [raise]="raiseAnte"
+      [lower]="lowerAnte"
       [disabled]="!session.canSetBets()"
     />
     <div class="equals">

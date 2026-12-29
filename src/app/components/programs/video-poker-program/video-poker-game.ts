@@ -1,4 +1,4 @@
-import { BET_SIZES, largestBet, raiseBet, SMALLEST_BET } from '../casino/bets';
+import { BET_SIZES, largestBet, lowerBet, raiseBet, SMALLEST_BET } from '../casino/bets';
 import { Card, isCard, shuffledDeck } from '../casino/cards';
 import { CasinoGame, PayTable, STARTING_CHIPS } from '../casino/casino-rules';
 import { Score } from '../casino/casino-storage';
@@ -97,6 +97,11 @@ export function isBroke({ phase, chips }: Game): boolean {
 export function raiseWager(game: Game): Game {
   const wager = raiseBet(game.wager, (size) => canAfford(game.chips, size)) || SMALLEST_BET;
   return { ...game, wager };
+}
+
+/** Moves the wager down a size, and stops at the smallest. */
+export function lowerWager(game: Game): Game {
+  return { ...game, wager: lowerBet(game.wager) || SMALLEST_BET };
 }
 
 export function deal(game: Game, deck: readonly Card[] = shuffledDeck()): Game {

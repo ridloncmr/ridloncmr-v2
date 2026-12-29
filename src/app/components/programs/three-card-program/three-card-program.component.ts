@@ -106,6 +106,9 @@ export class ThreeCardProgramComponent extends BaseProgramComponent {
   protected readonly raisePairPlus = () =>
     this.sweep.changeBet(threeCard.raisePairPlus(this.game()));
 
+  protected readonly lowerAnte = () => this.sweep.changeBet(threeCard.lowerAnte(this.game()));
+  protected readonly lowerPairPlus = () =>
+    this.sweep.changeBet(threeCard.lowerPairPlus(this.game()));
 
   constructor() {
     super();
@@ -135,8 +138,8 @@ export class ThreeCardProgramComponent extends BaseProgramComponent {
     const { phase, ante, pairPlus } = game;
     if (phase === 'betting') {
       return [
-        betAction('Ante', ante, this.raiseAnte),
-        betAction('Pair Plus', pairPlus, this.raisePairPlus),
+        betAction('Ante', ante, this.raiseAnte, this.lowerAnte),
+        betAction('Pair Plus', pairPlus, this.raisePairPlus, this.lowerPairPlus),
         {
           key: 'd',
           label: 'Deal',

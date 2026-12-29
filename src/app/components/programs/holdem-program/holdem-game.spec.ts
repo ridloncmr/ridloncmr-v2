@@ -22,6 +22,15 @@ describe('holdem game', () => {
     });
   });
 
+  it('lowers the bets a size at a time, and stops at the bottom', () => {
+    let table = { ...holdem.newGame(), ante: 50, trips: 20 };
+    const steps = [1, 2, 3].map(() => {
+      table = holdem.lowerTrips(holdem.lowerAnte(table));
+      return [table.ante, table.trips];
+    });
+    expect(steps).toEqual([[20, 10], [10, 0], [10, 0]]);
+  });
+
   it('offers a smaller bet each round', () => {
     let hand = holdem.deal(game);
     expect(holdem.playOptions(hand)).toEqual([4, 3]);
