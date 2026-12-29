@@ -53,15 +53,15 @@ describe('ThreeCardProgramComponent', () => {
     expect(hidden()).toBe(3);
     // Taken right away, so leaving now can't save it
     expect(JSON.parse(localStorage.getItem('three-card')!)).toMatchObject({ chips: 980 });
-    wait(600);
+    wait(350);
     expect(hidden()).toBe(2);
-    wait(600);
+    wait(350);
     expect(hidden()).toBe(1);
     expect(text()).toContain('And the last card...');
-    wait(1000);
+    wait(650);
     expect(hidden()).toBe(0);
     expect(element.querySelector('.chip')).toBeNull();
-    wait(500);
+    wait(350);
     expect(element.querySelector('.chip')).not.toBeNull();
     press('d');
     expect(element.querySelectorAll('.swept')).toHaveLength(2);

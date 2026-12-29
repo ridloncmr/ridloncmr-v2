@@ -12,7 +12,7 @@ import { describeHand, rankHand } from './three-card-hand';
 import { HELP, HOUSE_SCORES, PAY_TABLE, STEPS } from './three-card-rules';
 
 /** In milliseconds, before each of the dealer's cards turns over, then before the payout. */
-const PAUSES = [600, 600, 1000, 500];
+const PAUSES = [350, 350, 650, 350];
 
 @Component({
   selector: 'app-three-card-program',

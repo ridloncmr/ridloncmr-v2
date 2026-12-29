@@ -100,7 +100,7 @@ describe('HoldemProgramComponent', () => {
     // Taken right away, so leaving now can't save it
     expect(stored()).toMatchObject({ chips: 940, hands: 1 });
     const steps = [];
-    for (let time = 0; time < 3950; time += 50) {
+    for (let time = 0; time < 2700; time += 50) {
       wait(50);
       if (hidden() !== steps.at(-1)) steps.push(hidden());
     }
@@ -185,7 +185,7 @@ describe('HoldemProgramComponent', () => {
   it('skips to the payout, or waits while you decide about starting over', () => {
     const { element, hidden, press } = setup();
     press('nd4');
-    wait(600);
+    wait(400);
     expect(hidden()).toBe(6);
     press('r');
     wait(9000);
