@@ -9,6 +9,7 @@ import {
   Injector,
   input,
 } from '@angular/core';
+import { CasinoBonusesComponent } from './casino-bonuses.component';
 import { CasinoBustedComponent } from './casino-busted.component';
 import { CasinoLeaderboardComponent } from './casino-leaderboard.component';
 import { signed } from './casino-payout';
@@ -26,6 +27,7 @@ const DOUBLE_TAP_TIME = 350;
 @Component({
   selector: 'app-casino-shell',
   imports: [
+    CasinoBonusesComponent,
     CasinoBustedComponent,
     CasinoLeaderboardComponent,
     CasinoResultComponent,
@@ -51,7 +53,7 @@ export class CasinoShellComponent<Game extends CasinoGame = CasinoGame> {
   });
   protected readonly result = computed(() => {
     const result = this.session().result();
-    if (!result) return undefined;
+    if (!result || result.isQuiet) return undefined;
     const { outcome, bets, total } = result;
     return {
       total,

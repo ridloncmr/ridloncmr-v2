@@ -35,6 +35,9 @@ export class CasinoSession<Game extends CasinoGame> {
   /** What you last signed a score with. */
   private name: string;
 
+  /** What to call one hand. */
+  readonly handName: string;
+
   /** False on the start screen. */
   readonly started = signal(false);
   /** What it's asking you to confirm. Both end the run. */
@@ -117,8 +120,9 @@ export class CasinoSession<Game extends CasinoGame> {
     readonly rules: CasinoRules<Game>,
     private readonly quit: () => void,
   ) {
-    const { chips, peak, hands, shoe, scores, name } = load(rules.storageKey);
-    this.game = signal(rules.newGame(chips, peak, hands, shoe));
+    const { chips, peak, hands, shoe, extra, scores, name } = load(rules.storageKey);
+    this.game = signal(rules.newGame(chips, peak, hands, shoe, extra));
+    this.handName = rules.handName ?? 'hand';
     this.scores = signal(scores);
     this.name = name;
 
@@ -194,14 +198,16 @@ export class CasinoSession<Game extends CasinoGame> {
   }
 
   private save(game = this.game()): void {
-    save(this.rules.storageKey, game, { scores: this.scores(), name: this.name });
+    const records = { scores: this.scores(), name: this.name };
+    save(this.rules.storageKey, game, records, this.rules.extra?.(game));
   }
 
   private goBroke(): void {
     const { peak, hands } = this.game();
     const message = BROKE_MESSAGES[Math.floor(Math.random() * BROKE_MESSAGES.length)];
     // Nothing to say about the last hand if the page closed before the run was over
-    this.ended.set({ peak, hands, message, lastHand: this.result()?.lastHand ?? '' });
+    const lastHand = this.result()?.lastHand ?? '';
+    this.ended.set({ peak, hands, handName: this.handName, message, lastHand });
     this.panel.set(undefined);
     this.update(this.freshGame());
   }
@@ -234,7 +240,7 @@ export class CasinoSession<Game extends CasinoGame> {
         this.update(this.freshGame());
         this.closing.set(false);
         this.boardDone.set(false);
-        this.banked.set({ score, board, place });
+        this.banked.set({ score, board, place, handName: this.handName });
       }, CLOSING_TIME),
     ];
   }
@@ -250,6 +256,6 @@ export class CasinoSession<Game extends CasinoGame> {
   }
 
   private freshGame(): Game {
-    return this.rules.newGame(STARTING_CHIPS);
+    return this.rules.nextRun?.(this.game()) ?? this.rules.newGame(STARTING_CHIPS);
   }
 }

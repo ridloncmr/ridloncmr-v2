@@ -1,0 +1,201 @@
+@use 'mixins' as *;
+
+$pay-symbols: lenny, cpu, floppy, coffee, bug, braces, brackets, hash, semicolon;
+
+.machine {
+  --spot-size: 3rem;
+  grid-column: 2 / -1;
+  display: grid;
+  grid-template-columns: minmax(31ch, auto); // as wide as the reels, even when a bonus takes their place
+  justify-content: center;
+  gap: var(--space-2);
+
+  @include below(md) {
+    grid-column: 1 / -1;
+    gap: var(--space-1);
+  }
+}
+
+.jackpots,
+.readout {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  column-gap: 1ch;
+}
+
+.jackpot-name {
+  margin-right: 1ch;
+  color: var(--color-symbol-jackpot);
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+}
+
+b {
+  color: var(--color-text);
+}
+
+// Holds the reels or a bonus game, at the same height. It's also where the payout smashes together.
+.screen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 13lh; // four rows of two lines, and five borders
+  line-height: 1.2;
+}
+
+.reels {
+  display: flex;
+  justify-content: center;
+}
+
+.edge,
+.cell {
+  display: block;
+  white-space: pre;
+}
+
+.edge {
+  color: var(--color-text-subtle);
+}
+
+.cell {
+  // Few monospace fonts have the nose, and one from another font can be any size
+  width: 5ch;
+  height: 2lh;
+  overflow: hidden;
+  font-weight: var(--weight-bold);
+}
+
+// Every symbol has its own color, so they're easy to match
+@each $symbol in $pay-symbols {
+  .#{$symbol} {
+    color: var(--color-symbol-#{$symbol});
+  }
+}
+
+// The specials are filled in
+.wild,
+.mini,
+.minor,
+.major,
+.grand,
+.scatter,
+.match {
+  background: var(--fill);
+  color: var(--color-bg);
+}
+
+.wild {
+  --fill: var(--color-accent);
+}
+
+.mini,
+.minor,
+.major,
+.grand {
+  --fill: var(--color-symbol-jackpot);
+}
+
+.scatter {
+  --fill: var(--color-success);
+}
+
+.match {
+  --fill: var(--color-accent-alt);
+}
+
+// One quiet color while they go by, so the screen doesn't flash
+.blurred {
+  background: none;
+  color: var(--color-text-subtle);
+  opacity: 0.5;
+}
+
+.dim {
+  opacity: 0.4;
+}
+
+.cell.win {
+  animation: blink-win 300ms 2;
+}
+
+.win:not(.wild, .mini, .minor, .major, .grand) {
+  background: var(--color-highlight);
+}
+
+@keyframes blink-win {
+  50% { opacity: 0.3; }
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 6ch);
+  gap: var(--space-2) 1ch;
+}
+
+.pick {
+  grid-template-columns: repeat(3, 9ch);
+}
+
+button {
+  @include focus-ring;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.tile {
+  height: 3lh;
+  border: 2px dashed var(--color-text-subtle);
+  font-weight: var(--weight-bold);
+
+  .pick & {
+    height: 5lh;
+  }
+
+  &:not(:disabled) {
+    color: var(--color-accent);
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--color-accent);
+        color: var(--color-bg);
+      }
+    }
+  }
+
+  &.win {
+    border-style: solid;
+    border-color: currentColor;
+  }
+
+  // The buttons above reset these
+  &.grand {
+    background: var(--fill);
+    color: var(--color-bg);
+  }
+
+  @each $symbol in $pay-symbols {
+    &.#{$symbol} {
+      color: var(--color-symbol-#{$symbol});
+    }
+  }
+}
+
+.wager:enabled {
+  color: var(--color-accent);
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}

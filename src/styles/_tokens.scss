@@ -66,6 +66,17 @@
   --color-accent-alt: #005a69;
   --color-success: #1f6612;
   --color-diamonds: #1d4ed8;
+  // The slot machine, one for each symbol
+  --color-symbol-lenny: #1b211a;
+  --color-symbol-cpu: #1d4ed8;
+  --color-symbol-floppy: #7e22ce;
+  --color-symbol-coffee: #9a3f00;
+  --color-symbol-bug: #2b7010;
+  --color-symbol-braces: #6b5b00;
+  --color-symbol-brackets: #00697a;
+  --color-symbol-hash: #c21f1f;
+  --color-symbol-semicolon: #5c6370;
+  --color-symbol-jackpot: #7a5200;
   --color-chip-stripe: #fff;
   --color-highlight: rgb(31 102 18 / 0.14);
 }
@@ -82,6 +93,17 @@
   --color-border: #808080;
   --color-success: #0f0;
   --color-diamonds: #4da6ff;
+  // The slot machine, one for each symbol
+  --color-symbol-lenny: #fff;
+  --color-symbol-cpu: #4da6ff;
+  --color-symbol-floppy: #c792ff;
+  --color-symbol-coffee: #f0975a;
+  --color-symbol-bug: #7ddc4a;
+  --color-symbol-braces: #ffe14d;
+  --color-symbol-brackets: #0ff;
+  --color-symbol-hash: #ff7a70;
+  --color-symbol-semicolon: #a0a0a0;
+  --color-symbol-jackpot: #ffd700;
   --color-chip-stripe: #fff;
   --color-highlight: rgb(0 255 0 / 0.1);
 }

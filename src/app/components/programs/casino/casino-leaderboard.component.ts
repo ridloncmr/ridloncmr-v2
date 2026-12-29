@@ -21,6 +21,8 @@ export interface BankedRun {
   board: Score[];
   /** Where the score lands, from 0, or -1 if it misses the board. */
   place: number;
+  /** What one hand is called. */
+  handName: string;
 }
 
 /**

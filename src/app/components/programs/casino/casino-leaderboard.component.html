@@ -1,7 +1,7 @@
 <div class="title">*** HIGH SCORES ***</div>
 
 <div class="heading row" aria-hidden="true">
-  <span>#</span><span>Name</span><span>Chips</span><span>Hands</span>
+  <span>#</span><span>Name</span><span>Chips</span><span class="hands">{{ run().handName }}s</span>
 </div>
 <div class="screen" [style.--rows]="rowsShown">
   <ol
