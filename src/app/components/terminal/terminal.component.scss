@@ -32,8 +32,16 @@
   scrollbar-width: none;
 }
 
-app-theme-toggle {
+.actions {
+  display: flex;
+  gap: var(--space-2);
   position: absolute;
   top: var(--space-6);
   right: var(--space-4);
+
+  // One in each corner on phones, clear of the title
+  @include below(sm) {
+    left: var(--space-4);
+    justify-content: space-between;
+  }
 }

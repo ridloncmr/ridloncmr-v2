@@ -7,6 +7,7 @@ import { ThemeService } from '../../core/services/theme.service';
   template: `
     <button
       type="button"
+      class="icon-button"
       [attr.aria-label]="'Switch to ' + nextTheme() + ' theme'"
       [title]="'Switch to ' + nextTheme() + ' theme'"
       (mousedown)="$event.preventDefault()"
@@ -21,7 +22,6 @@ import { ThemeService } from '../../core/services/theme.service';
       </svg>
     </button>
   `,
-  styleUrl: './theme-toggle.component.scss',
 })
 export class ThemeToggleComponent {
   protected readonly themeService = inject(ThemeService);

@@ -108,6 +108,12 @@ describe('GUI pages', () => {
     vi.unstubAllGlobals();
   });
 
+  it('links back to the terminal from every page', async () => {
+    await open('/stories');
+    const link = page.querySelector('app-header a[aria-label="Back to the terminal"]');
+    expect(link?.getAttribute('href')).toBe('/');
+  });
+
   it('switches design system pages', async () => {
     await open('/design-system');
     expect(page.querySelectorAll('.preview')).toHaveLength(4);

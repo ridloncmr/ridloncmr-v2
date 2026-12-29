@@ -1,0 +1,30 @@
+@use 'mixins' as *;
+
+// A round button holding a line icon. Set --icon-button-size to resize it.
+.icon-button {
+  @include flex;
+  @include focus-ring;
+  box-sizing: border-box;
+  flex: none;
+  width: var(--icon-button-size, 36px);
+  height: var(--icon-button-size, 36px);
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-accent);
+  }
+
+  svg {
+    width: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
