@@ -18,6 +18,10 @@ import { CommandService } from '../../../core/services/command.service';
   imports: [FormField],
   templateUrl: './terminal-prompt.component.html',
   styleUrl: './terminal-prompt.component.scss',
+  host: {
+    '(document:keydown)': 'finishPrinting()',
+    '(document:selectionchange)': 'updateCaret()',
+  },
 })
 export class TerminalPromptComponent {
   private readonly commandService = inject(CommandService);
@@ -48,6 +52,18 @@ export class TerminalPromptComponent {
     const continues = match?.toLowerCase().startsWith(input.toLowerCase());
     return continues ? match.slice(input.length) : '';
   });
+
+  /** Where the block cursor is. Nothing while text is selected. */
+  private readonly caret = signal<{ index: number; left: number } | undefined>({ index: 0, left: 0 });
+  // A new object each time, so that the cursor is redrawn and its blink starts over
+  protected readonly caretBlocks = computed(() => {
+    const caret = this.caret();
+    if (!caret) return [];
+    const letter = this.commandInput()[caret.index] ?? this.inlineSuggestion()[0] ?? ' ';
+    return [{ left: caret.left, letter }];
+  });
+
+  private printing: Animation[] = [];
 
   constructor() {
     this.focusInput();
@@ -95,21 +111,39 @@ export class TerminalPromptComponent {
     this.terminalInput().nativeElement.scrollIntoView({ block: 'nearest' });
   }
 
+  /** Ctrl+C abandons the line, unless there's selected text to copy. */
+  protected handleCancel(event: Event): void {
+    const { selectionStart, selectionEnd } = this.terminalInput().nativeElement;
+    if (selectionStart !== selectionEnd || hasSelectedText()) return;
+
+    event.preventDefault();
+    this.showOutputFrom(this.outputHistory().length);
+    this.commandService.printTrustedHtml(`${this.prompt()} ${escapeHtml(this.commandInput())}^C`);
+    this.clearLine();
+  }
+
+  /** Ctrl+L clears the screen but keeps the line. */
+  protected handleClear(event: Event): void {
+    event.preventDefault(); // browsers jump to the address bar
+    this.commandService.clearHistory();
+  }
+
   protected handleCommand(): void {
     const command = this.commandInput();
     if (command.trim()) {
       this.showOutputFrom(this.outputHistory().length);
       this.run(command);
-      this.setInput('');
-      this.cycle = undefined;
-      this.recall = { steps: 0, draft: '' };
+      this.clearLine();
     }
     this.focusInput();
   }
 
   protected handleClick(event: Event): void {
     const link = (event.target as Element).closest<HTMLElement>('[data-command]');
-    if (!link) return this.focusInput();
+    if (!link) {
+      if (!hasSelectedText()) this.focusInput(); // focusing would drop the selection
+      return;
+    }
 
     const { command = '', path } = link.dataset;
     this.showOutputFrom(this.outputHistory().length);
@@ -119,6 +153,29 @@ export class TerminalPromptComponent {
 
     // Focusing would open the keyboard over the output on a touch screen
     if (!window.matchMedia?.('(pointer: coarse)').matches) this.focusInput();
+  }
+
+  protected updateCaret(): void {
+    const input = this.terminalInput().nativeElement;
+    const index = input.selectionStart ?? 0;
+    if (index !== input.selectionEnd) {
+      this.caret.set(undefined);
+      return;
+    }
+    const left = measureTextWidth(input.value.slice(0, index), input) - input.scrollLeft;
+    this.caret.set({ index, left });
+  }
+
+  /** Any key skips to the end of output that's still printing. */
+  protected finishPrinting(): void {
+    this.printing.forEach((animation) => animation.finish());
+    this.printing = [];
+  }
+
+  private clearLine(): void {
+    this.setInput('');
+    this.cycle = undefined;
+    this.recall = { steps: 0, draft: '' };
   }
 
   private run(command: string): void {
@@ -139,6 +196,7 @@ export class TerminalPromptComponent {
         const lines = input.closest('.terminal-prompt-container')?.querySelectorAll('.output');
         input.scrollIntoView({ block: 'nearest' });
         lines?.[index]?.scrollIntoView({ block: 'nearest' });
+        this.printing = [...(lines ?? [])].slice(index).flatMap((line) => printByLine(line) ?? []);
       },
       { injector: this.injector },
     );
@@ -156,7 +214,24 @@ export class TerminalPromptComponent {
   private setInput(value: string): void {
     this.commandInput.set(value);
     this.terminalInput().nativeElement.value = value;
+    this.updateCaret();
   }
+}
+
+function hasSelectedText(): boolean {
+  return !!window.getSelection()?.toString();
+}
+
+/** Reveals output a line at a time. It's all there from the start, so nothing waits for this. */
+function printByLine(element: Element): Animation | undefined {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+  const count = Math.round(element.clientHeight / parseFloat(getComputedStyle(element).lineHeight));
+  if (!(count > 1)) return undefined;
+  return element.animate(
+    { clipPath: ['inset(0 0 100% 0)', 'inset(0)'] },
+    { duration: Math.min(count * 25, 300), easing: `steps(${count})` },
+  );
 }
 
 function measureTextWidth(text: string, element: HTMLElement): number {

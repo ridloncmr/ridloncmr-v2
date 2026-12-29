@@ -14,10 +14,16 @@
         (keydown.shift.tab)="handleTab($event, -1)"
         (keydown.arrowup)="handleRecall($event, 1)"
         (keydown.arrowdown)="handleRecall($event, -1)"
+        (keydown.control.c)="handleCancel($event)"
+        (keydown.control.l)="handleClear($event)"
+        (scroll)="updateCaret()"
         (keydown.enter)="handleCommand()"
         (keyup.enter)="handleCommand()"
         autofocus
       />
+      @for (block of caretBlocks(); track block) {
+        <span class="caret" aria-hidden="true" [style.left.px]="block.left + 1">{{ block.letter }}</span>
+      }
       @if (inlineSuggestion(); as suggestion) {
         <span #suggestionElement class="suggestion-inline">{{ suggestion }}</span>
       }

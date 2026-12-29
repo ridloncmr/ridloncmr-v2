@@ -85,6 +85,47 @@ describe('CommandService', () => {
     expect(service.getCompletions('cd terminal app')).toEqual([]);
   });
 
+  it('follows paths', () => {
+    const at = (command: string) => {
+      service.executeCommand(command);
+      return service.currentPath().join('/');
+    };
+    expect(at('cd projects/terminal-app')).toBe('projects/terminal-app');
+    expect(at('cd ..\\Home Media')).toBe('projects/home-media');
+    expect(at('cd c:\\ridloncmr\\')).toBe('ridloncmr');
+    expect(at('cd ../stories/nope')).toBe('ridloncmr');
+    expect(service.outputHistory().at(-1)).toBe('No such directory: ../stories/nope');
+    expect(at('cd..')).toBe('');
+    expect(at('cd ../..')).toBe('');
+    at('cd projects');
+    expect(at('cd\\')).toBe('');
+    service.executeCommand('open ridloncmr/introduction.txt');
+    expect(service.outputHistory().at(-1)).toContain('Christian');
+    service.executeCommand('ls -la projects');
+    expect(JSON.stringify(service.outputHistory().at(-1))).toContain('Terminal App');
+  });
+
+  it('completes paths one folder at a time', () => {
+    expect(service.getCompletions('cd pro')).toEqual(['cd projects']);
+    expect(service.getCompletions('cd projects/term')).toEqual(['cd projects/terminal-app']);
+    expect(service.getCompletions('open rid')).toEqual(['open ridloncmr\\']);
+    expect(service.getCompletions('open ridloncmr\\intro')).toEqual([
+      'open ridloncmr\\Introduction.txt',
+    ]);
+    expect(service.getCompletions('cd nope/')).toEqual([]);
+  });
+
+  it('has no slashes in names, which would break paths', () => {
+    const names = (nodes: FileNode[]): string[] =>
+      nodes.flatMap((n) => [n.id, n.fileName, ...names(n.children ?? [])]);
+    expect(names(fileSystem).filter((name) => /[\\/]/.test(name))).toEqual([]);
+  });
+
+  it('echoes text exactly as typed', () => {
+    service.executeCommand('echo Hello <b>World</b>');
+    expect(service.outputHistory().at(-1)).toBe('Hello &lt;b&gt;World&lt;/b&gt;');
+  });
+
   it('completes command names', () => {
     expect(service.getCompletions('he')).toEqual(['help']);
     expect(service.getCompletions('cl')).toEqual(['cls', 'clear']);

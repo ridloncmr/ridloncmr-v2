@@ -42,19 +42,12 @@ export class CommandService {
 
   readonly prompt = computed(() => `c:\\${this.path().join('\\')}>`);
 
-  /** Contents of the current directory. */
-  readonly currentLocation = computed(() =>
-    this.path().reduce<FileNode[]>(
-      (dir, sub) =>
-        dir.find((item) => item.id === sub && item.type === 'directory')?.children ?? [],
-      this.contentService.fileSystem(),
-    ),
-  );
-
   executeCommand(input: string): void {
     if (!input.trim()) return;
 
-    const [commandName, ...args] = input.trim().toLowerCase().split(' ');
+    // `cd..` and `cd\` work without a space, as on Windows
+    const [name, ...args] = input.trim().replace(/^cd(?=[.\\/])/i, 'cd ').split(' ');
+    const commandName = name.toLowerCase();
     const command = this.findCommand(commandName);
     if (command) {
       command.execute(args, this);
@@ -68,15 +61,14 @@ export class CommandService {
 
   /** Every way to finish the line, each as a whole line. */
   getCompletions(input: string): string[] {
-    const [commandName, ...args] = input.trim().split(' ');
+    const [, commandName, typed] = input.trim().match(/^(\S*)\s*(.*)$/)!;
     const command = this.findCommand(commandName.toLowerCase());
 
     if (!command) {
       if (!commandName || /\s/.test(input.trimStart())) return [];
       return COMMAND_NAMES.filter((name) => name.startsWith(commandName.toLowerCase()));
     }
-    // If only the command is typed, suggest all possible options
-    const options = command.autoComplete?.(args.length ? args : [''], this.currentLocation()) ?? [];
+    const options = command.autoComplete?.(typed, this) ?? [];
     return options.map((option) => `${commandName} ${option}`);
   }
 
@@ -106,12 +98,61 @@ export class CommandService {
     this.history.set([]);
   }
 
-  enterDirectory(id: string): void {
-    this.path.update((path) => [...path, id]);
+  /** What's in a folder, given the ids leading to it. */
+  contentsOf(path: readonly string[]): FileNode[] {
+    return path.reduce<FileNode[]>(
+      (nodes, id) => nodes.find((node) => node.id === id && isFolder(node))?.children ?? [],
+      this.contentService.fileSystem(),
+    );
   }
 
-  leaveDirectory(): void {
-    this.path.update((path) => path.slice(0, -1));
+  /** Follows a typed path such as `..\projects`, `/stories` or `c:\` to the ids of a folder. */
+  findFolder(typed: string): readonly string[] | undefined {
+    const fromRoot = /^(c:)?[\\/]/i.test(typed);
+    let path = fromRoot ? [] : [...this.path()];
+    for (const step of typed.replace(/^c:/i, '').split(/[\\/]/)) {
+      if (step === '' || step === '.') continue;
+      if (step === '..') {
+        path = path.slice(0, -1);
+        continue;
+      }
+      const name = step.toLowerCase();
+      const folder = this.contentsOf(path).find(
+        (node) =>
+          isFolder(node) &&
+          (node.id.toLowerCase() === name || node.fileName.toLowerCase() === name),
+      );
+      if (!folder) return undefined;
+      path.push(folder.id);
+    }
+    return path;
+  }
+
+  /** Finds a file or image from a typed path. */
+  findFile(typed: string): FileNode | undefined {
+    const [folder, name] = splitPath(typed);
+    const path = this.findFolder(folder);
+    return (
+      path &&
+      this.contentsOf(path).find(
+        ({ type, fileName }) =>
+          (type === 'file' || type === 'image') && fileName.toLowerCase() === name.toLowerCase(),
+      )
+    );
+  }
+
+  /** Every way to finish a path. Folders end in a slash when they're only on the way to a file. */
+  completePath(typed: string, types: FileNode['type'][]): string[] {
+    const [folder, name] = splitPath(typed);
+    const path = this.findFolder(folder);
+    if (!path) return [];
+
+    const slash = types.length > 1 ? (folder.at(-1) ?? '\\') : '';
+    return this.contentsOf(path)
+      .filter(({ type }) => types.includes(type))
+      .map((node) => (isFolder(node) ? node.id + slash : node.fileName))
+      .filter((option) => option.toLowerCase().startsWith(name.toLowerCase()))
+      .map((option) => folder + option);
   }
 
   goTo(path: readonly string[]): void {
@@ -125,6 +166,16 @@ export class CommandService {
   private findCommand(name: string) {
     return COMMANDS.find((command) => command.name === name || command.aliases?.includes(name));
   }
+}
+
+function isFolder({ type }: FileNode): boolean {
+  return type === 'directory';
+}
+
+/** Splits `projects/ideas/Ideas.txt` into `projects/ideas/` and `Ideas.txt`. */
+function splitPath(typed: string): [folder: string, name: string] {
+  const end = Math.max(typed.lastIndexOf('/'), typed.lastIndexOf('\\')) + 1;
+  return [typed.slice(0, end), typed.slice(end)];
 }
 
 function readHistory(): string[] {

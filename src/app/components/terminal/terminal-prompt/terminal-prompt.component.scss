@@ -43,8 +43,26 @@ input {
   outline: none;
   background: none;
   color: var(--color-accent);
-  caret-color: var(--color-accent);
+  caret-color: transparent; // .caret stands in for it
   font: inherit;
+}
+
+.caret {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--space-1) + 0.1em);
+  width: 1ch;
+  background: var(--color-accent);
+  color: var(--color-bg);
+  line-height: 1.3;
+  white-space: pre;
+  pointer-events: none;
+  animation: blink 1s step-end infinite;
+
+  input:focus ~ & {
+    display: block;
+  }
 }
 
 .suggestion-inline {

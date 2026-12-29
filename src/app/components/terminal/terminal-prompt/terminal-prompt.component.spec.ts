@@ -16,6 +16,7 @@ describe('TerminalPromptComponent', () => {
     localStorage.clear();
     // jsdom has no scrolling and no canvas
     Element.prototype.scrollIntoView = () => {};
+    Element.prototype.animate ??= () => ({ finish: () => {} }) as Animation;
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     TestBed.configureTestingModule({
       providers: [
@@ -39,8 +40,8 @@ describe('TerminalPromptComponent', () => {
     await fixture.whenStable();
   }
 
-  async function press(key: string, shiftKey = false) {
-    const event = new KeyboardEvent('keydown', { key, shiftKey, cancelable: true });
+  async function press(key: string, shiftKey = false, ctrlKey = false) {
+    const event = new KeyboardEvent('keydown', { key, shiftKey, ctrlKey, cancelable: true });
     input.dispatchEvent(event);
     await fixture.whenStable();
     return event;
@@ -128,6 +129,25 @@ describe('TerminalPromptComponent', () => {
     link('projects').click();
     await fixture.whenStable();
     expect(TestBed.inject(CommandService).currentPath()).toEqual(['projects']);
+  });
+
+  it('abandons the line with Ctrl+C, but leaves it alone to copy selected text', async () => {
+    await type('cd pro');
+    input.setSelectionRange(0, 2);
+    expect((await press('c', false, true)).defaultPrevented).toBe(false);
+    expect(input.value).toBe('cd pro');
+
+    input.setSelectionRange(6, 6);
+    await press('c', false, true);
+    expect(input.value).toBe('');
+    expect([...element.querySelectorAll('.output')].at(-1)?.textContent).toBe('c:\\> cd pro^C');
+  });
+
+  it('clears the screen with Ctrl+L and keeps the line', async () => {
+    await type('cd pro');
+    expect((await press('l', false, true)).defaultPrevented).toBe(true);
+    expect(element.querySelectorAll('.output')).toHaveLength(0);
+    expect(input.value).toBe('cd pro');
   });
 
   it('only runs what is on the line, not the hint', async () => {

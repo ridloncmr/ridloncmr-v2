@@ -83,11 +83,16 @@ export const COMMANDS: Command[] = [
     description: 'Lists files and directories in the current path',
     usage: "dir",
     execute: (args, service) => {
-      const path = service.currentPath();
+      const folder = args.filter((arg) => !arg.startsWith('-')).join(' '); // as in ls -la
+      const path = service.findFolder(folder);
+      if (!path) {
+        service.print(`No such directory: ${escapeHtml(folder)}`);
+        return;
+      }
       const row = (location: readonly string[], type: string, size: string, name: string) =>
         `<tr><td>${modifiedDate(location.join('/'))}</td><td>${type}</td><td>${size}</td><td>${name}</td></tr>`;
 
-      const rows = service.currentLocation().map((item) => {
+      const rows = service.contentsOf(path).map((item) => {
         const { id, fileName, type } = item;
         const location = [...path, id];
         if (type === 'directory') {
@@ -104,6 +109,7 @@ export const COMMANDS: Command[] = [
           `<tbody>${[row(path, '&lt;DIR&gt;', '', '.'), row(path.slice(0, -1), '&lt;DIR&gt;', '', commandLink('cd ..', '..', path)), ...rows].join('')}</tbody></table>`,
       );
     },
+    autoComplete: (typed, service) => service.completePath(typed, ['directory']),
   },
   {
     name: 'cd',
@@ -115,31 +121,12 @@ export const COMMANDS: Command[] = [
         return;
       }
 
-      const folder = args.join(' ').toLowerCase(); // folder names can contain spaces
-      const location = service.currentLocation();
-      const folderNode = location.find(
-        (item) =>
-          item.type === 'directory' &&
-          (item.id.toLowerCase() === folder ||
-            item.fileName.toLowerCase() === folder)
-      );
-
-      if (folder === '..') {
-        service.leaveDirectory();
-      } else if (folderNode) {
-        service.enterDirectory(folderNode.id);
-      } else {
-        service.print(`No such directory: ${folder}`);
-      }
+      const folder = args.join(' '); // folder names can contain spaces
+      const path = service.findFolder(folder);
+      if (path) service.goTo(path);
+      else service.print(`No such directory: ${escapeHtml(folder)}`);
     },
-    autoComplete: (args, location) => {
-      return location
-        .filter((item) => item.type === 'directory')
-        .map((item) => item.id)
-        .filter((name) =>
-          name.toLowerCase().startsWith(args.join(' ').toLowerCase())
-        ); // Suggest all on empty input
-    },
+    autoComplete: (typed, service) => service.completePath(typed, ['directory']),
   },
   {
     name: 'open',
@@ -152,13 +139,8 @@ export const COMMANDS: Command[] = [
         return;
       }
 
-      const fileName = args.join(' ').toLowerCase(); // file names can contain spaces
-      const location = service.currentLocation();
-      const fileNode = location.find(
-        (item) =>
-          item.fileName.toLowerCase() === fileName &&
-          (item.type === 'file' || item.type === 'image')
-      );
+      const fileName = args.join(' '); // file names can contain spaces
+      const fileNode = service.findFile(fileName);
 
       if (fileNode) {
         if (fileNode.type === 'image') {
@@ -171,15 +153,10 @@ export const COMMANDS: Command[] = [
           service.print(hangBullets(fileNode.content ?? 'No content available.'));
         }
       } else {
-        service.print(`No such file: ${fileName}`);
+        service.print(`No such file: ${escapeHtml(fileName)}`);
       }
     },
-    autoComplete: (args, location) => {
-      return location
-        .filter((item) => item.type === 'file' || item.type === 'image')
-        .map((item) => item.fileName)
-        .filter((name) => name.toLowerCase().startsWith(args.join(' ').toLowerCase())); // Suggest all on empty input
-    },
+    autoComplete: (typed, service) => service.completePath(typed, ['file', 'image', 'directory']),
   },
   {
     name: 'run',
@@ -195,7 +172,7 @@ export const COMMANDS: Command[] = [
       const validPrograms = ['hacker.exe'];
 
       if (!validPrograms.includes(programName)) {
-        service.print(`Error: ${programName} not found.`);
+        service.print(`Error: ${escapeHtml(programName)} not found.`);
         return;
       }
 
@@ -204,14 +181,7 @@ export const COMMANDS: Command[] = [
         service.router.navigate(['/program'], { queryParams: { executable: programName } });
       }, 500);
     },
-    autoComplete: (args, location) => {
-      return location
-        .filter((item) => item.type === 'executable' && item.fileName.endsWith('.exe'))
-        .map((item) => item.fileName)
-        .filter((name) =>
-          args[0] ? name.toLowerCase().startsWith(args[0].toLowerCase()) : true
-        ); // Suggest all on empty input
-    },
+    autoComplete: (typed, service) => service.completePath(typed, ['executable']),
   },
   {
     name: 'glitch',
@@ -239,7 +209,8 @@ export const COMMANDS: Command[] = [
     name: 'theme',
     usage: "theme light | dark | system",
     description: 'Changes the color theme',
-    execute: ([option], service) => {
+    execute: (args, service) => {
+      const option = args[0]?.toLowerCase();
       if (option === 'light' || option === 'dark' || option === 'system') {
         service.themeService.setPreference(option);
         service.print(`Theme set to ${option}.`);
@@ -247,7 +218,8 @@ export const COMMANDS: Command[] = [
         service.print('Usage: theme light | dark | system');
       }
     },
-    autoComplete: ([input]) => ['light', 'dark', 'system'].filter((name) => name.startsWith(input)),
+    autoComplete: (typed) =>
+      ['light', 'dark', 'system'].filter((name) => name.startsWith(typed.toLowerCase())),
   },
   {
     name: 'cls',
@@ -256,6 +228,49 @@ export const COMMANDS: Command[] = [
     description: 'Clear Screen',
     execute: (args, service) => {
       service.clearHistory();
+    },
+  },
+  {
+    name: 'history',
+    usage: "history",
+    description: 'Lists earlier commands',
+    execute: (args, service) => {
+      const lines = service.commandHistory().map(
+        (command, index) => `${String(index + 1).padStart(3)}  ${commandLink(command, command)}`,
+      );
+      service.printTrustedHtml(lines.join('\n'));
+    },
+  },
+  {
+    name: 'echo',
+    usage: "echo <i>&lt;&nbsp;text&nbsp;&gt;</i>",
+    description: 'Prints text back',
+    execute: (args, service) => {
+      service.print(escapeHtml(args.join(' ')));
+    },
+  },
+  {
+    name: 'date',
+    usage: "date",
+    description: 'Shows the date and time',
+    execute: (args, service) => {
+      service.print(new Date().toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'medium' }));
+    },
+  },
+  {
+    name: 'whoami',
+    usage: "whoami",
+    description: 'Shows who you are signed in as',
+    execute: (args, service) => {
+      service.print('ridloncmr\\guest');
+    },
+  },
+  {
+    name: 'sudo',
+    usage: "sudo <i>&lt;&nbsp;command&nbsp;&gt;</i>",
+    description: 'Runs a command as an administrator',
+    execute: (args, service) => {
+      service.print('guest is not in the sudoers file. This incident will be reported.');
     },
   },
   {
