@@ -83,7 +83,8 @@
 }
 
 @mixin terminal-shape {
-  --font-body: var(--font-mono);
+  --font-body: var(--font-terminal);
+  --text-sm: 1rem; // the pixels are only sharp at 16px
   --radius-sm: 0;
   --radius-md: 0;
   --radius-full: 0;
@@ -99,6 +100,7 @@
   // Typography
   --font-sans: 'Roboto Variable', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'Roboto Mono Variable', 'Roboto Mono', Consolas, Menlo, monospace;
+  --font-terminal: 'IBM VGA', Consolas, Menlo, monospace;
   --font-script: 'Courier New', Courier, monospace; // screenplays only
   --font-body: var(--font-sans);
 

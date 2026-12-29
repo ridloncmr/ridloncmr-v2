@@ -10,7 +10,7 @@
       @if (!isCollapsed()) {
         @for (info of systemInfo(); track info.label) {
           <p>
-            <span class="system-label">{{ info.label }}</span>
+            <span class="system-label">{{ info.label }} </span>
             <span class="typing-text">{{ info.displayedValue }}</span>
             <!-- Simulated cursor -->
             @if (info.isTyping) {

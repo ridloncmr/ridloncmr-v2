@@ -15,6 +15,7 @@
   clip-path: inset(0 -100vmax);
   color: var(--color-text);
   font-family: var(--font-body);
+  font-synthesis: none; // faked bold and italics smear the pixels
 }
 
 .terminal {

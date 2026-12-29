@@ -61,7 +61,7 @@ Components use the tokens in `src/styles/_tokens.scss`, never raw colors. Two at
 - `data-theme="light"` or `"dark"`. `ThemeService` sets it on `<html>`. It follows the visitor's device until they choose.
 - `data-surface="terminal"` for the terminal look. Everything else is the GUI.
 
-Text is Roboto, with Roboto Mono for page headings, code and the terminal. Both are bundled from npm. Body text is inherited from `body`; for anything else use a role mixin from `src/styles/_mixins.scss` rather than setting a size and weight yourself: `type-heading`, `type-subheading`, `type-title` or `type-small`.
+Text is Roboto, with Roboto Mono for page headings and code. Both are bundled from npm. The terminal is in the IBM VGA font from DOS, except the name at the top. It's in `src/assets/fonts/`, from the [Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/) by VileR (CC BY-SA 4.0). Body text is inherited from `body`; for anything else use a role mixin from `src/styles/_mixins.scss` rather than setting a size and weight yourself: `type-heading`, `type-subheading`, `type-title` or `type-small`.
 
 GUI pages are stacks of `.page-section` bands (`src/styles/_layout.scss`). Add `backdrop-page`, `backdrop-sloth` or `backdrop-photo` to make a band a parallax window onto that artwork. Browsers without scroll-driven animations still get the fixed backdrop, and reduced motion turns the movement off.
 
