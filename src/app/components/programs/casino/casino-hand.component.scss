@@ -17,6 +17,7 @@
 }
 
 .cards {
+  position: relative;
   display: flex;
   justify-content: center;
 }
@@ -72,6 +73,12 @@
   to { translate: -8ch; opacity: 0; }
 }
 
+// Tints the inside, up to the middle of the characters that draw the edges
+.cards .card.lit {
+  $tint: color-mix(in srgb, var(--color-accent-alt) 14%, transparent);
+  background: linear-gradient($tint, $tint) center / 80% 75% no-repeat var(--color-bg);
+}
+
 .raised,
 .lowered {
   translate: 0 -0.5rem;
@@ -94,34 +101,30 @@
 // Both halves share the crack. They wait for the last card to be seen, then snap apart.
 $crack: 100% 44%, 80% 56%, 60% 45%, 40% 57%, 20% 45%, 0 54%;
 
-.broken {
-  position: relative;
+.card.cracked {
+  clip-path: polygon(0 0, 100% 0, $crack);
+  translate: -2px -4px;
+  rotate: -7deg;
+  opacity: 0.6;
+  animation:
+    deal 0s,
+    snap 300ms 300ms cubic-bezier(0.3, 2.5, 0.5, 1) backwards;
 
-  .card {
-    clip-path: polygon(0 0, 100% 0, $crack);
-    translate: -2px -4px;
-    rotate: -7deg;
-    opacity: 0.6;
-    animation:
-      deal 0s,
-      snap 300ms 300ms cubic-bezier(0.3, 2.5, 0.5, 1) backwards;
-  }
-
-  .dealt {
+  &.dealt {
     animation-duration: 180ms, 300ms;
   }
+}
 
-  .bottom {
-    position: absolute;
-    inset: 0;
-    align-items: flex-start; // or the line for holding would stretch the cards
-  }
+.bottom {
+  position: absolute;
+  inset: 0;
+  align-items: flex-start; // or the line for holding would stretch the cards
 
-  .holdable ~ .bottom .card {
+  .holdable ~ & .card {
     margin: 0 0.5ch;
   }
 
-  .bottom .card {
+  .card.cracked {
     clip-path: polygon($crack, 0 100%, 100% 100%);
     translate: 2px 5px;
     rotate: 8deg;

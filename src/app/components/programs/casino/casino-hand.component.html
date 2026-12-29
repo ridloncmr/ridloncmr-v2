@@ -20,7 +20,7 @@
       <ng-container [ngTemplateOutlet]="face" [ngTemplateOutletContext]="{ card, index: $index }" />
     }
   }
-  @if (effect() === 'broken') {
+  @if (isBroken()) {
     <!-- The same cards again, for their bottom halves -->
     <div class="cards bottom" aria-hidden="true">
       @for (card of views(); track $index) {
@@ -41,6 +41,8 @@
     [class.flipped]="flips() && card.rank"
     [class.raised]="raised().includes(index)"
     [class.lowered]="lowered().includes(index)"
+    [class.cracked]="isBroken()"
+    [class.lit]="lit().includes(index)"
     [class.sideways]="isLastSideways() && index === cards().length - 1"
       >.---.
 @if (card.rank) {|{{ card.rank.padEnd(3) }}|

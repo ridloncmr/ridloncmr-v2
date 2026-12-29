@@ -6,12 +6,16 @@
       flips
       [cards]="dealerCards()"
       [description]="dealerHand()"
+      [isCracked]="outcome() === 'win'"
+      [lit]="lit().dealer"
       [effect]="tableEffect()"
     />
     <app-casino-hand
       name="You"
       [cards]="playerCards()"
       [description]="playerHand()"
+      [isCracked]="outcome() === 'lose'"
+      [lit]="lit().player"
       [effect]="tableEffect() ?? foldEffect()"
     />
   </div>

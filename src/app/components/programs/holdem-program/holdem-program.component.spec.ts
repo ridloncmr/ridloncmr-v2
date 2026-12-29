@@ -19,6 +19,12 @@ describe('HoldemProgramComponent', () => {
     }
   };
 
+  /** Such as "Kh". */
+  const readCard = (card: Element) => {
+    const [, rank, suit] = card.textContent!.match(/\|(\w+)\s*\|[^♠♥♦♣]*([♠♥♦♣])/)!;
+    return rank + { '♠': 's', '♥': 'h', '♦': 'd', '♣': 'c' }[suit];
+  };
+
   function setup(saved?: object) {
     if (saved) localStorage.setItem('holdem', JSON.stringify(saved));
     const fixture = TestBed.createComponent(HoldemProgramComponent);
@@ -122,10 +128,9 @@ describe('HoldemProgramComponent', () => {
   ])('slides the board cards that won %s', (_, cards, keys, direction, five) => {
     const { element, press, rig } = setup();
     const moved = (name: string) =>
-      [...element.querySelectorAll(`.${name}`)].map((card) => {
-        const [, rank, suit] = card.textContent!.match(/\|(\w+)\s*\|[^♠♥♦♣]*([♠♥♦♣])/)!;
-        return rank + { '♠': 's', '♥': 'h', '♦': 'd', '♣': 'c' }[suit];
-      });
+      [...element.querySelectorAll(`.${name}`)]
+        .filter((card) => !card.closest('.bottom'))
+        .map(readCard);
     press('n');
     rig(cards);
     press(keys);
@@ -136,6 +141,32 @@ describe('HoldemProgramComponent', () => {
     press('d');
     wait(300);
     expect([...moved('raised'), ...moved('lowered')]).toEqual([]);
+  });
+
+  it.each([
+    ['the dealer wins', 'Ks Kh Ad 4c As 7h 9d Jc 3s', '4', 'Ad As 7h 9d Jc', 'Ks Kh'],
+    ['you win', 'As 4h Kd Qc Ad 7h 9d Jc 3s', '4', 'Ad 7h 9d Jc As', 'Kd Qc'],
+    ['the board ties it', '2s 3h 2d 3c As Kh Qd Jc Ts', '4', 'As Kh Qd Jc Ts', ''],
+    ['your cards tie', 'As 4h Ad 5c Kh Qd 9c 8s 2h', '4', 'Ad Kh Qd 9c 8s As', ''],
+    ['you fold', 'Ks Kh Ad 4c As 7h 9d Jc 3s', 'ccf', '', ''],
+  ])('lights the best cards and cracks the losing hand when %s', (_, cards, keys, lit, cracked) => {
+    const { element, press, rig } = setup();
+    // From the dealer down, without the second halves
+    const find = (name: string) =>
+      [...element.querySelectorAll(`.cards > .${name}`)]
+        .filter((card) => !card.closest('.bottom'))
+        .map(readCard)
+        .join(' ');
+    press('n');
+    rig(cards);
+    press(keys);
+    expect([find('lit'), find('cracked')]).toEqual(['', '']);
+    wait(9000);
+    expect([find('lit').replace('10s', 'Ts'), find('cracked')]).toEqual([lit, cracked]);
+    press('d'); // still cracked on the way out
+    expect(find('cracked')).toBe(cracked);
+    wait(300);
+    expect([find('lit'), find('cracked')]).toEqual(['', '']);
   });
 
   it('sweeps the last hand off the table before the next one', () => {
