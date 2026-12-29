@@ -34,7 +34,8 @@ export class CommandService {
   private readonly history = signal<readonly SafeHtml[]>([
     'Welcome to ridloncmr.com!',
     this.sanitizer.bypassSecurityTrustHtml(
-      `Type <span class="terminal-highlight">${commandLink('gui', 'gui')}</span> to go to the User Interface`,
+      `Type <span class="terminal-highlight">${commandLink('gui', 'gui')}</span> to go to the User Interface, ` +
+        `or try a command like <span class="terminal-highlight">${commandLink('dir', 'dir')}</span> to see what's hiding in here`,
     ),
   ]);
   private readonly path = signal<readonly string[]>([]);

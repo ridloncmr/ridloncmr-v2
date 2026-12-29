@@ -38,6 +38,12 @@ describe('GUI pages', () => {
     expect(page.querySelector('h1')?.textContent).toBe('I Glitched Out');
   });
 
+  it('links to each page in the header, without the games', async () => {
+    await open('/projects');
+    const labels = [...page.querySelectorAll('nav a')].map((link) => link.textContent?.trim());
+    expect(labels).toEqual(['Projects', 'Stories', 'Contact', 'Design']);
+  });
+
   it('switches story tabs', async () => {
     await open('/stories');
     const tab = [...page.querySelectorAll('app-tabs button')].find((button) =>

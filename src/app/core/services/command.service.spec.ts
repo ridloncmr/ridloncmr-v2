@@ -247,8 +247,14 @@ describe('CommandService', () => {
       },
     );
 
+    it('shows the locked games in the first dir', () => {
+      service.executeCommand('dir');
+      for (const game of ['holdem.exe', '3card.exe', 'blackjack.exe']) {
+        expect(JSON.stringify(last())).toContain(`run ${game}`);
+      }
+    });
+
     it('completes the command after it', () => {
-      service.executeCommand('cd ridloncmr');
       expect(service.getCompletions('sudo ru')).toEqual(['sudo run']);
       expect(service.getCompletions('sudo run hol')).toEqual(['sudo run holdem.exe']);
       service.executeCommand('sudo');

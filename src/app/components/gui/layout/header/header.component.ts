@@ -19,7 +19,7 @@ export class HeaderComponent {
   protected readonly links = computed(() => [
     ...this.contentService
       .fileSystem()
-      .filter(({ id }) => id !== 'ridloncmr')
+      .filter(({ id, type }) => type === 'directory' && id !== 'ridloncmr')
       .map(({ id, fileName }) => ({ path: `/${id}`, label: fileName })),
     { path: '/design-system', label: 'Design' },
   ]);
