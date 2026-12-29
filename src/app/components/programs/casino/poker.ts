@@ -19,11 +19,16 @@ export type Hand = RankedHand<HandType>;
 
 /** The best hand of up to five cards. With fewer than five there are no straights or flushes. */
 export function bestHand(cards: readonly Card[]): Hand {
-  if (cards.length <= 5) return rankHand(cards);
+  return rankHand(bestFive(cards));
+}
+
+/** The cards that make the best hand. If it can be made in different ways, the last cards come first. */
+export function bestFive(cards: readonly Card[]): readonly Card[] {
+  if (cards.length <= 5) return cards;
   // Leave out one card at a time until five are left
   return cards
-    .map((_, index) => bestHand(cards.filter((_, other) => other !== index)))
-    .reduce((best, hand) => (compareHands(hand, best) > 0 ? hand : best));
+    .map((_, index) => bestFive(cards.filter((_, other) => other !== index)))
+    .reduce((best, five) => (compareHands(rankHand(five), rankHand(best)) > 0 ? five : best));
 }
 
 export function describeHand({ type, ranks }: Hand): string {

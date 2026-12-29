@@ -1,6 +1,6 @@
-import { Component, computed } from '@angular/core';
+import { Component, computed, effect, signal } from '@angular/core';
 import { BaseProgramComponent } from '../base-program.component';
-import { CardSlot, CasinoHandComponent, emptySlots } from '../casino/casino-hand.component';
+import { CardSlot, CasinoHandComponent, emptySlots, HandEffect } from '../casino/casino-hand.component';
 import { signed } from '../casino/casino-payout';
 import { CasinoPayoutComponent } from '../casino/casino-payout.component';
 import { Action, betAction, BetResult, HandResult } from '../casino/casino-rules';
@@ -9,7 +9,18 @@ import { CasinoShellComponent } from '../casino/casino-shell.component';
 import { CasinoSpotComponent } from '../casino/casino-spot.component';
 import * as holdem from './holdem-game';
 import { HELP, HOUSE_SCORES, PAY_TABLE, STEPS } from './holdem-rules';
-import { bestHand, describeHand } from '../casino/poker';
+import { bestFive, bestHand, describeHand } from '../casino/poker';
+
+const BOARD_CARDS = 5;
+/** With the dealer's two. */
+const ALL_CARDS = 7;
+
+/** In milliseconds, before each card turns over. The board's five come first, then the dealer's two. */
+const SHOWDOWN_PAUSES = [600, 200, 200, 900, 800, 900, 350];
+/** Quicker after a check, since there's still a decision to make. */
+const CHECK_PAUSES = [250, 200, 200, 250, 450];
+/** Between the last card and the payout. */
+const PAYOUT_PAUSE = 500;
 
 @Component({
   selector: 'app-holdem-program',
@@ -23,7 +34,10 @@ import { bestHand, describeHand } from '../casino/poker';
   styleUrl: './holdem-program.component.scss',
 })
 export class HoldemProgramComponent extends BaseProgramComponent {
-  protected readonly session = new CasinoSession<holdem.Game>(
+  /** How many cards have turned over this hand: the board's five, then the dealer's two. */
+  private readonly turned = signal(0);
+
+  protected readonly session: CasinoSession<holdem.Game> = new CasinoSession(
     {
       title: "ULTIMATE TEXAS HOLD'EM",
       steps: STEPS,
@@ -34,7 +48,7 @@ export class HoldemProgramComponent extends BaseProgramComponent {
       newGame: holdem.newGame,
       isBetting: ({ phase }) => phase === 'betting',
       isBroke: holdem.isBroke,
-      hint: describeNextStep,
+      hint: (game) => (this.isTurning() ? describeTurn(this.turned()) : describeNextStep(game)),
       actions: (game) => this.actions(game),
       result: ({ result }) => result && describeResult(result),
     },
@@ -42,28 +56,60 @@ export class HoldemProgramComponent extends BaseProgramComponent {
   );
   protected readonly game = this.session.game;
 
+  /** How many cards can be face up by now. */
+  private readonly shown = computed(() => {
+    const game = this.game();
+    return game.phase === 'showdown' ? ALL_CARDS : holdem.boardShown(game);
+  });
+  /** Whether there are cards on their way over, or a payout. */
+  private readonly isTurning = computed(() => {
+    const { phase } = this.game();
+    return phase === 'showdown' || (phase !== 'betting' && this.turned() < this.shown());
+  });
+  private readonly boardShown = computed(() =>
+    this.game().phase === 'betting' ? BOARD_CARDS : Math.min(this.turned(), BOARD_CARDS),
+  );
+
   protected readonly playerCards = computed(() => {
     const { player } = this.game();
-    return player.length ? player : emptySlots(2);
+    if (!player.length) return emptySlots(2);
+    return this.foldEffect() === 'folded' ? player.map((): CardSlot => 'hidden') : player;
+  });
+  /** A hand you folded stays face down until the payout is over, then shows what it was. */
+  protected readonly foldEffect = computed((): HandEffect | undefined => {
+    if (this.game().result?.outcome !== 'fold') return undefined;
+    return this.session.payout() ? 'folded' : 'revealed';
   });
   protected readonly dealerCards = computed(() => {
     const { dealer, phase } = this.game();
     if (!dealer.length) return emptySlots(2);
-    return dealer.map((card): CardSlot => (phase === 'betting' ? card : 'hidden'));
+    const shown = phase === 'betting' ? 2 : this.turned() - BOARD_CARDS;
+    return dealer.map((card, i): CardSlot => (i < shown ? card : 'hidden'));
   });
   protected readonly boardCards = computed(() => {
     const { board } = this.game();
     if (!board.length) return emptySlots(5);
-    const shown = holdem.boardShown(this.game());
-    return board.map((card, i): CardSlot => (i < shown ? card : 'hidden'));
+    return board.map((card, i): CardSlot => (i < this.boardShown() ? card : 'hidden'));
+  });
+
+  /**
+   * The board's part of the winning five, which is at least three cards. It slides toward whoever won,
+   * and stays where it is after a push or a fold.
+   */
+  protected readonly slide = computed((): { up: number[]; down: number[] } => {
+    const { result, player, dealer, board } = this.game();
+    if (result?.outcome !== 'win' && result?.outcome !== 'lose') return { up: [], down: [] };
+    const isYours = result.outcome === 'win';
+    const five = bestFive([...(isYours ? player : dealer), ...board]);
+    const winning = board.flatMap((card, i) => (five.includes(card) ? [i] : []));
+    return isYours ? { up: [], down: winning } : { up: winning, down: [] };
   });
 
   /** What you're holding so far. */
   protected readonly playerHand = computed(() => {
-    const game = this.game();
-    if (!game.player.length) return '';
-    const board = game.board.slice(0, holdem.boardShown(game));
-    return describeHand(bestHand([...game.player, ...board]));
+    const { player, board } = this.game();
+    if (!player.length) return '';
+    return describeHand(bestHand([...player, ...board.slice(0, this.boardShown())]));
   });
   protected readonly dealerHand = computed(() => {
     const { result } = this.game();
@@ -73,6 +119,39 @@ export class HoldemProgramComponent extends BaseProgramComponent {
 
   protected readonly raiseAnte = () => this.session.update(holdem.raiseAnte(this.game()));
   protected readonly raiseTrips = () => this.session.update(holdem.raiseTrips(this.game()));
+
+  constructor() {
+    super();
+    // Turns the cards over one at a time, then pays. It waits while you're asked about starting over.
+    effect((onCleanup) => {
+      if (!this.session.playing() || !this.isTurning()) return;
+      const { phase } = this.game();
+      const turned = this.turned();
+      const isLast = turned === ALL_CARDS;
+      const pauses = phase === 'showdown' ? SHOWDOWN_PAUSES : CHECK_PAUSES;
+      const timer = setTimeout(
+        () => (isLast ? this.showDown() : this.turned.set(turned + 1)),
+        isLast ? PAYOUT_PAUSE : pauses[turned],
+      );
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
+
+  private deal(game: holdem.Game): void {
+    this.turned.set(0);
+    this.session.update(holdem.deal(game));
+  }
+
+  /** Checks or bets. Any cards still turning over from the last check are done with that. */
+  private moveOn(game: holdem.Game): void {
+    this.turned.set(this.shown());
+    this.session.update(game);
+  }
+
+  private showDown(): void {
+    const game = this.game();
+    this.session.finishHand(holdem.showDown(game), game.ante);
+  }
 
   private actions(game: holdem.Game): Action[] {
     const { ante, trips, phase, chips } = game;
@@ -84,9 +163,13 @@ export class HoldemProgramComponent extends BaseProgramComponent {
           key: 'd',
           label: 'Deal',
           startsRow: true,
-          run: () => this.session.update(holdem.deal(game)),
+          run: () => this.deal(game),
         },
       ];
+    }
+
+    if (phase === 'showdown') {
+      return [{ key: 's', label: 'Skip', run: () => this.showDown() }];
     }
 
     const bets = holdem.playOptions(game).map((multiple) => ({
@@ -94,15 +177,23 @@ export class HoldemProgramComponent extends BaseProgramComponent {
       label: `Play ${multiple}x`,
       cost: (multiple * ante).toLocaleString('en-US'),
       disabled: multiple * ante > chips,
-      run: () => this.session.finishHand(holdem.bet(game, multiple), ante),
+      run: () => this.moveOn(holdem.bet(game, multiple)),
     }));
     // You can only fold once you can't check
     const last =
       phase === 'river'
         ? { key: 'f', label: 'Fold', run: () => this.session.finishHand(holdem.fold(game), ante) }
-        : { key: 'c', label: 'Check', run: () => this.session.update(holdem.check(game)) };
+        : { key: 'c', label: 'Check', run: () => this.moveOn(holdem.check(game)) };
     return [...bets, { ...last, startsRow: true }];
   }
+}
+
+/** What's about to turn over. */
+function describeTurn(turned: number): string {
+  if (turned < 3) return 'Here comes the flop...';
+  if (turned === 3) return 'The turn...';
+  if (turned === 4) return 'The river...';
+  return 'And the dealer has...';
 }
 
 function describeNextStep(game: holdem.Game): string {
@@ -115,6 +206,7 @@ function describeNextStep(game: holdem.Game): string {
       trips > 0
         ? `Play or fold. Trips pays ${signed(trips)} anyway.`
         : 'Last chance: play or fold.',
+    showdown: '',
   }[game.phase];
 }
 

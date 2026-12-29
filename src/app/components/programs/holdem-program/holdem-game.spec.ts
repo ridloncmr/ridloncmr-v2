@@ -11,7 +11,7 @@ const BOARD_PLAYS = parseCards('2s 3h 2d 3c As Kh Qd Jc Ts');
 const TRIPS_LOSE = parseCards('7s 7h 9d 9c 9s 7d 2h Kc 4s');
 
 const game = { ...holdem.newGame(), ante: 100, trips: 10 };
-const play = (cards: Card[], multiple = 4) => holdem.bet(holdem.deal(game, cards), multiple);
+const play = (cards: Card[], multiple = 4) => holdem.showDown(holdem.bet(holdem.deal(game, cards), multiple));
 
 describe('holdem game', () => {
   it('takes the bets when it deals', () => {
@@ -68,7 +68,7 @@ describe('holdem game', () => {
   it('remembers the most chips held', () => {
     const won = play(PAIR_BEATS_PAIR);
     expect(won.peak).toBe(1490);
-    expect(holdem.bet(holdem.deal(won, NOTHING_LOSES_TO_NOTHING), 4).peak).toBe(1490);
+    expect(holdem.showDown(holdem.bet(holdem.deal(won, NOTHING_LOSES_TO_NOTHING), 4)).peak).toBe(1490);
   });
 
   it('only raises bets that leave enough to call on the river', () => {
@@ -80,7 +80,7 @@ describe('holdem game', () => {
   });
 
   it('lowers the bets when the chips run low', () => {
-    const after = holdem.bet(holdem.deal({ ...game, chips: 750 }, TRIPS_LOSE), 4);
+    const after = holdem.showDown(holdem.bet(holdem.deal({ ...game, chips: 750 }, TRIPS_LOSE), 4));
     expect(after).toMatchObject({ chips: 180, ante: 50, trips: 0 });
   });
 
@@ -98,7 +98,7 @@ describe('holdem game', () => {
       if (i % 5 === 0) state = holdem.raiseTrips(state);
       const river = holdem.check(holdem.check(holdem.deal(state)));
       expect(river.chips).toBeGreaterThanOrEqual(river.ante);
-      state = i % 7 ? holdem.bet(river, 1) : holdem.fold(river);
+      state = i % 7 ? holdem.showDown(holdem.bet(river, 1)) : holdem.fold(river);
       expect(Number.isInteger(state.chips) && state.chips >= 0).toBe(true);
     }
   });
