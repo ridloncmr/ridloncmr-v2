@@ -17,11 +17,11 @@ const BOARD_CARDS = 5;
 const ALL_CARDS = 7;
 
 /** In milliseconds, before each card turns over. The board's five come first, then the dealer's two. */
-const SHOWDOWN_PAUSES = [600, 200, 200, 900, 800, 900, 350];
+const SHOWDOWN_PAUSES = [350, 130, 130, 600, 550, 600, 250];
 /** Quicker after a check, since there's still a decision to make. */
-const CHECK_PAUSES = [250, 200, 200, 250, 450];
+const CHECK_PAUSES = [150, 130, 130, 150, 300];
 /** Between the last card and the payout. */
-const PAYOUT_PAUSE = 500;
+const PAYOUT_PAUSE = 350;
 
 @Component({
   selector: 'app-holdem-program',
