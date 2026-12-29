@@ -78,6 +78,11 @@ export function raiseTrips(game: Game): Game {
   return { ...game, trips: raiseBet(game.trips, (size) => canAfford(game, game.ante, size)) };
 }
 
+/** Takes the last hand off the table. The bets stay. */
+export function clearTable(game: Game): Game {
+  return { ...game, play: 0, player: [], dealer: [], board: [], result: undefined };
+}
+
 export function deal(game: Game, deck: readonly Card[] = shuffledDeck()): Game {
   const { chips, ante, trips } = game;
   return {

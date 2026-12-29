@@ -63,7 +63,11 @@ describe('ThreeCardProgramComponent', () => {
     expect(element.querySelector('.chip')).toBeNull();
     wait(500);
     expect(element.querySelector('.chip')).not.toBeNull();
-    press('dp');
+    press('d');
+    expect(element.querySelectorAll('.swept')).toHaveLength(2);
+    wait(300);
+    expect(element.querySelectorAll('.arriving')).toHaveLength(2);
+    press('p');
     expect(hidden()).toBe(3);
     press('s');
     expect(hidden()).toBe(0);

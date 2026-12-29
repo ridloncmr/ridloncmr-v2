@@ -1,11 +1,18 @@
 <app-casino-shell [session]="session">
   <div class="hands">
-    <app-casino-hand name="Dealer" flips [cards]="dealerCards()" [description]="dealerHand()" />
+    <app-casino-hand
+      class="dealer"
+      name="Dealer"
+      flips
+      [cards]="dealerCards()"
+      [description]="dealerHand()"
+      [effect]="tableEffect()"
+    />
     <app-casino-hand
       name="You"
       [cards]="playerCards()"
       [description]="playerHand()"
-      [effect]="foldEffect()"
+      [effect]="tableEffect() ?? foldEffect()"
     />
   </div>
 

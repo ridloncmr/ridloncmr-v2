@@ -36,6 +36,7 @@
     role="img"
     [attr.aria-label]="card.label"
     [class]="card.className"
+    [style.--index]="index"
     [class.dealt]="index >= slidesFrom()"
     [class.flipped]="flips() && card.rank"
     [class.raised]="raised().includes(index)"

@@ -1,6 +1,15 @@
 @use 'mixins' as *;
 @use '../casino/table';
 
+// Your cards come first
+.dealer {
+  --first: 2;
+}
+
+.board {
+  --first: 4;
+}
+
 .trips,
 .play {
   grid-column: 1 / -1;

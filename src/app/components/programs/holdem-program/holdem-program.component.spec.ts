@@ -134,7 +134,52 @@ describe('HoldemProgramComponent', () => {
     expect(moved('raised')).toEqual(direction === 'raised' ? five : []);
     expect(moved('lowered')).toEqual(direction === 'lowered' ? five : []);
     press('d');
+    wait(300);
     expect([...moved('raised'), ...moved('lowered')]).toEqual([]);
+  });
+
+  it('sweeps the last hand off the table before the next one', () => {
+    const { element, text, hidden, press } = setup();
+    const effects = (name: string) => element.querySelectorAll(`.${name}`).length;
+    const empty = () => element.querySelectorAll('[aria-label="no card yet"]').length;
+    press('nd');
+    expect(effects('arriving')).toBe(3); // nothing to sweep the first time
+    press('ccf');
+    wait(3000);
+    expect(empty()).toBe(0); // it stays until you do something
+
+    press('d');
+    expect(effects('swept')).toBe(3);
+    expect(text()).not.toContain('You fold');
+    expect(stored()).toMatchObject({ hands: 1 });
+    press('d'); // once is enough
+    wait(300);
+    expect(effects('swept')).toBe(0);
+    expect(effects('arriving')).toBe(3);
+    expect(hidden()).toBe(7);
+    expect(stored()).toMatchObject({ hands: 2 });
+
+    press('ccf');
+    wait(3000);
+    press('a'); // a new bet clears it too
+    expect(effects('swept')).toBe(3);
+    wait(300);
+    expect(empty()).toBe(9);
+    expect(element.querySelector('[data-bet="Ante"]')!.textContent).toBe('20');
+    expect(text()).toContain('Set your bets, then deal.');
+  });
+
+  it("doesn't deal while you decide about starting over", () => {
+    const { text, press } = setup();
+    press('ndccf');
+    wait(3000);
+    press('dr');
+    wait(1000);
+    expect(text()).toContain('Start over with 1,000 chips?');
+    press('n');
+    wait(1000);
+    expect(stored()).toMatchObject({ hands: 1 });
+    expect(text()).toContain('[D]eal');
   });
 
   it('skips to the payout, or waits while you decide about starting over', () => {
@@ -150,6 +195,7 @@ describe('HoldemProgramComponent', () => {
     expect(hidden()).toBe(0);
     expect(element.querySelector('.chip')).not.toBeNull();
     press('d');
+    wait(300);
     expect(hidden()).toBe(7);
   });
 
@@ -173,6 +219,7 @@ describe('HoldemProgramComponent', () => {
   it('cuts the payout short when you deal', () => {
     const { element, text, hidden, press } = setup();
     press('ndccfd');
+    wait(300);
     expect(hidden()).toBe(7);
     expect(element.querySelector('.chip')).toBeNull();
     wait(3000);
@@ -198,7 +245,9 @@ describe('HoldemProgramComponent', () => {
     swipe(-60);
     expect(toast().classList).toContain('dismissed');
 
-    press('dccf');
+    press('d');
+    wait(300);
+    press('ccf');
     wait(3000); // the next one is back
     expect(toast().classList).not.toContain('dismissed');
     toast().click();
