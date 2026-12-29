@@ -113,8 +113,8 @@ export class CasinoLeaderboardComponent implements OnInit {
 
   private askForName(): void {
     this.stage.set('name');
-    // Last time's name is filled in, and typing replaces it
-    afterNextRender(() => this.nameInput()?.nativeElement.select(), { injector: this.injector });
+    // It starts blank, to show the cursor and the slots. Saving it blank signs with last time's name.
+    afterNextRender(() => this.nameInput()?.nativeElement.focus(), { injector: this.injector });
   }
 
   private finish(): void {

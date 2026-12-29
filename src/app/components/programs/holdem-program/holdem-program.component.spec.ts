@@ -202,6 +202,7 @@ describe('HoldemProgramComponent', () => {
     wait(5000);
     const input = element.querySelector<HTMLInputElement>('input')!;
     expect(text()).toContain("You're #5!");
+    expect(input.value).toBe('');
     input.value = 'q.r5x';
     input.dispatchEvent(new Event('input'));
     expect(input.value).toBe('QR5');
