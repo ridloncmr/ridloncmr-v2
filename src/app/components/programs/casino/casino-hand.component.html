@@ -1,5 +1,5 @@
 <div class="hand"><span class="name">{{ name() }}</span> {{ description() }}</div>
-<div class="cards">
+<div class="cards" [class]="effect()">
   @for (card of views(); track $index) {
     @if (toggleHold(); as toggle) {
       @let isHeld = held().includes($index);
@@ -11,19 +11,33 @@
         [disabled]="!canHold()"
         (click)="toggle($index)"
       >
-        <ng-container [ngTemplateOutlet]="face" [ngTemplateOutletContext]="{ card }" />
+        <ng-container [ngTemplateOutlet]="face" [ngTemplateOutletContext]="{ card, index: $index }" />
         <span class="hold" [class.held]="isHeld">{{
           isHeld ? 'HELD' : canHold() ? '[' + ($index + 1) + ']' : '&nbsp;'
         }}</span>
       </button>
     } @else {
-      <ng-container [ngTemplateOutlet]="face" [ngTemplateOutletContext]="{ card }" />
+      <ng-container [ngTemplateOutlet]="face" [ngTemplateOutletContext]="{ card, index: $index }" />
     }
+  }
+  @if (effect() === 'broken') {
+    <!-- The same cards again, for their bottom halves -->
+    <div class="cards bottom" aria-hidden="true">
+      @for (card of views(); track $index) {
+        <ng-container [ngTemplateOutlet]="face" [ngTemplateOutletContext]="{ card, index: $index }" />
+      }
+    </div>
   }
 </div>
 
-<ng-template #face let-card="card">
-  <pre class="card" role="img" [attr.aria-label]="card.label" [class]="card.className"
+<ng-template #face let-card="card" let-index="index">
+  <pre
+    class="card"
+    role="img"
+    [attr.aria-label]="card.label"
+    [class]="card.className"
+    [class.dealt]="index >= slidesFrom()"
+    [class.sideways]="isLastSideways() && index === cards().length - 1"
       >.---.
 @if (card.rank) {|{{ card.rank.padEnd(3) }}|
 | <span class="suit">{{ card.suit }}</span> |

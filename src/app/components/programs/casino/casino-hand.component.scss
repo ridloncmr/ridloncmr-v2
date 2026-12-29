@@ -43,6 +43,101 @@
   }
 }
 
+.dealt {
+  animation: deal 180ms ease-out backwards;
+
+  // The first card of a split hand moves into place before this one
+  &:nth-child(2) {
+    animation-delay: 250ms;
+  }
+}
+
+// The other effects use the separate properties, so they add to these
+.sideways {
+  transform: translateX(1ch) rotate(90deg);
+}
+
+@keyframes deal {
+  from { transform: translateX(8ch); opacity: 0; }
+}
+
+// Both halves share the crack. They wait for the last card to be seen, then snap apart.
+$crack: 100% 44%, 80% 56%, 60% 45%, 40% 57%, 20% 45%, 0 54%;
+
+.broken {
+  position: relative;
+
+  .card {
+    clip-path: polygon(0 0, 100% 0, $crack);
+    translate: -2px -4px;
+    rotate: -7deg;
+    opacity: 0.6;
+    animation:
+      deal 0s,
+      snap 300ms 300ms cubic-bezier(0.3, 2.5, 0.5, 1) backwards;
+  }
+
+  .dealt {
+    animation-duration: 180ms, 300ms;
+  }
+
+  .bottom {
+    position: absolute;
+    inset: 0;
+  }
+
+  .bottom .card {
+    clip-path: polygon($crack, 0 100%, 100% 100%);
+    translate: 2px 5px;
+    rotate: 8deg;
+  }
+}
+
+@keyframes snap {
+  from { translate: 0; rotate: 0deg; opacity: 1; }
+}
+
+.folded,
+.revealed {
+  opacity: 0.6;
+  transition: 300ms;
+  transition-property: translate, opacity;
+}
+
+.folded {
+  translate: 0 -0.5rem;
+  opacity: 0.4;
+
+  .card {
+    animation: flip 250ms;
+  }
+}
+
+.revealed .card {
+  animation: flip-back 250ms;
+}
+
+@keyframes flip {
+  from { scale: 0 1; }
+}
+
+// The same, but it needs another name to play again
+@keyframes flip-back {
+  from { scale: 0 1; }
+}
+
+// Swings up from the bottom left corner, and comes down hard
+.pounded {
+  transform-origin: calc(50% - 5ch) 100%;
+  animation: pound 450ms;
+}
+
+@keyframes pound {
+  45% { rotate: -14deg; translate: 0 -4px; animation-timing-function: ease-in; }
+  65% { rotate: 0deg; translate: 0 5px; }
+  80% { translate: 0 -2px; }
+}
+
 // A card you can keep, with its key or HELD under it
 .holdable {
   @include focus-ring;

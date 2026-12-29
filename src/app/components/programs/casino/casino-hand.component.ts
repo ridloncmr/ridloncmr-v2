@@ -5,6 +5,15 @@ import { Card, rankLabel, rankName, Suit } from './cards';
 /** A card to show, one that's face down, or an empty slot that marks where one will go. */
 export type CardSlot = Card | 'hidden' | 'empty';
 
+/**
+ * What happened to a hand:
+ * - `broken`: every card snaps in half, since it's beyond saving
+ * - `pounded`: the cards hit the table once, like a gavel, since it's final
+ * - `folded`: the cards flip over and slide away. Pass them as `hidden`.
+ * - `revealed`: they flip back
+ */
+export type HandEffect = 'broken' | 'pounded' | 'folded' | 'revealed';
+
 /** In characters. */
 const CARD_WIDTH = 5;
 /** Enough of a covered card to read its rank. */
@@ -34,6 +43,11 @@ export class CasinoHandComponent {
   readonly stacked = input(false, { transform: booleanAttribute });
   /** In characters. Cards overlap when there are too many to fit. */
   readonly maxWidth = input(Infinity);
+  readonly effect = input<HandEffect>();
+  /** Cards from this position on slide in as they're dealt. */
+  readonly slidesFrom = input(Infinity);
+  /** Turns the last card on its side, like the one you get for doubling. */
+  readonly isLastSideways = input(false);
 
   /** Keeps a card, or lets it go. Makes every card a button, for games that let you choose. */
   readonly toggleHold = input<(position: number) => void>();

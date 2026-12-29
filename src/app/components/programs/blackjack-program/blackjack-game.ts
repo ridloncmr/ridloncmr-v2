@@ -19,16 +19,23 @@ export const INSURANCE_PAYS = 2;
 const SPLIT_LIMIT = 4;
 
 export interface PlayerHand {
+  /** Stays with the hand for the whole round. Splitting makes two new ones. */
+  id: number;
   cards: readonly Card[];
   bet: number;
   /** Which of the dealt hands it started as. */
   seat: number;
   /** 21 with two cards isn't a blackjack, and it's too late to surrender. */
   isSplit: boolean;
+  /** Which side it went to when it was split. */
+  side?: 'left' | 'right';
   /** Given up for half the bet. */
   isSurrendered: boolean;
   /** No more cards, whether by choice or not. */
   isDone: boolean;
+  /** You chose to stand, rather than being done for some other reason. */
+  isStood?: boolean;
+  isDoubled?: boolean;
 }
 
 export type Outcome = 'blackjack' | 'win' | 'push' | 'lose' | 'bust' | 'surrender';
@@ -116,6 +123,7 @@ export function deal(game: Game): Game {
   const player = Array.from({ length: handCount }, (_, i): PlayerHand => {
     const cards = shoe.slice(2 * i, 2 * i + 2);
     return {
+      id: i,
       cards,
       bet: wager,
       seat: i,
@@ -166,7 +174,7 @@ export function hit(game: Game): Game {
 }
 
 export function stand(game: Game): Game {
-  return moveOn(replaceActive(game, { isDone: true }));
+  return moveOn(replaceActive(game, { isDone: true, isStood: true }));
 }
 
 /** Only as your first move on a hand. */
@@ -189,7 +197,7 @@ export function canDouble(game: Game): boolean {
 export function double(game: Game): Game {
   const [card, ...shoe] = game.shoe;
   const { cards, bet } = game.player[game.active];
-  const doubled = { cards: [...cards, card], bet: 2 * bet, isDone: true };
+  const doubled = { cards: [...cards, card], bet: 2 * bet, isDone: true, isDoubled: true };
   return moveOn({ ...replaceActive(game, doubled), chips: game.chips - bet, shoe });
 }
 
@@ -210,16 +218,19 @@ export function canSplit(game: Game): boolean {
 export function split(game: Game): Game {
   const [firstCard, secondCard, ...shoe] = game.shoe;
   const { cards, bet, seat } = game.player[game.active];
-  const half = (card: Card, drawn: Card): PlayerHand => ({
+  const nextId = Math.max(...game.player.map(({ id }) => id)) + 1;
+  const half = (side: 'left' | 'right', card: Card, drawn: Card): PlayerHand => ({
+    id: side === 'left' ? nextId : nextId + 1,
     cards: [card, drawn],
     bet,
     seat,
     isSplit: true,
+    side,
     isSurrendered: false,
     isDone: isAce(card),
   });
   const player = [...game.player];
-  player.splice(game.active, 1, half(cards[0], firstCard), half(cards[1], secondCard));
+  player.splice(game.active, 1, half('left', cards[0], firstCard), half('right', cards[1], secondCard));
   return moveOn({ ...game, player, chips: game.chips - bet, shoe });
 }
 

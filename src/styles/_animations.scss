@@ -59,7 +59,7 @@
   60% { translate: 0 -2px; }
 }
 
-// The slot machine's wager. It's here to keep that stylesheet within its budget.
+// Chips dropping off a bet: the slot machine's wager, and blackjack's insurance
 @keyframes take-wager {
   from { scale: 0; }
   12% { scale: 1.3; }
