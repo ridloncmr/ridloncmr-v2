@@ -1,7 +1,7 @@
 import { PayTable } from '../casino/casino-rules';
 import { Score } from '../casino/casino-storage';
 import { EXTRA_SPINS, FREE_SPINS, JACKPOT_PRIZES, MATCH_PRIZES, MAX_FREE_SPINS } from './slots-game';
-import { ART, JACKPOTS, PAY_SYMBOLS, PAYS } from './slots-symbols';
+import { glyph, JACKPOTS, PAY_SYMBOLS, PAYS } from './slots-symbols';
 
 export const STEPS = [
   'Set your wager.',
@@ -34,8 +34,7 @@ export const HELP = [
 export const PAY_TABLE: PayTable = {
   headings: ['Reels', '3', '4', '5'],
   rows: PAY_SYMBOLS.map((symbol) => [
-    // Half of it is enough to tell them apart
-    ART[symbol].split('\n')[symbol === 'lenny' || symbol === 'semicolon' ? 1 : 0].trim(),
+    glyph(symbol),
     ...PAYS[symbol].map((tenths) => `${tenths / 10}x`),
   ]),
   colors: PAY_SYMBOLS.map((symbol) => `var(--color-symbol-${symbol})`),

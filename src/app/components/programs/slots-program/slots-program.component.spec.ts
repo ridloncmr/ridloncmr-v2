@@ -56,8 +56,11 @@ describe('SlotsProgramComponent', () => {
         TestBed.tick();
       },
       wait: (time: number) => {
-        vi.advanceTimersByTime(time);
-        TestBed.tick();
+        // In small steps, since each way that's counted starts the clock for the next
+        for (let left = time; left > 0; left -= 50) {
+          vi.advanceTimersByTime(Math.min(left, 50));
+          TestBed.tick();
+        }
       },
     };
   }
@@ -114,6 +117,110 @@ describe('SlotsProgramComponent', () => {
     expect(!!element.querySelector('app-casino-result')).toBe(!isPartial);
   });
 
+  it('goes over the wins one at a time until the next spin', () => {
+    const { element, press, spin, wait } = setup();
+    const line = () =>
+      element.querySelector('app-slots-line')?.textContent!.replace(/\s+/g, ' ').trim();
+    const lit = () => element.querySelectorAll('.cell.win').length;
+    press('n');
+    // Two bugs, one and two make 4 ways. The hash is on three reels once.
+    spin([
+      reel('bug', 'bug', 'hash', 'cpu'),
+      reel('bug', 'hash', 'lenny', 'lenny'),
+      reel('bug', 'bug', 'hash', 'floppy'),
+      reel('coffee', 'coffee', 'coffee', 'coffee'),
+      REST[2],
+    ]);
+    press('ss'); // stops the reels, then skips the counting
+    expect(line()).toBeUndefined();
+    expect(lit()).toBe(8); // all of them first
+    wait(1400);
+    expect(line()).toBe('\\o_o/ x3, 4 ways: +16');
+    expect(lit()).toBe(5);
+    press('w'); // a new wager doesn't change what this one won
+    expect(line()).toBe('\\o_o/ x3, 4 ways: +16');
+    wait(1500);
+    expect(line()).toBe('#=# x3, 1 way: +1');
+    expect(lit()).toBe(3);
+    wait(1500);
+    expect(line()).toBeUndefined();
+    expect(lit()).toBe(8);
+    wait(1500);
+    expect(line()).toContain('4 ways');
+    expect(element.querySelector('.reels')!.getAttribute('aria-label')).toContain(
+      'bug on 3 reels, 4 ways, wins 16. hash on 3 reels, 1 way, wins 1',
+    );
+    press('s');
+    expect(line()).toBeUndefined();
+  });
+
+  it('counts up every way before it pays', () => {
+    const { element, game, text, press, spin, wait } = setup();
+    const total = () => {
+      const chip = element.querySelector('.chip');
+      return chip && [chip.textContent, chip.classList.contains('partial') ? 'yellow' : 'green'].join();
+    };
+    press('n');
+    spin([
+      reel('bug', 'bug', 'hash', 'cpu'),
+      reel('bug', 'hash', 'lenny', 'lenny'),
+      reel('bug', 'bug', 'hash', 'floppy'),
+      reel('coffee', 'coffee', 'coffee', 'coffee'),
+      REST[2],
+    ]);
+    press('s');
+    const seen: unknown[] = [];
+    while (game().phase === 'spinning') {
+      if (total() !== seen.at(-1)) {
+        seen.push(total());
+        expect(element.querySelectorAll('.cell.win')).toHaveLength(3); // one on each reel
+      }
+      expect(text()).toContain('Bankroll 990');
+      wait(50);
+    }
+    // The hash first, then the four bugs. It's green once it covers the wager.
+    expect(seen).toEqual(['+1,yellow', '+5,yellow', '+9,yellow', '+13,green', '+17,green']);
+    expect(total()).toBe('+17,green');
+    expect(text()).toContain('Bankroll 990');
+    wait(1500);
+    expect(total()).toBeNull();
+    expect(text()).toContain('Bankroll 1,007');
+    expect(text()).toContain('You win. +17 chips.');
+  });
+
+  it('starts the count over if you leave in the middle of it', () => {
+    const first = setup();
+    first.press('n');
+    first.spin(GRAND);
+    first.press('s');
+    expect(first.text()).toContain('Adding it up...');
+    first.close();
+    const second = setup();
+    second.press('c');
+    second.wait(3000);
+    expect(second.text()).toContain('GRAND on a wild!');
+    expect(second.game().round!.won).toEqual({ reels: 20 });
+  });
+
+  it('skips the count when you press it, straight to the full win', () => {
+    const { element, game, labels, press, spin } = setup();
+    press('n');
+    spin([
+      reel('bug', 'bug', 'bug', 'bug'),
+      reel('bug', 'bug', 'bug', 'bug'),
+      reel('bug', 'bug', 'bug', 'bug'),
+      ...REST.slice(0, 1),
+      REST[1],
+    ]);
+    press('s');
+    expect(labels('.bar')).toEqual(['[W]ager (10)', '[S]kip']);
+    expect(element.querySelector('.chip')!.textContent).toBe('+16'); // 64 ways, a few at a time
+    press('s');
+    expect(game()).toMatchObject({ phase: 'betting', chips: 990 + 256 });
+    expect(element.querySelector('.chip')!.textContent).toBe('+256');
+    expect(labels('.bar')).toEqual(['[W]ager (10)', '[S]pin']);
+  });
+
   it('explains the bonuses under the payouts', () => {
     const { element, press } = setup();
     press('n');
@@ -134,7 +241,7 @@ describe('SlotsProgramComponent', () => {
     const { element, game, text, press, spin, wait } = setup();
     press('n');
     spin(GRAND);
-    wait(2000);
+    wait(3000);
     expect(text()).toContain('GRAND on a wild! Pick 1 of 3 tiles.');
     press('p');
     const tiles = element.querySelectorAll<HTMLButtonElement>('.tile');
@@ -148,7 +255,7 @@ describe('SlotsProgramComponent', () => {
     expect(text()).toContain('Reels +20 Grand +10,000');
   });
 
-  it('plays the free spins by itself once you start them, and can be left halfway', () => {
+  it('plays the free spins by itself once you start them, and can be left halfway', async () => {
     const { close, game, text, press, spin, wait } = setup();
     press('n');
     spin(FREE);
@@ -166,6 +273,7 @@ describe('SlotsProgramComponent', () => {
     again.press('c');
     for (let i = 0; i < 400 && again.game().phase !== 'betting'; i++) {
       again.wait(500);
+      await Promise.resolve(); // or Angular takes this many updates in a row for an endless loop
       if (again.game().phase === 'bonus') again.press('p');
       if (again.game().phase === 'board') again.press('1fc');
     }
@@ -202,7 +310,7 @@ describe('SlotsProgramComponent', () => {
     // Winning one starts that one over, and leaves the rest
     second.press('n');
     second.spin(GRAND);
-    second.wait(2000);
+    second.wait(3000);
     const before = saved();
     second.press('p');
     const tile = second.game().round!.board!.tiles.findIndex((tile) => tile === 'jackpot');

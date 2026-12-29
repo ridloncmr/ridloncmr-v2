@@ -30,6 +30,11 @@ export const ART: Record<SlotSymbol, string> = {
   match: 'MATCH\n[?=?]',
 };
 
+/** One line of the art, for text. Half of it is enough to tell them apart. */
+export function glyph(symbol: PaySymbol): string {
+  return ART[symbol].split('\n')[symbol === 'lenny' || symbol === 'semicolon' ? 1 : 0].trim();
+}
+
 /** For 3, 4 and 5 reels, in tenths of the wager for each way. Whole numbers, so chips stay whole. */
 export const PAYS: Record<PaySymbol, readonly [number, number, number]> = {
   lenny: [10, 40, 200],

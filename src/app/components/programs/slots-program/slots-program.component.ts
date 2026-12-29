@@ -2,11 +2,13 @@ import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, signal, untracked } from '@angular/core';
 import { BaseProgramComponent } from '../base-program.component';
 import { CasinoPayoutComponent } from '../casino/casino-payout.component';
+import { payoutPower, Payout } from '../casino/casino-payout';
 import { Action, betAction, BetResult, HandResult } from '../casino/casino-rules';
 import { CasinoSession } from '../casino/casino-session';
 import { CasinoShellComponent } from '../casino/casino-shell.component';
 import * as slots from './slots-game';
-import { cellId, countSymbol, drawReels, findWins, Grid, REELS, ROWS } from './slots-reels';
+import { cellId, countSymbol, countWays, drawReels, findWins, Grid, Line, REELS, ROWS, Way } from './slots-reels';
+import { SlotsLineComponent } from './slots-line.component';
 import { HELP, HOUSE_SCORES, PAY_TABLE, STEPS } from './slots-rules';
 import { ART, isWild, JACKPOTS, PAY_SYMBOLS, SlotSymbol } from './slots-symbols';
 
@@ -16,11 +18,22 @@ const STOP_GAP = 180;
 /** Added to each reel that could still win the free spins. */
 const SUSPENSE = 600;
 const SCROLL_TIME = 80;
-/** Between free spins. Longer after a win, to see what it was. */
+/** Between free spins. */
 const FREE_SPIN_GAP = 600;
+/** After a win that wasn't counted up, to see what it was. */
 const FREE_WIN_GAP = 1300;
+/** For each way as a win is counted up. The more there are, the faster it goes. */
+const SLOWEST_COUNT = 420;
+const COUNT_TIME = 2600;
+const MOST_COUNTED = 16;
+/** On the last one. */
+const COUNTED_PAUSE = 500;
 /** How long the wager shows as it's taken. The stylesheet hides it just before that. */
 const COST_TIME = 900;
+
+/** Before the wins show one at a time, so the payout can finish. */
+const FIRST_LINE = 1400;
+const LINE_TIME = 1500;
 
 const PART_NAMES: Record<keyof slots.Round['won'], string> = {
   reels: 'Reels',
@@ -36,12 +49,16 @@ const REEL_SPOTS = [null, PART_NAMES.reels, PART_NAMES.match, PART_NAMES.free, n
 
 @Component({
   selector: 'app-slots-program',
-  imports: [CasinoPayoutComponent, CasinoShellComponent, DecimalPipe],
+  imports: [CasinoPayoutComponent, CasinoShellComponent, DecimalPipe, SlotsLineComponent],
   templateUrl: './slots-program.component.html',
   styleUrl: './slots-program.component.scss',
 })
 export class SlotsProgramComponent extends BaseProgramComponent {
-  protected readonly session = new CasinoSession<slots.Game>(
+  /** A win being counted up. The game doesn't move on until it's done. */
+  private readonly count = signal<{ ways: Way[]; index: number } | undefined>(undefined);
+  private readonly isCounting = computed(() => !!this.count());
+
+  protected readonly session: CasinoSession<slots.Game> = new CasinoSession(
     {
       title: 'SLOTS',
       steps: STEPS,
@@ -55,7 +72,7 @@ export class SlotsProgramComponent extends BaseProgramComponent {
       extra: slots.toSave,
       isBetting: ({ phase }) => phase === 'betting',
       isBroke: slots.isBroke,
-      hint: describeNextStep,
+      hint: (game) => (this.count() ? 'Adding it up...' : describeNextStep(game)),
       actions: (game) => this.actions(game),
       result: (game) => describeResult(game),
     },
@@ -74,7 +91,9 @@ export class SlotsProgramComponent extends BaseProgramComponent {
   protected readonly art = ART;
   /** The line down the side of each reel. */
   protected readonly edge = '+\n|\n|\n'.repeat(ROWS) + '+';
-  protected readonly won = computed(() => slots.amountWon(this.game()));
+  protected readonly won = computed(
+    () => slots.amountWon(this.game()) + (this.countTotal()?.total ?? 0),
+  );
   protected readonly jackpots = computed(() => {
     const { jackpots, wager } = this.game();
     return JACKPOTS.map((id) => ({
@@ -84,10 +103,55 @@ export class SlotsProgramComponent extends BaseProgramComponent {
     }));
   });
 
+  /** The grid, while it's just sitting there. Free spins move on too soon to go over the wins. */
+  private readonly restingGrid = computed(() => {
+    const { grid, phase, round, result } = this.game();
+    const isResting =
+      phase === 'betting' ? !!result : phase === 'bonus' || (phase === 'free' && !round!.free!.played);
+    return isResting ? grid : undefined;
+  });
+  private readonly lines = computed(() => {
+    const grid = this.restingGrid();
+    return grid ? findWins(grid).lines : [];
+  });
+  /** Which of the lines is on its own right now, if they aren't all showing. */
+  private readonly lineIndex = signal<number | undefined>(undefined);
+  protected readonly line = computed(() => {
+    const count = this.count();
+    if (count) {
+      const { line, number, cells } = count.ways[count.index];
+      const amount = this.lineAmount(line) / line.ways;
+      return { ...line, cells, amount, way: line.ways > 1 ? number : undefined };
+    }
+    const line = this.lines()[this.lineIndex() ?? -1];
+    return line && { ...line, amount: this.lineAmount(line), way: undefined };
+  });
+  /** What's been counted so far, which looks like the total of a payout. */
+  protected readonly countTotal = computed((): Payout | undefined => {
+    const count = this.count();
+    if (!count) return undefined;
+    const game = this.game();
+    const total = (count.ways[count.index].total * game.wager) / 10;
+    return {
+      stage: 'total',
+      chips: [],
+      subtotal: 0,
+      total,
+      isCounted: true,
+      // Until it makes up for the wager, along with the rest of the round
+      isPartial: slots.amountWon(game) + total < game.wager,
+      power: payoutPower(total, game.wager),
+      bankroll: game.chips,
+    };
+  });
+
   protected readonly reels = computed(() => {
     const { grid, phase, round, result } = this.game();
     const isSpinning = phase === 'spinning';
-    const winning = new Set(!isSpinning && (round || result) ? findWins(grid).cells : []);
+    const line = this.line();
+    const winning = new Set(
+      line?.cells ?? (!isSpinning && (round || result) ? findWins(grid).cells : []),
+    );
     const locked = new Set(round?.free?.locked);
     const blur = this.blur();
     return grid.map((symbols, reel) => {
@@ -102,7 +166,10 @@ export class SlotsProgramComponent extends BaseProgramComponent {
             isBlurred,
             isWin: winning.has(id),
             // Only while there's a win to set apart, and never the bonus symbols
-            isDim: winning.size > 0 && !winning.has(id) && isPaying(symbol),
+            isDim:
+              winning.size > 0 &&
+              !winning.has(id) &&
+              (isPaying(symbol) || (!!line && isWild(symbol))),
           };
         }),
       };
@@ -111,7 +178,12 @@ export class SlotsProgramComponent extends BaseProgramComponent {
   protected readonly reelsLabel = computed(() => {
     const { grid, phase } = this.game();
     if (phase === 'spinning') return 'The reels are spinning';
-    return grid.map((symbols, reel) => `Reel ${reel + 1}: ${symbols.join(', ')}`).join('. ');
+    const reels = grid.map((symbols, reel) => `Reel ${reel + 1}: ${symbols.join(', ')}`);
+    const wins = this.lines().map((line) => {
+      const ways = `${line.ways} ${line.ways === 1 ? 'way' : 'ways'}`;
+      return `${line.symbol} on ${line.reels} reels, ${ways}, wins ${format(this.lineAmount(line))}`;
+    });
+    return [...reels, ...wins].join('. ');
   });
 
   /** The bonus game on screen, if there is one. */
@@ -147,9 +219,37 @@ export class SlotsProgramComponent extends BaseProgramComponent {
       const timer = setTimeout(() => this.cost.set(undefined), COST_TIME);
       onCleanup(() => clearTimeout(timer));
     });
+    effect((onCleanup) => {
+      const count = this.count();
+      if (!count) return;
+      // Starting over ends the round
+      if (this.game().phase !== 'spinning') return this.count.set(undefined);
+      if (!this.session.playing()) return;
+      const { ways, index } = count;
+      const isLast = index === ways.length - 1;
+      const time = Math.min(SLOWEST_COUNT, COUNT_TIME / ways.length);
+      const timer = setTimeout(
+        () => (isLast ? this.settle() : this.count.set({ ways, index: index + 1 })),
+        isLast ? COUNTED_PAUSE : time,
+      );
+      onCleanup(() => clearTimeout(timer));
+    });
+    // Goes over the wins one at a time, then all together, until the next spin
+    effect((onCleanup) => {
+      const { length } = this.lines();
+      this.lineIndex.set(undefined);
+      if (!length || !this.session.inRun()) return;
+      const showNext = () => {
+        this.lineIndex.update((index = -1) => (index + 1 < length ? index + 1 : undefined));
+        // A single one can just stay
+        if (length > 1) timer = setTimeout(showNext, LINE_TIME);
+      };
+      let timer = setTimeout(showNext, FIRST_LINE);
+      onCleanup(() => clearTimeout(timer));
+    });
     // Everything that happens by itself. It stops when you leave the table, and picks up when you're back.
     effect((onCleanup) => {
-      if (!this.session.inRun()) return;
+      if (!this.session.inRun() || this.isCounting()) return;
       const { phase, round, grid } = this.game();
       const timers: ReturnType<typeof setTimeout>[] = [];
       onCleanup(() => timers.forEach((timer) => clearTimeout(timer)));
@@ -164,10 +264,17 @@ export class SlotsProgramComponent extends BaseProgramComponent {
         });
         timers.push(setTimeout(() => this.settle(), stops.at(-1)! + 150));
       } else if (phase === 'free' && round!.free!.played) {
-        const gap = findWins(grid).pays ? FREE_WIN_GAP : FREE_SPIN_GAP;
+        const gap = prefersReducedMotion() && findWins(grid).pays ? FREE_WIN_GAP : FREE_SPIN_GAP;
         timers.push(setTimeout(() => this.spin(), gap));
       }
     });
+  }
+
+  /** What a line paid, in chips. */
+  private lineAmount({ pays }: Line): number {
+    const { round, result, wager } = this.game();
+    // The wager can change once the round is over
+    return (pays * (round ? wager : (result?.wager ?? wager))) / 10;
   }
 
   protected choose(index: number): void {
@@ -206,7 +313,7 @@ export class SlotsProgramComponent extends BaseProgramComponent {
     const run = game.phase === 'spinning' ? () => this.settle() : () => this.spin();
     return [
       { ...betAction('Wager', game.wager, this.raiseWager), disabled: game.phase !== 'betting' },
-      { key: 's', label: 'Spin', startsRow: true, run },
+      { key: 's', label: this.isCounting() ? 'Skip' : 'Spin', startsRow: true, run },
     ];
   }
 
@@ -218,17 +325,26 @@ export class SlotsProgramComponent extends BaseProgramComponent {
     if (phase === 'betting') this.cost.set({ spin: this.game().hands, amount: wager });
   }
 
-  /** Stops the reels, if they haven't already. */
+  /** Stops the reels, if they haven't already, and counts up what they won. The second time it moves on. */
   private settle(): void {
     this.stopped.set(REELS);
+    const { lines } = findWins(this.game().grid);
+    if (lines.length && !this.isCounting() && !prefersReducedMotion()) {
+      this.count.set({ ways: countWays(lines, MOST_COUNTED), index: 0 });
+      return;
+    }
+    this.count.set(undefined);
     this.advance(slots.settle(this.game()));
   }
 
   /** Only a round that pays gets a show. The rest already showed what they cost. */
   private advance(game: slots.Game): void {
     const { result } = game;
-    if (result && slots.amountWon(game)) this.session.finishHand(game, result.wager);
-    else this.session.update(game);
+    if (result && slots.amountWon(game)) {
+      // Bonuses still have to be added to what the reels won
+      const isCounted = Object.keys(result.won).join() === 'reels' && !prefersReducedMotion();
+      this.session.finishHand(game, result.wager, isCounted);
+    } else this.session.update(game);
   }
 
   private flipAny({ tiles, flipped }: { tiles: readonly number[]; flipped: readonly number[] }): void {

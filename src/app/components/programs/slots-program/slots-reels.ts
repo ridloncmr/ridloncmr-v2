@@ -98,11 +98,25 @@ function drawPaySymbol(random: Random, side: number): SlotSymbol {
   return PAY_SYMBOLS.find((symbol) => (roll -= WEIGHTS[side][symbol]) < 0) ?? 'semicolon';
 }
 
+/** Every way that one symbol won. */
+export interface Line {
+  symbol: PaySymbol;
+  /** How many reels it's on, from the first. */
+  reels: number;
+  ways: number;
+  /** For all of the ways together, in tenths of the wager. */
+  pays: number;
+  /** The spots that are part of it. */
+  cells: number[];
+}
+
 export interface ReelWins {
   /** In tenths of the wager. */
   pays: number;
   /** The spots that are part of a win. */
   cells: number[];
+  /** One for each symbol that won, the biggest first. */
+  lines: Line[];
 }
 
 /**
@@ -110,8 +124,7 @@ export interface ReelWins {
  * on the first reel, so every win starts with a symbol of its own.
  */
 export function findWins(grid: Grid): ReelWins {
-  let pays = 0;
-  const cells = new Set<number>();
+  const lines: Line[] = [];
   for (const symbol of PAY_SYMBOLS) {
     if (!grid[0].includes(symbol)) continue;
     let ways = 1;
@@ -125,10 +138,48 @@ export function findWins(grid: Grid): ReelWins {
       matches.push(found);
     }
     if (matches.length < 3) continue;
-    pays += ways * PAYS[symbol][matches.length - 3];
-    matches.flat().forEach((cell) => cells.add(cell));
+    const reels = matches.length;
+    lines.push({
+      symbol,
+      reels,
+      ways,
+      pays: ways * PAYS[symbol][reels - 3],
+      cells: matches.flat(),
+    });
   }
-  return { pays, cells: [...cells] };
+  return {
+    pays: lines.reduce((sum, { pays }) => sum + pays, 0),
+    cells: [...new Set(lines.flatMap(({ cells }) => cells))],
+    lines: lines.sort((a, b) => b.pays - a.pays),
+  };
+}
+
+/** One way of a line: a single spot on each reel. */
+export interface Way {
+  line: Line;
+  /** Which of the line's ways it is, from 1. */
+  number: number;
+  cells: number[];
+  /** What this and every way before it pay together, in tenths of the wager. */
+  total: number;
+}
+
+/** Counts up the ways, the smallest wins first. With too many it skips some, but never the last. */
+export function countWays(lines: readonly Line[], most: number): Way[] {
+  let total = 0;
+  const ways = [...lines].reverse().flatMap((line) => {
+    let paths: number[][] = [[]];
+    for (let reel = 0; reel < line.reels; reel++) {
+      const spots = line.cells.filter((cell) => Math.floor(cell / ROWS) === reel);
+      paths = paths.flatMap((path) => spots.map((spot) => [...path, spot]));
+    }
+    return paths.map((cells, i): Way => {
+      total += line.pays / line.ways;
+      return { line, number: i + 1, cells, total };
+    });
+  });
+  if (ways.length <= most) return ways;
+  return Array.from({ length: most }, (_, i) => ways[Math.ceil(((i + 1) * ways.length) / most) - 1]);
 }
 
 export function countSymbol(grid: Grid, symbol: SlotSymbol): number {

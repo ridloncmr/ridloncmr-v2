@@ -38,6 +38,7 @@
                   [class.blurred]="cell.isBlurred"
                   [class.win]="cell.isWin"
                   [class.dim]="cell.isDim"
+                  [style.animation]="countTotal() ? 'none' : null"
                   >{{ art[cell.symbol] }}</span
                 >
               }
@@ -46,10 +47,16 @@
           }
           <span class="edge">{{ edge }}</span>
         </div>
+        @if (line(); as line) {
+          <app-slots-line [line]="line" [way]="line.way" [amount]="line.amount" />
+        }
       }
       <!-- By spin, so each one starts over -->
       @for (cost of cost() ? [cost()!] : []; track cost.spin) {
         <span class="taken" aria-hidden="true">-{{ cost.amount | number }}</span>
+      }
+      @if (countTotal(); as count) {
+        <app-casino-payout [payout]="count" [style.--power]="count.power" />
       }
       @if (session.payout(); as payout) {
         <app-casino-payout [payout]="payout" />
