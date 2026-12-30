@@ -109,6 +109,8 @@ interface Title {
   goal: string;
   /** What it does. */
   effect: string;
+  /** The same without what you start with, for a Fake ID. Only if that's any different. */
+  ongoing?: string;
   rules: TitleRules;
   isEarned(moment: Moment): boolean;
   /** How far along you are, for the ones that take more than a night. */
@@ -116,6 +118,7 @@ interface Title {
 }
 
 const FIRST_HOUR = 12;
+const CLOSING_TIME = 8 * FIRST_HOUR;
 const LADY_LUCK = HOUSE_SCORES.find(({ name }) => name === 'LADY LUCK')!.chips;
 
 /** What you walked out with on your own terms, or 0. */
@@ -158,6 +161,7 @@ const KINDS = {
     bio: 'The ATM knows your birthday.',
     goal: 'Go broke 5 times.',
     effect: 'Starts with 500 chips. From the 3rd loss in a row, losses come back until you win.',
+    ongoing: 'From the 3rd loss in a row, losses come back until you win.',
     rules: {
       chips: 500,
       refund: ({ slump }) => (slump >= 3 ? { share: 1, label: 'refund' } : undefined),
@@ -181,6 +185,7 @@ const KINDS = {
     bio: 'Tips the valet. Doesn’t have a car.',
     goal: 'Win 1,000 chips in one round.',
     effect: 'Starts with 1,500 chips. Every win and loss counts double, as far as you can cover it.',
+    ongoing: 'Every win and loss counts double, as far as you can cover it.',
     rules: { chips: 1500, isDoubled: true },
     isEarned: ({ round }) => !!round && round.total >= 1000,
   },
@@ -205,6 +210,7 @@ const KINDS = {
     bio: 'There’s a nacho in every pocket. Two are load-bearing.',
     goal: 'Buy 25 snacks.',
     effect: 'Starts with 800 chips and a free mystery basket. Carries 4 snacks.',
+    ongoing: 'Carries one more snack.',
     rules: { chips: 800, snacks: ['mystery'], traySize: 4 },
     ...counted(25, ({ bought }) => bought),
   },
@@ -213,6 +219,7 @@ const KINDS = {
     bio: 'Two stars. Would be poisoned again.',
     goal: 'Try 9 different snacks.',
     effect: 'The first restock every hour is free. Carries 2 snacks.',
+    ongoing: 'The first restock every hour is free. Carries one less snack.',
     rules: { hasFreeRestock: true, traySize: 2 },
     ...counted(9, ({ tried }) => tried.length),
   },
@@ -224,7 +231,8 @@ const KINDS = {
     rules: {
       winBonus: ({ streak }) => (streak >= 3 ? { share: 0.25, label: '+25%' } : undefined),
     },
-    isEarned: ({ round, run }) => !!round && run.streak >= 5,
+    // Not the streak, which a pair of socks can build out of losses
+    isEarned: ({ round, run }) => !!round && run.wins >= 5,
   },
   earlybird: {
     name: 'Early Bird',
@@ -244,6 +252,7 @@ const KINDS = {
     bio: 'Has work in the morning. Has had work in the morning for years.',
     goal: 'Still have chips at 2 AM.',
     effect: 'Starts with 750 chips. Every hour pays 5% of the most you’ve had.',
+    ongoing: 'Every hour pays 5% of the most you’ve had.',
     rules: { chips: 750, hourly: 0.05 },
     isEarned: ({ round, run, end }) => !!round && !end && run.rounds >= 6 * FIRST_HOUR,
   },
@@ -290,8 +299,11 @@ const KINDS = {
     bio: 'Was never here. Left a coat.',
     goal: 'Last until 4 AM without spending anything at concessions.',
     effect: 'Can’t buy snacks. Gets a random one at the door, and another every hour.',
+    ongoing: 'Can’t buy snacks. Gets a random one on the hour.',
     rules: { hasGifts: true, closed: '“Did you hear something?” says the cashier, looking right through you.' },
-    isEarned: ({ end, run }) => end?.type === 'vault' && !run.night.hasSpent,
+    // Emptying the vault ends the night too, but that isn't lasting until 4 AM
+    isEarned: ({ end, run }) =>
+      end?.type === 'vault' && run.rounds >= CLOSING_TIME && !run.night.hasSpent,
   },
   whale: {
     name: 'Whale',
@@ -342,6 +354,23 @@ export const NO_CAREER: Career = {
 
 export function isTitle(id: unknown): id is TitleId {
   return TITLE_IDS.includes(id as TitleId);
+}
+
+/**
+ * Titles a Fake ID can't have. The House would be too much, and the rest only change what you start with,
+ * so there would be nothing left of them.
+ */
+const NEVER_FAKED: TitleId[] = ['house', 'whale', 'tourist', 'comeback', 'legend'];
+
+/** Who a Fake ID could say you are, at a time in rounds. */
+export function fakeable(rounds: number, except: readonly (TitleId | undefined)[]): TitleId[] {
+  return TITLE_IDS.filter(
+    (id) =>
+      !NEVER_FAKED.includes(id) &&
+      !except.includes(id) &&
+      // After the first hour, all it does is cost you
+      (id !== 'earlybird' || rounds < FIRST_HOUR),
+  );
 }
 
 /** Everything that something just earned you, apart from what you already have. */

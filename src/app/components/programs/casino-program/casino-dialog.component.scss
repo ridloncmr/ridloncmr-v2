@@ -1,0 +1,88 @@
+@use 'mixins' as *;
+
+dialog {
+  box-sizing: border-box;
+  width: min(60ch, 100vw - 2 * var(--space-3));
+  max-width: none;
+  max-height: calc(100dvh - 2 * var(--space-3));
+  padding: var(--space-3) 2ch;
+  overflow-y: auto;
+  border: 2px dashed var(--dialog-color, var(--color-accent-alt));
+  outline: none; // it has the focus the whole time, so there's nothing to point out
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  font: inherit;
+  line-height: 1.4;
+
+  &::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+
+  @include below(sm) {
+    font-size: var(--text-sm);
+  }
+}
+
+h2 {
+  margin: 0 0 var(--space-2);
+  color: var(--dialog-color, var(--color-accent-alt));
+  font: inherit;
+  font-weight: var(--weight-bold);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.choices {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-3) 0;
+}
+
+.group {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+button {
+  @include focus-ring;
+  padding: var(--space-1) 1ch;
+  border: 2px solid;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover:enabled {
+      background: var(--color-highlight);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.choice {
+  border: 2px dashed var(--color-border);
+  color: inherit;
+  text-align: left;
+
+  span {
+    display: block;
+    font-size: var(--text-sm);
+  }
+}
+
+.picked {
+  border: 2px solid var(--color-success);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) 2ch;
+  margin-top: var(--space-3);
+}

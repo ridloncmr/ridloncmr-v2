@@ -15,16 +15,18 @@ import { SlotsProgramComponent } from '../slots-program/slots-program.component'
 import { ThreeCardProgramComponent } from '../three-card-program/three-card-program.component';
 import { DeucesProgramComponent } from '../video-poker-program/deuces-program.component';
 import { JacksProgramComponent } from '../video-poker-program/jacks-program.component';
+import { CasinoDialogsComponent } from './casino-dialogs.component';
 import { CasinoFloorComponent } from './casino-floor.component';
 import { CasinoTitlePickerComponent } from './casino-title-picker.component';
 import { CasinoTitlesComponent } from './casino-titles.component';
-import { clock, LAST_ROUND, ROUNDS_PER_HOUR, traySize } from './casino-run';
+import { clock, LAST_ROUND, ROUNDS_PER_HOUR, traySize, VAULT } from './casino-run';
 import { CasinoRunService, NAME_LENGTH } from './casino-run.service';
 import { ConcessionsComponent } from './concessions.component';
 import { PlaceId } from './floor-map';
 import { TIERS } from './perks';
 import { isTable, TableId, tableName } from './tables';
 import { isTitle, TitleId, TITLES } from './titles';
+import { TRINKET_SLOTS } from './trinkets';
 
 const GAMES: Record<TableId, Type<BaseProgramComponent>> = {
   holdem: HoldemProgramComponent,
@@ -56,6 +58,8 @@ const VAULT_ART = `
 
 /** Shows what earning a title looks like. Only in development. */
 const TEST_KEY = '`';
+/** Holds a drawing. It's the same key, with Shift. */
+const DRAWING_KEY = '~';
 
 type Screen = 'title' | 'create' | 'floor' | 'concessions' | 'cashier';
 
@@ -66,6 +70,7 @@ type Panel = 'help' | 'titles' | 'scores';
   selector: 'app-casino-program',
   imports: [
     CasinoBustedComponent,
+    CasinoDialogsComponent,
     CasinoFloorComponent,
     CasinoLeaderboardComponent,
     CasinoNewsComponent,
@@ -103,6 +108,10 @@ export class CasinoProgramComponent extends BaseProgramComponent {
     if (screen === 'title' || screen === 'create') return screen;
     return this.run()?.at ? 'table' : screen;
   });
+  /** In the middle of a night, so there can be dialogs. */
+  protected readonly isPlaying = computed(() =>
+    ['table', 'floor', 'concessions', 'cashier'].includes(this.view()),
+  );
   protected readonly game = computed(() => {
     const at = this.run()?.at;
     return at ? GAMES[at] : null;
@@ -114,6 +123,10 @@ export class CasinoProgramComponent extends BaseProgramComponent {
   protected readonly busted = computed(() => {
     const ending = this.casino.ending();
     return ending?.type === 'busted' ? ending.run : undefined;
+  });
+  protected readonly isEmptied = computed(() => {
+    const ending = this.casino.ending();
+    return ending?.type === 'vault' && ending.isEmptied;
   });
   protected readonly time = computed(() => clock(this.run()!));
   protected readonly hotTable = computed(() => tableName(this.run()!.hot));
@@ -131,6 +144,8 @@ export class CasinoProgramComponent extends BaseProgramComponent {
   protected readonly nameLength = NAME_LENGTH;
   protected readonly startingChips = STARTING_CHIPS;
   protected readonly lastRound = LAST_ROUND;
+  protected readonly vault = VAULT;
+  protected readonly trinketSlots = TRINKET_SLOTS;
   protected readonly roundsPerHour = ROUNDS_PER_HOUR;
   protected readonly traySize = computed(() => traySize(this.run() ?? {}));
   protected readonly buttonText = buttonText;
@@ -165,7 +180,14 @@ export class CasinoProgramComponent extends BaseProgramComponent {
     { key: 't', label: 'Titles', run: () => this.toggle('titles') },
     { key: 's', label: 'Scores', run: () => this.toggle('scores') },
     { key: 'q', label: 'Quit', run: () => this.exitProgram() },
-    ...(this.casino.isDev ? [{ key: TEST_KEY, label: 'Test', run: () => this.casino.testNews() }] : []),
+    ...(this.casino.isDev
+      ? [
+          { key: TEST_KEY, label: 'Test', run: () => this.casino.testNews() },
+          ...(this.isPlaying()
+            ? [{ key: DRAWING_KEY, label: 'Drawing', run: () => this.casino.testDrawing() }]
+            : []),
+        ]
+      : []),
   ]);
 
   constructor() {
@@ -202,6 +224,7 @@ export class CasinoProgramComponent extends BaseProgramComponent {
     if (this.view() === 'table') {
       // The game has its own keys
       if (this.casino.isDev && key === TEST_KEY) this.casino.testNews();
+      if (this.casino.isDev && key === DRAWING_KEY) this.casino.testDrawing();
       return;
     }
     [...this.actions(), ...this.menu()].find((action) => action.key === key)?.run();

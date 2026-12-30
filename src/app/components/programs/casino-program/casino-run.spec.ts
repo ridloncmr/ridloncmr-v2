@@ -157,7 +157,7 @@ describe('casino run', () => {
   });
 
   it('keeps legendary ones rare', () => {
-    const rolls = Array.from({ length: 2000 }, (_, i) => rollPerk([], () => i / 2000));
+    const rolls = Array.from({ length: 2000 }, (_, i) => rollPerk([], () => i / 2000)!);
     const share = (tier: string) =>
       rolls.filter((id) => PERKS[id].tier === tier).length / rolls.length;
     for (const [tier, { odds }] of Object.entries(TIERS)) {

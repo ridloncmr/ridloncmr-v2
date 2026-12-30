@@ -1,5 +1,8 @@
 <!-- At the tables too, since that's where most of them happen -->
 <app-casino-news />
+@if (isPlaying()) {
+  <app-casino-dialogs />
+}
 @if (view() === 'table') {
   <ng-container *ngComponentOutlet="game()" />
 } @else {
@@ -9,7 +12,7 @@
     @if (view() === 'floor' || view() === 'concessions' || view() === 'cashier') {
       <div class="sheet">
         <span><b>{{ run.name }}</b> {{ roleName() }}</span>
-        <span>{{ time() }} ({{ run.rounds }}/{{ lastRound }})</span>
+        <span>{{ time() }} {{ run.isStopped ? '[stopped]' : '' }} ({{ run.rounds }}/{{ lastRound }})</span>
         <span>Bankroll <b>{{ run.chips | number }}</b></span>
         <span>Hot: <b class="hot">{{ hotTable() }}</b></span>
         @if (run.sock) {
@@ -17,6 +20,9 @@
         }
         <!-- The floor has them under the log -->
         @if (view() !== 'floor') {
+          @if (casino.trinkets().length) {
+            <app-casino-perks [perks]="casino.trinkets()" [isBelow]="true" />
+          }
           <app-casino-perks [perks]="casino.perks()" [isBelow]="true" />
         }
       </div>
@@ -86,6 +92,12 @@
           “Cash out? That’s the whole night.
           You don’t get to come back in.”
         </p>
+        @if (run()!.pig) {
+          <p class="warning">
+            She looks at the pig. The pig looks at her. “We don’t count those. Whatever’s in there stays in there.” That’s
+            {{ run()!.pig | number }} chips.
+          </p>
+        }
       } @else {
         <p>“You haven’t bet anything,” says the cashier. “This is just your money. I’d be handing you your money.”</p>
       }
@@ -94,10 +106,17 @@
       <div class="vault" role="status">
         <pre class="banner safe" role="img" aria-label="An empty vault with an IOU from management">{{ vaultArt }}</pre>
         <div class="won">*** YOU BANKRUPTED THE CASINO ***</div>
-        <p>
-          It’s 4 AM. The vault is empty, except for the note. {{ lastRound }} rounds. Nobody should be playing this that
-          long. We mean that with love.
-        </p>
+        @if (isEmptied()) {
+          <p>
+            It isn’t 4 AM yet. It doesn’t matter. All {{ vault | number }} chips are yours, and there’s nothing left to play
+            for but the carpet. Nobody wants the carpet.
+          </p>
+        } @else {
+          <p>
+            It’s 4 AM. The vault is empty, except for the note. {{ lastRound }} rounds. Nobody should be playing this that
+            long. We mean that with love.
+          </p>
+        }
         <p>You walk out with {{ banked()!.score.chips | number }} chips. The pit boss holds the door. He isn’t mad. He’s updating his résumé.</p>
         @if (banked()!.stats; as stats) {
           <app-casino-stats [stats]="stats" [peak]="banked()!.peak" />
@@ -143,11 +162,22 @@
         }
       </p>
       <p>
+        You also have {{ trinketSlots }} pockets for trinkets. Each one breaks a rule, all night, and some of them get along a
+        little too well. The <b class="cursed">cursed</b> ones don’t come off, unless you pay the stand to take them. The stand
+        buys the rest. It doesn’t sell any. For that, look for someone with a <b class="trinket">!</b> on the floor. They
+        don’t wait forever.
+      </p>
+      <p>
+        There’s a drawing at 10 PM, midnight and 2 AM. Every round with a real bet is a ticket, and a real bet is at least 5%
+        of your chips. If someone else wins, go and ask what they want for it.
+      </p>
+      <p>
         Bonuses hit your winnings one at a time, and each one builds on the last. A x2 and a x10 make a x20. Yes, really. They go off on their own, at any table. Hover or tap one to see what it’s waiting for. Breaking even isn’t a win. It isn’t a loss either. It’s a Tuesday.
       </p>
       <p>
         Cash out at the cashier any time to put your chips on the board. Make it {{ lastRound }} rounds and you break the
-        bank, which does it for you. Go broke and you get nothing.
+        bank, which does it for you. So does winning all {{ vault | number }} chips in the vault, whatever time it is. Go broke
+        and you get nothing.
       </p>
       <p>
         Titles change the rules of a night. You start without one, and earn them by playing. Most only take one good

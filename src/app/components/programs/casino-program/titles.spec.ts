@@ -127,7 +127,8 @@ describe('titles', () => {
       expect(earned({ round: { ...round, total: 1000 } })).toEqual(['highroller']);
       expect(earned({ round: { ...round, staked: 900 } })).toEqual(['daredevil']);
       expect(earned({ round: { ...round, isJackpot: true } })).toEqual(['lucky']);
-      expect(earned({ round, run: run({ streak: 5 }) })).toEqual(['hothand']);
+      expect(earned({ round, run: run({ wins: 5 }) })).toEqual(['hothand']);
+      expect(earned({ round, run: run({ streak: 5, wins: 0 }) })).toEqual([]);
       expect(earned({ round, run: run({ rounds: 72 }) })).toEqual(['nightowl']);
     });
 
@@ -162,7 +163,10 @@ describe('titles', () => {
       const clean = night({ losses: 0, wonAt: ['keno'] });
       expect(earned({ end: cashed(900), run: run({ night: clean }) }, { titles })).toEqual(['coward']);
       expect(earned({ end: cashed(105_001) }, { titles })).toEqual(['whale', 'legend']);
-      expect(earned({ end: vault(9999), run: run({ night: night({ hasSpent: false }) }) }, { titles })).toEqual(['ghost']);
+      const spotless = night({ hasSpent: false });
+      expect(earned({ end: vault(9999), run: run({ rounds: 96, night: spotless }) }, { titles })).toEqual(['ghost']);
+      // It has to be 4 AM
+      expect(earned({ end: vault(9999), run: run({ night: spotless }) }, { titles })).toEqual([]);
       expect(earned({ end: vault(10_000) }, { titles })).toEqual(['house']);
     });
   });

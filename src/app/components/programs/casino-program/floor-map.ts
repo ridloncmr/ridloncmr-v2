@@ -120,6 +120,8 @@ export class FloorMap {
   readonly blocks: Block[];
   /** Just inside the front door. */
   readonly entrance: Point;
+  /** A door in the left wall that nobody will tell you about. It has no block, so it isn't a place. */
+  readonly bathroom: { door: Point; outside: Point };
   /** The walls and the carpet, without the blocks. */
   readonly carpet: string;
   /** All of the carpet. */
@@ -130,7 +132,9 @@ export class FloorMap {
     readonly width: number,
     readonly height: number,
     spots: Record<PlaceId, [shape: Shape, x: number, y: number]>,
+    bathroomRow: number,
   ) {
+    this.bathroom = { door: { x: 0, y: bathroomRow }, outside: { x: 1, y: bathroomRow } };
     this.entrance = { x: Math.floor((width - 1) / 2), y: height - 2 };
     this.carpet = drawCarpet(width, height, this.entrance.x);
 
@@ -213,7 +217,7 @@ export const WIDE_FLOOR = new FloorMap(84, 24, {
   keno: ['bottomLeft', 1, 18],
   concessions: ['octagon', 25, 8],
   cashier: ['bottomRight', 67, 18],
-});
+}, 15);
 
 /** The narrow one with less carpet, for phones that are short as well. */
 export const SHORT_FLOOR = new FloorMap(51, 22, {
@@ -226,7 +230,7 @@ export const SHORT_FLOOR = new FloorMap(51, 22, {
   keno: ['bottomLeft', 1, 16],
   concessions: ['octagon', 18, 5],
   cashier: ['bottomRight', 34, 16],
-});
+}, 14);
 
 /** Narrow enough for a phone. */
 export const NARROW_FLOOR = new FloorMap(51, 28, {
@@ -239,7 +243,7 @@ export const NARROW_FLOOR = new FloorMap(51, 28, {
   keno: ['bottomLeft', 1, 22],
   concessions: ['octagon', 19, 7],
   cashier: ['bottomRight', 34, 22],
-});
+}, 17);
 
 export function isSame(a: Point, b: Point): boolean {
   return a.x === b.x && a.y === b.y;

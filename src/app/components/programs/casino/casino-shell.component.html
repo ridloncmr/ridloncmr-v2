@@ -44,6 +44,11 @@
     </div>
     <ng-content />
 
+    @if (casino.seat?.trinkets()?.length) {
+      <div class="status trinkets">
+        <app-casino-perks [perks]="casino.seat!.trinkets()" />
+      </div>
+    }
     <div class="status">
       <span>Bankroll <b class="bankroll">{{ casino.bankroll() | number }}</b></span>
       @if (casino.seat; as seat) {
@@ -92,6 +97,9 @@
       <ng-container [ngTemplateOutlet]="payTableRows" [ngTemplateOutletContext]="{ table: payTable() }" />
     }
     @if (casino.seat; as seat) {
+      @for (perk of seat.trinkets(); track perk.name) {
+        <p><b [style.color]="perk.color">{{ perk.name }}.</b> {{ perk.text }} {{ perk.note }}</p>
+      }
       @for (perk of seat.perks(); track perk.name) {
         <p><b [style.color]="perk.color">{{ perk.name }}.</b> {{ perk.text }}</p>
       }

@@ -1,0 +1,33 @@
+.tickets {
+  margin: var(--space-3) 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 7ch 1fr 4ch;
+
+  > :nth-child(2) {
+    overflow: hidden;
+    color: var(--color-text-subtle);
+    white-space: nowrap;
+  }
+
+  > :last-child {
+    text-align: right;
+  }
+}
+
+.lit {
+  background: var(--color-accent-alt);
+  color: var(--color-bg);
+
+  > :nth-child(2) {
+    color: inherit;
+  }
+}
+
+// Holds its height, so the button doesn't move when the winner shows up
+.winner {
+  min-height: 5lh;
+  text-align: center;
+}

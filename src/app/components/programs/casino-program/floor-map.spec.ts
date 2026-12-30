@@ -26,6 +26,17 @@ describe.each<[string, FloorMap]>([
     expect(stuck).toEqual([map.entrance]);
   });
 
+  it('has a bathroom in the left wall, between Slots and Keno', () => {
+    const { door, outside } = map.bathroom;
+    const [slots, keno] = [map.blockFor('slots'), map.blockFor('keno')];
+    expect(door.x).toBe(0);
+    expect(door.y).toBeGreaterThanOrEqual(slots.y + slots.rows.length);
+    expect(door.y).toBeLessThan(keno.y);
+    expect(map.carpet.split('\n')[door.y][0]).toBe('|');
+    expect(map.blockAt(door)).toBeUndefined();
+    expect(map.findPath(map.entrance, outside).at(-1)).toEqual(outside);
+  });
+
   it('keeps the blocks inside the walls and off each other', () => {
     const taken = new Set<string>();
     for (const { x, y, rows } of map.blocks) {

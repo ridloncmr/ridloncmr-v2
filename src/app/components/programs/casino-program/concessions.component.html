@@ -32,3 +32,24 @@
 } @empty {
   <p>Empty. Like the promise of a hot meal.</p>
 }
+
+<div class="heading">Your pockets ({{ pockets().length }} of {{ trinketSlots }})</div>
+@for (trinket of pockets(); track trinket.id) {
+  <div class="held">
+    <span>
+      <b [style.color]="trinket.color">{{ trinket.name }}{{ trinket.isCursed ? ' (cursed)' : '' }}.</b> {{ trinket.text }} {{ trinket.note }}
+      @if (trinket.problem) {
+        <span class="problem">{{ trinket.problem }}</span>
+      }
+    </span>
+    <button
+      type="button"
+      class="toss"
+      [disabled]="trinket.problem"
+      [attr.aria-label]="trinket.button + ', ' + trinket.name"
+      (click)="casino.removeTrinket(trinket.id)"
+    >{{ trinket.button }}</button>
+  </div>
+} @empty {
+  <p>{{ pocketsEmpty }}</p>
+}

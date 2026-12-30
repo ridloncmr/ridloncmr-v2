@@ -4,16 +4,40 @@ import { EndedRun } from '../casino/casino-busted.component';
 import { BankedRun } from '../casino/casino-leaderboard.component';
 import { signed } from '../casino/casino-payout';
 import { CasinoGame, Extra } from '../casino/casino-rules';
-import { ActivePerk, CasinoSeat, SeatedGame, SeatedHand } from '../casino/casino-seat';
+import { ActivePerk, CasinoSeat, SeatedGame, SeatedHand, SeatedPlayer } from '../casino/casino-seat';
 import { brokeMessage } from '../casino/casino-session';
 import { addRound } from '../casino/casino-stats';
 import { addScore, leaderboard, Score } from '../casino/casino-storage';
 import * as casino from './casino-run';
-import { AMBIENCE, ARRIVAL, BIG_WIN, LEGENDARY, NEW_HOUR, RETURN, TOSSED } from './flavor';
+import { DRAWING_ROUNDS, nextDrawing, Prize, testDrawing } from './drawing';
+import { endOffer, Host, Offer, offersFor } from './encounters';
+import {
+  AMBIENCE,
+  ARRIVAL,
+  ARRIVALS,
+  BIG_WIN,
+  BLENDED,
+  DECLINED,
+  ENTRANT_NAMES,
+  FORGOT,
+  LEGENDARY,
+  LENT,
+  NEW_HOUR,
+  REMOVED,
+  RETURN,
+  RETURN_PITCH,
+  SOLD,
+  TOSSED,
+  WINNER_LINES,
+  YOU_WIN_LINE,
+} from './flavor';
 import { PlaceId } from './floor-map';
 import { HOUSE_SCORES } from './house-scores';
-import { describePerk, HOT_COLOR, PerkId, PERKS, TIERS } from './perks';
+import { describePerk, HOT_COLOR, Perk, PerkId, PERKS, TIERS, usesLeft } from './perks';
 import { TableId, tableName } from './tables';
+import * as trades from './trades';
+import { describeTrinket } from './trinket-status';
+import { copies, CURSE_COLOR, isCursed, TRINKET_COLOR, TrinketId, trinketColor, TRINKETS } from './trinkets';
 import { Career, isTitle, Moment, newTitles, readCareer, TITLE_IDS, TitleId, TITLES } from './titles';
 
 const STORAGE_KEY = 'casino';
@@ -37,8 +61,15 @@ export interface LogLine {
 export type Ending =
   | { type: 'busted'; run: EndedRun }
   /** The vault is empty. The score is already saved, and the leaderboard comes next. */
-  | { type: 'vault'; banked: BankedRun }
+  | { type: 'vault'; banked: BankedRun; isEmptied: boolean }
   | { type: 'banked'; banked: BankedRun };
+
+/** What's in the way of everything else. */
+export type Dialog =
+  | { type: 'drawing' }
+  | { type: 'blender' }
+  | { type: 'offer'; host: Host }
+  | { type: 'notice'; heading: string; lines: string[]; items?: TrinketId[] };
 
 /** What a table keeps from one visit to the next. */
 interface SavedTable {
@@ -58,6 +89,7 @@ export class CasinoRunService extends CasinoSeat {
   readonly career = signal(this.saved.career);
   readonly isDev = inject(CASINO_DEV);
   private tests = 0;
+  private testedDrawings = 0;
   /** Who you can play as. */
   readonly unlocked: Signal<readonly TitleId[]> = this.isDev
     ? signal(TITLE_IDS)
@@ -66,6 +98,8 @@ export class CasinoRunService extends CasinoSeat {
   readonly sock = signal(this.saved.sock);
   /** Titles you just earned and haven't been told about, first come first. */
   readonly news = signal<readonly TitleId[]>([]);
+  /** What to tell you at the table about the floor, first come first. */
+  readonly calls = signal<readonly string[]>([]);
   /** What you last called yourself. */
   readonly name = signal(this.saved.name);
 
@@ -81,6 +115,30 @@ export class CasinoRunService extends CasinoSeat {
       mine: this.scores().includes(score),
     })),
   );
+
+  private readonly player = signal<SeatedPlayer | undefined>(undefined);
+  /** There's a hand or a payout going, so nothing can change what you're carrying. */
+  readonly isBusy = computed(() => !!this.player()?.isBusy());
+  override readonly isOnHold = computed(() => !!this.run()?.raffle.held);
+  override readonly locked = computed(() => {
+    const run = this.run();
+    const left = run ? casino.lossesToLeave(run) : 0;
+    return left ? `${left} ${left === 1 ? 'loss' : 'losses'} left` : undefined;
+  });
+
+  readonly offers = computed(() => {
+    const run = this.run();
+    return run ? offersFor(run) : {};
+  });
+  private readonly opened = signal<Dialog | undefined>(undefined);
+  /** A drawing waits for the hand to end, and for you to hear about any titles. The rest you asked for. */
+  readonly dialog = computed((): Dialog | undefined => {
+    const run = this.run();
+    if (!run || this.isBusy()) return undefined;
+    const opened = this.opened();
+    if (opened && !(opened.type === 'offer' && !this.offers()[opened.host])) return opened;
+    return run.raffle.held && !this.news().length ? { type: 'drawing' } : undefined;
+  });
 
   readonly isOver = computed(() => {
     const run = this.run();
@@ -110,15 +168,31 @@ export class CasinoRunService extends CasinoSeat {
         ? [{ name: title.name.toUpperCase(), text: title.effect + sock, color: casino.TITLE_COLOR }]
         : []),
       ...(run.at === run.hot && share ? [hot] : []),
-      ...run.perks.map((perk) => ({
+      ...this.held(run).map((perk) => ({
         name: PERKS[perk.id].name,
-        text: describePerk(perk),
+        text: describePerk(perk, copies(run, 'waistband')),
         color: TIERS[PERKS[perk.id].tier].color,
         status: PERKS[perk.id].status(perk, run.streak),
         left: perk.left,
       })),
     ];
   });
+
+  override readonly trinkets = computed((): ActivePerk[] => {
+    const run = this.run();
+    if (!run) return [];
+    return run.trinkets.map((id) => ({
+      ...describeTrinket(run, id),
+      ...(id === 'blender' && { open: () => this.openBlender() }),
+    }));
+  });
+  /** How many empty pockets are waiting for Vince to come back. */
+  readonly lentSlots = computed(() => (this.run()?.loan ? 1 : 0));
+
+  /** What you're carrying, with how often each still works. */
+  private held(run: casino.Run): Perk[] {
+    return run.perks.map((perk) => usesLeft(perk, copies(run, 'waistband')));
+  }
 
   // The night
 
@@ -135,7 +209,7 @@ export class CasinoRunService extends CasinoSeat {
     );
     // You get it back from a night you didn't play
     const last = this.run();
-    const brought = this.sock() + (last && !last.rounds ? (last.brought ?? 0) : 0);
+    const brought = this.sock() + (last && !last.played ? (last.brought ?? 0) : 0);
     this.sock.set(0);
     const run = casino.newRun(this.name(), role, Math.random, brought);
     this.ending.set(undefined);
@@ -148,6 +222,9 @@ export class CasinoRunService extends CasinoSeat {
       this.say(`You empty your sock on the counter: ${chips} chips.`, casino.TITLE_COLOR);
     }
     this.sayHot(run);
+    this.sayNextDrawing(run);
+    this.calls.set([]);
+    this.opened.set(undefined);
     for (const { id } of run.perks) {
       this.sayPerk('On the house', id);
       this.tried(id);
@@ -158,7 +235,9 @@ export class CasinoRunService extends CasinoSeat {
   resume(): void {
     this.say(casino.pick(RETURN));
     const run = this.run();
-    if (run) this.sayHot(run);
+    if (!run) return;
+    this.sayHot(run);
+    if (!run.at && casino.isOver(run)) this.endNight(run);
   }
 
   cashOut(): void {
@@ -169,6 +248,12 @@ export class CasinoRunService extends CasinoSeat {
   showBoard(): void {
     const ending = this.ending();
     if (ending?.type === 'vault') this.ending.set({ type: 'banked', banked: ending.banked });
+  }
+
+  /** The casino has nothing left to play with. */
+  private endNight({ chips }: casino.Run): void {
+    const isEmptied = chips >= casino.VAULT;
+    this.ending.set({ type: 'vault', banked: this.bank('vault')!, isEmptied });
   }
 
   closeEnding(): void {
@@ -215,11 +300,132 @@ export class CasinoRunService extends CasinoSeat {
     if (run) this.update(casino.restock(run));
   }
 
+  // Trinkets
+
+  /** Saves what changed between rounds. The table has its own count of the chips. */
+  private change(run: casino.Run): void {
+    this.update(run);
+    this.player()?.setChips(run.chips);
+    // At a table, you get to see it happen first
+    if (!run.at && casino.isOver(run)) this.endNight(run);
+  }
+
+  removeTrinket(id: TrinketId): void {
+    const run = this.run();
+    if (!run) return;
+    const next = trades.removeTrinket(run, id);
+    if (next === run) return;
+    this.say(isCursed(id) ? REMOVED : SOLD);
+    this.change(next);
+  }
+
+  openBlender(): void {
+    if (!this.isBusy() && !this.dialog()) this.opened.set({ type: 'blender' });
+  }
+
+  /** Returns what comes out, if anything does. */
+  blend(using: readonly PerkId[]): PerkId | undefined {
+    const run = this.run();
+    if (!run || this.isBusy()) return undefined;
+    const { run: next, got } = trades.blend(run, using);
+    if (!got) return undefined;
+    this.change(next);
+    this.sayPerk(BLENDED, got);
+    this.tried(got);
+    return got;
+  }
+
+  /** Talks to someone on the floor who has something for you. */
+  meet(host: Host): void {
+    const run = this.run();
+    if (!run || this.dialog()) return;
+    if (this.offers()[host]?.type === 'return') {
+      const { run: next, got } = trades.meetVince(run);
+      this.change(next);
+      if (got) {
+        for (const id of got) this.sayTrinket('Vince gives you', id);
+        if (!got.length) this.say(`Vince: ${FORGOT}`, casino.TITLE_COLOR);
+        const lines = [got.length ? RETURN_PITCH : FORGOT];
+        this.opened.set({ type: 'notice', heading: 'Vince is back', lines, items: got });
+        return;
+      }
+    }
+    this.opened.set({ type: 'offer', host });
+  }
+
+  closeDialog(): void {
+    this.opened.set(undefined);
+  }
+
+  /** Returns whether you got it. If not, it takes something else from you first. */
+  takeOffer(offer: Exclude<Offer, { type: 'ask' }>, item?: TrinketId, payment: trades.Payment = {}): boolean {
+    const run = this.run();
+    const next = run && trades.takeOffer(run, offer, item, payment);
+    if (!next) return false;
+    this.change(next);
+    const prize: Prize = offer.type === 'deal' ? offer.prize : { type: 'trinket', id: item! };
+    this.sayPrize('You got', prize);
+    if (prize.type === 'snack') this.tried(prize.id);
+    return true;
+  }
+
+  /** Lets Vince keep one, or the rest of them. */
+  leaveReturn(item?: TrinketId): void {
+    const run = this.run();
+    if (!run) return;
+    const next = item ? trades.dropReturn(run, item) : run;
+    this.change(item && next.loan?.items?.length ? next : endOffer(next, 'return'));
+  }
+
+  lend(id: TrinketId): void {
+    const run = this.run();
+    if (!run) return;
+    this.change(trades.lend(run, id));
+    this.sayTrinket('You lend Vince', id);
+    this.opened.set({ type: 'notice', heading: 'Vince', lines: [LENT] });
+  }
+
+  // The drawing
+
+  /**
+   * Puts the drawing away. If you won, that's with the prize, or without it if there's no payment. Returns
+   * whether it's settled.
+   */
+  closeDrawing(payment?: trades.Payment): boolean {
+    const run = this.run();
+    const held = run?.raffle.held;
+    const next = held && trades.claimPrize(run, payment);
+    if (!next) return false;
+    const { winner, prize } = held;
+    const { type } = prize;
+    const isYours = winner === 'you';
+    this.sayPrize(`${drawingName(held.round)}. ${ENTRANT_NAMES[winner]} ${isYours ? 'win' : 'wins'}`, prize);
+    if (winner === 'you') this.say(payment ? YOU_WIN_LINE : DECLINED);
+    else this.say(`${ENTRANT_NAMES[winner]}: ${WINNER_LINES[winner][type]}`, casino.TITLE_COLOR);
+    this.sayNextDrawing(next);
+    this.change(next);
+    if (isYours && payment && type === 'snack') this.tried(prize.id);
+    return true;
+  }
+
+  /** Holds one right away, with a different prize or winner every time. */
+  testDrawing(): void {
+    const run = this.run();
+    // Not over one that's real, or while you're looking at something
+    const held = run?.raffle.held;
+    if (!this.isDev || !run || this.dialog() || (held && !held.isTest)) return;
+    this.change(testDrawing(run, this.testedDrawings++, Math.random));
+  }
+
   // The tables
+
+  override seat(player: SeatedPlayer | undefined): void {
+    this.player.set(player);
+  }
 
   sit(at: TableId): void {
     const run = this.run();
-    if (run) this.update({ ...run, at, hasRedealt: false });
+    if (run) this.update({ ...run, at, hasRedealt: false, tableLosses: 0 });
   }
 
   override open(table: string): SeatedGame {
@@ -230,9 +436,10 @@ export class CasinoRunService extends CasinoSeat {
   override save(table: string, game: CasinoGame, chipsBefore: number, extra?: unknown): void {
     const run = this.run();
     if (!run) return;
-    const { chips, peak, hands, shoe } = game;
+    // Games raise the peak before the casino is done with a round, so that isn't theirs to say
+    const { chips, hands, shoe } = game;
     this.tables = { ...this.tables, [table]: { shoe, extra } };
-    this.update({ ...run, chips, peak, hands, chipsBefore });
+    this.update({ ...run, chips, hands, chipsBefore });
   }
 
   /** The table saves it along with the hand. */
@@ -244,29 +451,38 @@ export class CasinoRunService extends CasinoSeat {
     const before = this.run()!;
     const table = id as TableId;
     const { chipsBefore, chips, staked } = hand;
-    const { run, extras, gift } = casino.finishRound(before, { table, ...hand });
+    const { run, extras, gift, finds, outcome, won, arrivals } = casino.finishRound(before, { table, ...hand });
     const total = extras.reduce((sum, { amount }) => sum + amount, chips - chipsBefore);
     // The table saves it along with the chips
-    this.run.set({ ...run, stats: run.stats && addRound(run.stats, staked, total) });
+    this.run.set({ ...run, stats: run.stats && addRound(run.stats, staked, won) });
 
     this.say(
       `${casino.clock(run)} ${tableName(table)}: ${total ? signed(total) : 'even'}.` +
         extras.map(({ name, label, amount }) => ` ${label ? `${name} ${label}` : name}, ${signed(amount)}.`).join(''),
       total > 0 ? 'var(--color-success)' : undefined,
     );
-    if (total >= chipsBefore / 2) this.say(casino.pick(BIG_WIN));
+    if (won >= chipsBefore / 2) this.say(casino.pick(BIG_WIN));
+    for (const id of finds) this.sayPerk('The Coat Raccoon digs up', id);
     if (run.hot !== before.hot) {
-      if (!casino.rulesFor(run).closed) this.say(casino.pick(NEW_HOUR));
+      if (!casino.closedFor(run)) this.say(casino.pick(NEW_HOUR));
       this.sayHot(run);
+      if (run.fakes.length) {
+        const names = run.fakes.map((id) => `the ${TITLES[id].name}`).join(' and ');
+        this.say(`Your Fake ID says you’re ${names} now.`, TRINKET_COLOR);
+      }
     } else if (Math.random() < AMBIENCE_ODDS) this.say(casino.pick(AMBIENCE));
     if (gift) {
       this.sayPerk('Something appears in your hand', gift);
       this.tried(gift);
     }
+    finds.forEach((id) => this.tried(id));
+    for (const type of arrivals) {
+      this.say(ARRIVALS[type]!, type === 'bathroom' ? CURSE_COLOR : TRINKET_COLOR);
+    }
+    this.calls.update((calls) => [...calls, ...arrivals.map((type) => ARRIVALS[type]!)]);
 
-    // Only a win or a loss counts, before any bonuses
-    const isWin = run.streak > before.streak;
-    const isLoss = run.night.losses > before.night.losses;
+    const isWin = outcome === 'win';
+    const isLoss = outcome === 'loss';
     this.career.update((career) => ({
       ...career,
       rounds: career.rounds + 1,
@@ -278,11 +494,7 @@ export class CasinoRunService extends CasinoSeat {
             ? career.blackjackStreak + 1
             : 0,
     }));
-    // With the chips from after the round, which the table hasn't saved yet
-    this.earn({
-      run: { ...run, chips: chipsBefore + total },
-      round: { total, staked, chipsBefore, isJackpot },
-    });
+    this.earn({ run, round: { total: won, staked, chipsBefore, isJackpot } });
     return extras;
   }
 
@@ -302,9 +514,9 @@ export class CasinoRunService extends CasinoSeat {
       const ended = { peak, hands, handName: 'hand', message: saved, lastHand, stats };
       this.ending.set({ type: 'busted', run: ended });
     } else if (casino.isOver(run)) {
-      this.ending.set({ type: 'vault', banked: this.bank('vault')! });
-    } else {
-      this.update({ ...run, at: undefined });
+      this.endNight(run);
+    } else if (!this.locked()) {
+      this.update({ ...run, at: undefined, tableLosses: 0 });
     }
   }
 
@@ -339,6 +551,10 @@ export class CasinoRunService extends CasinoSeat {
     this.news.set([TITLE_IDS[this.tests++ % TITLE_IDS.length]]);
   }
 
+  dismissCall(): void {
+    this.calls.update(([, ...rest]) => rest);
+  }
+
   // The log
 
   say(text: string, color?: string): void {
@@ -356,6 +572,22 @@ export class CasinoRunService extends CasinoSeat {
     if (tier === 'legendary') this.say(LEGENDARY, TIERS[tier].color);
   }
 
+  private sayTrinket(intro: string, id: TrinketId): void {
+    this.say(`${intro}: ${TRINKETS[id].name}.`, trinketColor(id));
+  }
+
+  private sayPrize(intro: string, prize: Prize): void {
+    if (prize.type === 'trinket') this.sayTrinket(intro, prize.id);
+    else if (prize.type === 'snack') this.sayPerk(intro, prize.id);
+    else this.say(`${intro}: ${prizeName(prize)}.`, 'var(--color-success)');
+  }
+
+  private sayNextDrawing(run: casino.Run): void {
+    const { next } = run.raffle;
+    const round = nextDrawing(run);
+    if (next && round) this.sayPrize(`There’s a drawing at ${drawingTime(round)}. The prize`, next);
+  }
+
   private update(run: casino.Run | undefined): void {
     this.run.set(run);
     try {
@@ -366,6 +598,23 @@ export class CasinoRunService extends CasinoSeat {
       // Storage can be blocked. The game still works until the page closes.
     }
   }
+}
+
+export function prizeName(prize: Prize): string {
+  if (prize.type === 'trinket') return TRINKETS[prize.id].name;
+  if (prize.type === 'snack') return PERKS[prize.id].name;
+  return prize.amount === undefined ? 'chips' : `${prize.amount.toLocaleString('en-US')} chips`;
+}
+
+/** Such as "2 AM", or "midnight". */
+export function drawingTime(round: number): string {
+  if (round === DRAWING_ROUNDS[1]) return 'midnight';
+  return casino.clock({ rounds: round }).replace(':00', '');
+}
+
+export function drawingName(round: number): string {
+  const time = drawingTime(round);
+  return `${time[0].toUpperCase()}${time.slice(1)} drawing`;
 }
 
 /** Capital letters, digits and a little punctuation, as it'll look on the board. */

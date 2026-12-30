@@ -13,6 +13,21 @@ export interface ActivePerk {
   status?: string;
   /** How many more times it works, if that's limited. */
   left?: number;
+  /** How it's doing, short enough to go after its name. */
+  tag?: string;
+  /** More about that, in a sentence. */
+  note?: string;
+  isCursed?: boolean;
+  /** What clicking it does, for one that does more than explain itself. */
+  open?: () => void;
+}
+
+/** Whoever is playing at a table. */
+export interface SeatedPlayer {
+  /** In the middle of a hand, or its payout. */
+  readonly isBusy: Signal<boolean>;
+  /** For chips that didn't come from the table. */
+  setChips(chips: number): void;
 }
 
 /** Where a game picks up when you sit down. */
@@ -41,8 +56,16 @@ export interface SeatedHand {
  */
 export abstract class CasinoSeat {
   abstract readonly perks: Signal<ActivePerk[]>;
+  /** The ones that last all night. */
+  abstract readonly trinkets: Signal<ActivePerk[]>;
   /** The casino is out of money, so there won't be another hand. */
   abstract readonly isOver: Signal<boolean>;
+  /** Something is about to interrupt, so there can't be a new hand until it has. */
+  abstract readonly isOnHold: Signal<boolean>;
+  /** Why you can't leave, short enough for a button. */
+  abstract readonly locked: Signal<string | undefined>;
+  /** Lets the casino know who's playing, or that nobody is. */
+  abstract seat(player: SeatedPlayer | undefined): void;
   /** Tables go by their game's storage key. */
   abstract open(table: string): SeatedGame;
   abstract save(table: string, game: CasinoGame, chipsBefore: number, extra?: unknown): void;
@@ -51,6 +74,6 @@ export abstract class CasinoSeat {
   /** Whether you can still have this hand dealt again, in games with cards. */
   abstract readonly canRedeal: Signal<boolean>;
   abstract useRedeal(): void;
-  /** With what finished you off, in case you're broke. */
+  /** Gets up, or ends a night that's over. With what finished you off, in case you're broke. */
   abstract leave(lastHand?: string): void;
 }
