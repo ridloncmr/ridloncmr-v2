@@ -28,7 +28,7 @@
       <div [style.color]="line.color">{{ line.text }}</div>
     }
   </div>
-  <div class="items" [style.--length]="itemsLength()">
-    <app-casino-perks [slots]="traySize" [perks]="casino.perks()" />
+  <div class="items" [class.two-rows]="itemsPerRow() < traySize()" [style.--length]="itemsLength()">
+    <app-casino-perks [slots]="traySize()" [perks]="casino.perks()" />
   </div>
 </div>

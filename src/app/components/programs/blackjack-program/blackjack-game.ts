@@ -159,6 +159,17 @@ export function deal(game: Game): Game {
   return offersInsurance ? { ...dealt, phase: 'insurance' } : checkDealer(dealt);
 }
 
+/** Only before you split, so there are always enough cards left. */
+export function canRedeal({ phase, player, handCount }: Game): boolean {
+  return (phase === 'insurance' || phase === 'playing') && player.length === handCount;
+}
+
+/** Takes back every bet and deals the round again, from what's left of the shoe. */
+export function redeal(game: Game): Game {
+  const bets = game.player.reduce((sum, { bet }) => sum + bet, game.insurance);
+  return deal({ ...game, chips: game.chips + bets, hands: game.hands - game.handCount });
+}
+
 /** Half of every wager. It covers all of your hands or none. */
 export function insuranceCost({ player }: Game): number {
   return player.reduce((sum, { bet }) => sum + bet, 0) / 2;

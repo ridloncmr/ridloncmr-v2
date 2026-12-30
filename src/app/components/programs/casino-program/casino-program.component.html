@@ -1,3 +1,5 @@
+<!-- At the tables too, since that's where most of them happen -->
+<app-casino-news />
 @if (view() === 'table') {
   <ng-container *ngComponentOutlet="game()" />
 } @else {
@@ -6,10 +8,13 @@
   @if (run(); as run) {
     @if (view() === 'floor' || view() === 'concessions' || view() === 'cashier') {
       <div class="sheet">
-        <span><b>{{ run.name }}</b> the {{ roleName() }}</span>
+        <span><b>{{ run.name }}</b> {{ roleName() }}</span>
         <span>{{ time() }} ({{ run.rounds }}/{{ lastRound }})</span>
         <span>Bankroll <b>{{ run.chips | number }}</b></span>
         <span>Hot: <b class="hot">{{ hotTable() }}</b></span>
+        @if (run.sock) {
+          <span>Sock <b>{{ run.sock | number }}</b></span>
+        }
         <!-- The floor has them under the log -->
         @if (view() !== 'floor') {
           <app-casino-perks [perks]="casino.perks()" [isBelow]="true" />
@@ -39,6 +44,11 @@
         @if (run()) {
           <p class="warning">This ends the night you’ve got going. It won’t be scored. It won’t be missed.</p>
         }
+        @if (casino.sock()) {
+          <p class="won">
+            There’s {{ casino.sock() | number }} in your sock from last night. You start with that on top of the usual.
+          </p>
+        }
         <label class="name">
           Who are you?
           <input
@@ -53,16 +63,11 @@
             [value]="casino.name()"
           />
         </label>
-        <fieldset>
-          <legend>And what’s your deal?</legend>
-          @for (option of roles; track option.id) {
-            <label class="role" [class.chosen]="role() === option.id">
-              <input type="radio" name="role" [value]="option.id" [checked]="role() === option.id" (change)="role.set(option.id)" />
-              <span><b>The {{ option.name }}.</b> {{ option.bio }} <span class="perk">{{ option.perk }}</span></span>
-            </label>
-          }
-        </fieldset>
-        <div class="actions"><button type="submit">[Enter] Walk in</button></div>
+        <app-casino-title-picker [unlocked]="casino.unlocked()" [(title)]="role" />
+        <div class="actions walk-in">
+          <button type="submit">[Enter] Walk in</button>
+          <span class="bio"><b>{{ chosen().name }}.</b> {{ chosen().bio }}</span>
+        </div>
       </form>
     }
     @case ('floor') {
@@ -74,7 +79,11 @@
     @case ('cashier') {
       @if (run()?.hands) {
         <p>
-          The cashier counts your {{ run()!.chips | number }} chips twice, sighs once. “Cash out? That’s the whole night.
+          The cashier counts your {{ run()!.chips | number }} chips twice, sighs once.
+          @if (run()!.sock) {
+            Nobody mentions the {{ run()!.sock | number }} in your sock. That’s for next time.
+          }
+          “Cash out? That’s the whole night.
           You don’t get to come back in.”
         </p>
       } @else {
@@ -110,7 +119,7 @@
       }
     </div>
   }
-  <div class="menu">
+  <div class="menu" [class.stuck]="view() === 'create'">
     @for (item of menu(); track item.label) {
       <button type="button" (click)="item.run()">{{ buttonText(item) }}</button>
     }
@@ -127,7 +136,7 @@
         hour the hot table moves and concessions restocks. Stand around all you want. The clock doesn’t care.
       </p>
       <p>
-        You can carry {{ traySize }} snacks. Prices go up with the most chips you’ve ever had, because we saw you had them.
+        You can carry {{ traySize() }} snacks. Prices go up with the most chips you’ve ever had, because we saw you had them.
         From “fine” to “call somebody”:
         @for (tier of tiers; track tier.name) {
           <b [style.color]="tier.color">{{ tier.name }}</b>{{ $last ? '.' : ', ' }}
@@ -140,8 +149,14 @@
         Cash out at the cashier any time to put your chips on the board. Make it {{ lastRound }} rounds and you break the
         bank, which does it for you. Go broke and you get nothing.
       </p>
+      <p>
+        Titles change the rules of a night. You start without one, and earn them by playing. Most only take one good
+        night. Pick one when you walk in.
+      </p>
       <p>The night is saved between visits. Leaving Hold’em, 3-Card or Blackjack mid-hand forfeits your bets.</p>
     </div>
+  } @else if (panel() === 'titles') {
+    <app-casino-titles class="panel" [career]="casino.career()" />
   } @else if (panel() === 'scores') {
     <div class="panel">
       <table>
@@ -152,7 +167,7 @@
           @for (score of casino.board(); track $index) {
             <tr [class.won]="score.mine">
               <td>{{ $index + 1 }}</td>
-              <td>{{ score.name }}</td>
+              <td>{{ score.name }} <span class="as">{{ titleName(score.title) }}</span></td>
               <td>{{ score.chips | number }}</td>
               <td>{{ score.hands | number }}</td>
             </tr>

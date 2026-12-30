@@ -49,6 +49,8 @@ export interface HandResult {
   lastHand: string;
   /** Leaves the result to the hint, for games so quick that most results aren't worth announcing. */
   isQuiet?: boolean;
+  /** It hit a jackpot. */
+  isJackpot?: boolean;
   /** It paid, but less than it cost. That gets a color of its own, and no shaking. */
   isPartial?: boolean;
 }

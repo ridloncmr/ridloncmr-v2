@@ -1,7 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { buttonText } from '../casino/casino-rules';
-import { canRestock, pick, priceOf, restockPrice, TRAY_SIZE, whyNot } from './casino-run';
+import { canRestock, pick, priceOf, restockPrice, rulesFor, traySize, whyNot } from './casino-run';
 import { CasinoRunService } from './casino-run.service';
 import { STAND_GREETINGS } from './flavor';
 import { describePerk, newPerk, PERKS, TIERS } from './perks';
@@ -18,7 +18,9 @@ export class ConcessionsComponent {
   protected readonly casino = inject(CasinoRunService);
 
   protected readonly greeting = pick(STAND_GREETINGS);
-  protected readonly traySize = TRAY_SIZE;
+  /** Why they won't sell you anything, if they won't. */
+  protected readonly closed = computed(() => rulesFor(this.casino.run()!).closed);
+  protected readonly traySize = computed(() => traySize(this.casino.run()!));
   protected readonly items = computed(() => {
     const run = this.casino.run()!;
     return run.stock.map(({ id, isSold }, index) => ({

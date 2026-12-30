@@ -1,0 +1,68 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  max-width: 80ch;
+}
+
+p {
+  margin: 0 0 var(--space-1);
+}
+
+// Scrolls by itself, so the rest of the screen stays where it is
+ul {
+  max-height: min(24rem, 50vh);
+  margin: 0;
+  padding: var(--space-1) 1ch;
+  overflow-y: auto;
+  border: 2px dashed var(--color-border);
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+summary {
+  @include focus-ring;
+  display: grid;
+  grid-template-columns: 18ch 1fr;
+  gap: 0 1ch;
+  padding: 2px 0;
+  list-style: none; // the brackets are enough
+  cursor: pointer;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:hover {
+    background: var(--color-surface-alt);
+  }
+
+  @include below(sm) {
+    grid-template-columns: 1fr;
+  }
+}
+
+b {
+  color: var(--color-accent-alt);
+}
+
+.count {
+  color: var(--color-text-subtle);
+}
+
+.effect {
+  padding: 0 0 var(--space-2) 19ch;
+  color: var(--color-success);
+
+  @include below(sm) {
+    padding-left: 4ch;
+  }
+}
+
+.earned summary {
+  color: var(--color-text-subtle);
+
+  b {
+    color: var(--color-success);
+  }
+}

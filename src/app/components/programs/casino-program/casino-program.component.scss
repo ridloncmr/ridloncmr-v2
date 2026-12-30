@@ -12,6 +12,10 @@
   }
 }
 
+:host(.wide) {
+  max-width: none;
+}
+
 // The big map takes all the room there is
 :host(.roomy) {
   max-width: none;
@@ -122,8 +126,7 @@ p {
   color: var(--color-accent);
 }
 
-.won,
-.perk {
+.won {
   color: var(--color-success);
 }
 
@@ -187,29 +190,53 @@ button {
   text-transform: uppercase;
 }
 
-fieldset {
-  margin: var(--space-4) 0;
-  padding: 0;
-  border: none;
-}
+// The list of titles can be long, so the way in stays on screen
+.walk-in {
+  --menu-height: 0px;
+  position: sticky;
+  bottom: calc(var(--menu-height) - var(--space-1)); // over the terminal's padding
+  z-index: 1;
+  flex-wrap: nowrap;
+  align-items: center;
+  margin: 0;
+  padding: var(--space-2) 0;
+  background: var(--color-bg);
 
-.role {
-  display: flex;
-  align-items: start;
-  gap: 1ch;
-  margin-top: var(--space-2);
-  padding: var(--space-2) 1ch;
-  border: 2px dashed var(--color-border);
-  cursor: pointer;
+  // Under it, where the menu isn't at the top
+  @include below(md) {
+    --menu-height: 2.25rem;
+  }
 
-  input {
-    @include focus-ring;
-    accent-color: var(--color-success);
+  button {
+    flex: none;
   }
 }
 
-.chosen {
-  border-color: var(--color-success);
+.bio {
+  @include below(sm) {
+    font-size: var(--text-xs);
+  }
+}
+
+.stuck {
+  @include below(md) {
+    position: sticky;
+    bottom: calc(-1 * var(--space-1));
+    z-index: 1;
+    box-sizing: border-box;
+    height: 2.25rem;
+    margin: 0;
+    background: var(--color-bg);
+  }
+}
+
+.as {
+  color: var(--color-text-subtle);
+
+  @include below(sm) {
+    display: block;
+    font-size: var(--text-xs);
+  }
 }
 
 .panel {

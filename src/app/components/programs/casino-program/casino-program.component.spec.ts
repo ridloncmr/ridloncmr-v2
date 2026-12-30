@@ -9,6 +9,7 @@ import { parseCards } from '../casino/parse-cards';
 import { CasinoFloorComponent } from './casino-floor.component';
 import { CasinoProgramComponent } from './casino-program.component';
 import { Run } from './casino-run';
+import { CASINO_DEV } from './casino-run.service';
 import { newPerk, PerkId } from './perks';
 
 const saved = () => JSON.parse(localStorage.getItem('casino')!);
@@ -16,6 +17,7 @@ const saved = () => JSON.parse(localStorage.getItem('casino')!);
 describe('CasinoProgramComponent', () => {
   beforeEach(() => {
     localStorage.clear();
+    TestBed.configureTestingModule({ providers: [{ provide: CASINO_DEV, useValue: false }] });
     // No query matches, which gives them the narrow map
     vi.stubGlobal('matchMedia', () => ({
       matches: false,
@@ -56,14 +58,17 @@ describe('CasinoProgramComponent', () => {
           TestBed.tick();
         }
       },
-      /** Walks in as the Regular, who doesn't get a random snack. */
+      /** Walks in without a title. */
       walkIn: (changes: Partial<Run> = {}) => {
         page.press('n');
-        element.querySelector<HTMLInputElement>('[value=regular]')!.click();
         const name = element.querySelector<HTMLInputElement>('.name input')!;
         name.value = 'christian ridlon';
         element.querySelector('form')!.dispatchEvent(new Event('submit'));
         casino.run.set({ ...casino.run()!, hot: 'keno', ...changes });
+        TestBed.tick();
+      },
+      change: (changes: Partial<Run>) => {
+        casino.run.set({ ...casino.run()!, ...changes });
         TestBed.tick();
       },
       sit: (key: string) => {
@@ -89,7 +94,7 @@ describe('CasinoProgramComponent', () => {
   it('starts a night with a name, and lists every game on the floor', () => {
     const { element, text, walkIn } = setup();
     walkIn();
-    expect(text()).toContain('CHRISTIAN the Regular');
+    expect(text()).toContain('CHRISTIAN 8:00 PM');
     expect(text()).toContain('Bankroll 1,000');
     expect(element.querySelectorAll('.block')).toHaveLength(9);
     expect(text()).toContain('* HOT *');
@@ -420,7 +425,7 @@ describe('CasinoProgramComponent', () => {
     press('y');
     expect(run()).toBeDefined();
     press('b');
-    expect(text()).toContain('CHRISTIAN the Regular');
+    expect(text()).toContain('CHRISTIAN 8:00 PM');
   });
 
   it('banks what you cash out', () => {
@@ -474,7 +479,7 @@ describe('CasinoProgramComponent', () => {
     sit('8');
     expect(text()).toContain('Legendary');
     press('1');
-    expect(run()).toMatchObject({ chips: 720, perks: [{ id: 'corndog' }] });
+    expect(run()).toMatchObject({ chips: 650, perks: [{ id: 'corndog' }] });
     press('b');
     expect(text()).toContain('You bought: The Golden Corn Dog (Legendary).');
   });
@@ -483,7 +488,7 @@ describe('CasinoProgramComponent', () => {
     /** Walks in again, and returns what's still there from the last night. */
     const again = (page: ReturnType<typeof setup>, role: string) => {
       page.press('n');
-      page.element.querySelector<HTMLInputElement>(`[value=${role}]`)!.click();
+      page.element.querySelector<HTMLInputElement>(`[value='${role}']`)!.click();
       page.element.querySelector('form')!.dispatchEvent(new Event('submit'));
       TestBed.tick();
       const { chips, peak, hands, rounds, streak, restocks, perks } = page.run();
@@ -498,7 +503,7 @@ describe('CasinoProgramComponent', () => {
       page.sit('3');
       page.playBlackjack(LOSS);
       page.press('c');
-      expect(again(page, 'regular')).toEqual(FRESH);
+      expect(again(page, '')).toEqual(FRESH);
       expect(page.has('app-casino-perks button')).toBe(false);
     });
 
@@ -508,7 +513,7 @@ describe('CasinoProgramComponent', () => {
       page.sit('9');
       page.press('y');
       page.wait(6000);
-      expect(again(page, 'regular')).toEqual(FRESH);
+      expect(again(page, '')).toEqual(FRESH);
       expect(page.has('app-casino-perks button')).toBe(false);
     });
 
@@ -518,17 +523,18 @@ describe('CasinoProgramComponent', () => {
       first.sit('3');
       first.close();
       const second = setup();
-      expect(again(second, 'hustler')).toEqual(FRESH);
+      expect(again(second, '')).toEqual(FRESH);
       expect(second.has('app-casino-perks button')).toBe(false);
     });
 
     it('gives a tourist one snack, whatever they had before', () => {
       const page = setup();
-      page.walkIn(used);
+      page.walkIn({ ...used, chips: 1200 });
       page.sit('9');
-      page.press('y');
+      page.press('y'); // ahead, which makes you a tourist
       page.wait(6000);
       expect(again(page, 'tourist').perks).toHaveLength(1);
+      expect(page.text()).toContain('CHRISTIAN the Tourist');
     });
   });
 
@@ -542,5 +548,185 @@ describe('CasinoProgramComponent', () => {
     sit('4');
     expect(text()).toContain('Mini999');
     expect(text()).toContain('[W]ager 10');
+  });
+
+  describe('titles', () => {
+    const earn = (...titles: string[]) =>
+      localStorage.setItem('casino', JSON.stringify({ career: { titles } }));
+    const walkInAs = (page: ReturnType<typeof setup>, title: string, changes: Partial<Run> = {}) => {
+      page.press('n');
+      page.element.querySelector<HTMLInputElement>(`[value='${title}']`)!.click();
+      page.element.querySelector('form')!.dispatchEvent(new Event('submit'));
+      TestBed.tick();
+      page.change({ hot: 'keno', ...changes });
+    };
+
+    it('starts you with none, and lists what there is to earn', () => {
+      const { element, text, press } = setup();
+      press('n');
+      expect(element.querySelectorAll('.role')).toHaveLength(1);
+      expect(text()).toContain('You’ve earned 0 of 20 titles');
+      press('t');
+      expect(element.querySelectorAll('app-casino-titles li')).toHaveLength(20);
+      expect(text()).toContain('Play 250 rounds. (0/250)');
+    });
+
+    it('has all of them to try in development, without earning them', () => {
+      TestBed.overrideProvider(CASINO_DEV, { useValue: true });
+      const page = setup();
+      page.press('n');
+      expect(page.element.querySelectorAll('.role')).toHaveLength(21);
+      page.press('t');
+      expect(page.text()).toContain('You have 0 of 20');
+      page.element.querySelector<HTMLInputElement>('[value=whale]')!.click();
+      page.element.querySelector('form')!.dispatchEvent(new Event('submit'));
+      TestBed.tick();
+      expect(page.run()).toMatchObject({ role: 'whale', chips: 2000 });
+      expect(saved().career.titles).toEqual([]);
+    });
+
+    it('can test the news in development, even at a table', () => {
+      const real = setup();
+      expect(real.text()).not.toContain('Test');
+      real.press('`');
+      expect(real.has('.toast')).toBe(false);
+      real.close();
+
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [{ provide: CASINO_DEV, useValue: true }] });
+      const page = setup();
+      page.press('`');
+      expect(page.text()).toContain('New title: The Tourist');
+      expect(page.element.querySelectorAll('.confetti span').length).toBeGreaterThan(50);
+      page.press('`');
+      expect(page.text()).toContain('New title: The Coward');
+      page.element.querySelector<HTMLElement>('.toast')!.click();
+      page.wait(300);
+      expect(page.has('.toast')).toBe(false);
+      page.walkIn();
+      page.sit('3');
+      page.press('`');
+      expect(page.has('app-blackjack-program')).toBe(true);
+      expect(page.text()).toContain('New title: The Degenerate');
+      expect(saved().career.titles).toEqual([]);
+    });
+
+    it('tells you when you earn one, keeps it, and says who scored', () => {
+      const first = setup();
+      first.walkIn({ chips: 3000 });
+      first.sit('3');
+      first.playBlackjack(WIN);
+      first.press('l');
+      first.sit('9');
+      first.press('y');
+      expect(first.text()).toContain('New title: The Tourist');
+      expect(saved().career).toMatchObject({ rounds: 1, titles: ['tourist', 'coward', 'earlybird'] });
+      first.wait(7100);
+      expect(first.text()).toContain('New title: The Coward');
+      first.wait(14_100);
+      expect(first.has('.toast')).toBe(false);
+      first.close();
+      const second = setup();
+      second.press('n');
+      expect(second.element.querySelectorAll('.role')).toHaveLength(4);
+    });
+
+    it('lets a card shark have one hand dealt again at each table', () => {
+      earn('cardshark');
+      const page = setup();
+      walkInAs(page, 'cardshark');
+      page.sit('1');
+      page.press('d');
+      expect(page.run().chips).toBe(980);
+      page.press('x');
+      expect(page.run()).toMatchObject({ chips: 980, hands: 1, rounds: 0 });
+      expect(page.text()).not.toContain('Redeal');
+      page.press('c', 'c', 'f');
+      page.wait(8000);
+      expect(page.run()).toMatchObject({ chips: 980, rounds: 1 });
+      page.press('l');
+      for (const [table, cost] of [['2', 10], ['3', 10], ['5', 50]] as const) {
+        const { chips } = page.run();
+        page.sit(table);
+        page.press('d');
+        if (page.text().includes('Cut')) page.press('c');
+        if (!page.text().includes('Redeal')) return; // a blackjack on the deal
+        page.press('x');
+        expect(page.run().chips).toBeGreaterThanOrEqual(chips - cost);
+        expect(page.text()).not.toContain('Redeal');
+        page.change({ at: undefined, chips });
+      }
+    });
+
+    it('starts the next night with the sock, once', () => {
+      earn('coward');
+      const page = setup();
+      walkInAs(page, 'coward', { chips: 10, sock: 340 });
+      page.sit('3');
+      page.playBlackjack(LOSS);
+      page.press('c');
+      expect(page.text()).toContain('That’s 340 chips for next time');
+      expect(saved()).toMatchObject({ scores: [], sock: 340 });
+      page.close();
+      const next = setup();
+      next.press('n');
+      expect(next.text()).toContain('There’s 340 in your sock');
+      next.press('t');
+      next.element.querySelector('form')!.dispatchEvent(new Event('submit'));
+      TestBed.tick();
+      expect(next.run()).toMatchObject({ chips: 1340, peak: 1340, brought: 340 });
+      expect(saved().sock).toBe(0);
+      // Starting over before you play doesn't cost you
+      next.close();
+      const again = setup();
+      again.walkIn();
+      expect(again.run().chips).toBe(1340);
+      again.sit('3');
+      again.playBlackjack(LOSS);
+      again.close();
+      const last = setup();
+      last.walkIn();
+      expect(last.run().chips).toBe(1000);
+    });
+
+    it('gives a pack rat two rows of two', () => {
+      earn('packrat');
+      const page = setup();
+      walkInAs(page, 'packrat', { perks: perks('pretzel', 'corndog', 'cone') });
+      const items = page.element.querySelector('.items')!;
+      expect(items.classList).toContain('two-rows');
+      expect(items.querySelectorAll('button')).toHaveLength(3);
+      expect(items.querySelectorAll('.empty')).toHaveLength(1);
+      expect(items.querySelectorAll('.row-end')).toHaveLength(1);
+    });
+
+    it('leaves the sock out of the score', () => {
+      earn('coward');
+      const page = setup();
+      walkInAs(page, 'coward', { chips: 3000, hands: 4, rounds: 4, sock: 500 });
+      page.sit('9');
+      expect(page.text()).toContain('500 in your sock');
+      page.press('y');
+      expect(saved()).toMatchObject({ scores: [{ chips: 3000, title: 'coward' }], sock: 500 });
+    });
+
+    it('closes concessions for a ghost, who gets something anyway', () => {
+      earn('ghost');
+      const page = setup();
+      walkInAs(page, 'ghost');
+      expect(page.run().perks).toHaveLength(1);
+      page.sit('8');
+      expect(page.text()).toContain('looking right through you');
+      expect(page.text()).not.toContain('estock');
+      page.press('r');
+      expect(page.run().chips).toBe(1000);
+    });
+
+    it('does not let you play as someone you have not earned', () => {
+      localStorage.setItem('casino', JSON.stringify({ career: { titles: ['boss', 3], rounds: -4 } }));
+      const { press, element } = setup();
+      press('n');
+      expect(element.querySelectorAll('.role')).toHaveLength(1);
+    });
   });
 });

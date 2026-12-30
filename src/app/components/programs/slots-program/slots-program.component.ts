@@ -431,7 +431,7 @@ function describeNextStep(game: slots.Game): string {
 
 function describeResult({ result }: slots.Game): HandResult | undefined {
   if (!result) return undefined;
-  const { won, wager, total } = result;
+  const { won, wager, total, hasJackpot } = result;
   const parts = Object.entries(won) as [keyof typeof won, number][];
   const bets: BetResult[] = parts.map(([part, amount]) => ({ name: PART_NAMES[part], amount }));
   return {
@@ -442,6 +442,7 @@ function describeResult({ result }: slots.Game): HandResult | undefined {
     total: total && total + wager,
     lastHand: 'Finished off by a one-armed bandit.',
     isQuiet: total <= 0,
+    isJackpot: hasJackpot,
     isPartial: total < 0,
   };
 }

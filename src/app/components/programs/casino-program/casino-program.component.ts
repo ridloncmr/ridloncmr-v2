@@ -5,6 +5,7 @@ import { BlackjackProgramComponent } from '../blackjack-program/blackjack-progra
 import { CasinoBustedComponent } from '../casino/casino-busted.component';
 import { CasinoStatsComponent } from '../casino/casino-stats.component';
 import { CasinoLeaderboardComponent } from '../casino/casino-leaderboard.component';
+import { CasinoNewsComponent } from './casino-news.component';
 import { CasinoPerksComponent } from '../casino/casino-perks.component';
 import { Action, buttonText, STARTING_CHIPS } from '../casino/casino-rules';
 import { CasinoSeat } from '../casino/casino-seat';
@@ -15,12 +16,15 @@ import { ThreeCardProgramComponent } from '../three-card-program/three-card-prog
 import { DeucesProgramComponent } from '../video-poker-program/deuces-program.component';
 import { JacksProgramComponent } from '../video-poker-program/jacks-program.component';
 import { CasinoFloorComponent } from './casino-floor.component';
-import { clock, LAST_ROUND, RoleId, ROLES, ROUNDS_PER_HOUR, TRAY_SIZE } from './casino-run';
+import { CasinoTitlePickerComponent } from './casino-title-picker.component';
+import { CasinoTitlesComponent } from './casino-titles.component';
+import { clock, LAST_ROUND, ROUNDS_PER_HOUR, traySize } from './casino-run';
 import { CasinoRunService, NAME_LENGTH } from './casino-run.service';
 import { ConcessionsComponent } from './concessions.component';
 import { PlaceId } from './floor-map';
 import { TIERS } from './perks';
 import { isTable, TableId, tableName } from './tables';
+import { isTitle, TitleId, TITLES } from './titles';
 
 const GAMES: Record<TableId, Type<BaseProgramComponent>> = {
   holdem: HoldemProgramComponent,
@@ -50,7 +54,12 @@ const VAULT_ART = `
 |___________________|
 `.slice(1, -1);
 
+/** Shows what earning a title looks like. Only in development. */
+const TEST_KEY = '`';
+
 type Screen = 'title' | 'create' | 'floor' | 'concessions' | 'cashier';
+
+type Panel = 'help' | 'titles' | 'scores';
 
 /** Every casino game under one roof, on one bankroll, for one night. */
 @Component({
@@ -59,8 +68,11 @@ type Screen = 'title' | 'create' | 'floor' | 'concessions' | 'cashier';
     CasinoBustedComponent,
     CasinoFloorComponent,
     CasinoLeaderboardComponent,
+    CasinoNewsComponent,
     CasinoPerksComponent,
     CasinoStatsComponent,
+    CasinoTitlePickerComponent,
+    CasinoTitlesComponent,
     ConcessionsComponent,
     DecimalPipe,
     NgComponentOutlet,
@@ -68,14 +80,18 @@ type Screen = 'title' | 'create' | 'floor' | 'concessions' | 'cashier';
   providers: [CasinoRunService, { provide: CasinoSeat, useExisting: CasinoRunService }],
   templateUrl: './casino-program.component.html',
   styleUrl: './casino-program.component.scss',
-  host: { '[class.roomy]': "view() === 'floor'", '(document:keydown)': 'handleKey($event)' },
+  host: {
+    '[class.roomy]': "view() === 'floor'",
+    '[class.wide]': "view() === 'create'",
+    '(document:keydown)': 'handleKey($event)',
+  },
 })
 export class CasinoProgramComponent extends BaseProgramComponent {
   protected readonly casino = inject(CasinoRunService);
   protected readonly run = this.casino.run;
 
   private readonly screen = signal<Screen>('title');
-  protected readonly panel = signal<'help' | 'scores' | undefined>(undefined);
+  protected readonly panel = signal<Panel | undefined>(undefined);
   /** The leaderboard is still doing its thing. */
   private readonly isBoardBusy = signal(false);
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
@@ -101,20 +117,22 @@ export class CasinoProgramComponent extends BaseProgramComponent {
   });
   protected readonly time = computed(() => clock(this.run()!));
   protected readonly hotTable = computed(() => tableName(this.run()!.hot));
-  protected readonly roleName = computed(
-    () => ROLES.find(({ id }) => id === this.run()!.role)!.name,
-  );
-
+  protected readonly roleName = computed(() => titleName(this.run()!.role));
   protected readonly art = CASINO_ART;
   protected readonly vaultArt = VAULT_ART;
-  protected readonly roles = ROLES;
-  protected readonly role = signal<RoleId>('tourist');
+  protected readonly titleName = titleName;
+  protected readonly role = signal<TitleId | undefined>(undefined);
+  protected readonly chosen = computed(() => {
+    const id = this.role();
+    if (!id) return { name: 'Nobody', bio: 'No title. No questions.' };
+    return { name: `The ${TITLES[id].name}`, bio: TITLES[id].bio };
+  });
   protected readonly tiers = Object.values(TIERS);
   protected readonly nameLength = NAME_LENGTH;
   protected readonly startingChips = STARTING_CHIPS;
   protected readonly lastRound = LAST_ROUND;
   protected readonly roundsPerHour = ROUNDS_PER_HOUR;
-  protected readonly traySize = TRAY_SIZE;
+  protected readonly traySize = computed(() => traySize(this.run() ?? {}));
   protected readonly buttonText = buttonText;
 
   protected readonly actions = computed((): Action[] => {
@@ -144,8 +162,10 @@ export class CasinoProgramComponent extends BaseProgramComponent {
   });
   protected readonly menu = computed((): Action[] => [
     { key: 'h', label: 'Help', run: () => this.toggle('help') },
+    { key: 't', label: 'Titles', run: () => this.toggle('titles') },
     { key: 's', label: 'Scores', run: () => this.toggle('scores') },
     { key: 'q', label: 'Quit', run: () => this.exitProgram() },
+    ...(this.casino.isDev ? [{ key: TEST_KEY, label: 'Test', run: () => this.casino.testNews() }] : []),
   ]);
 
   constructor() {
@@ -176,10 +196,14 @@ export class CasinoProgramComponent extends BaseProgramComponent {
   }
 
   protected handleKey(event: KeyboardEvent): void {
-    if (this.view() === 'table') return; // the game has its own keys
-    if (event.target instanceof HTMLInputElement) return; // typing a name
+    if (event.target instanceof HTMLInputElement && event.target.type === 'text') return; // typing a name
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
+    if (this.view() === 'table') {
+      // The game has its own keys
+      if (this.casino.isDev && key === TEST_KEY) this.casino.testNews();
+      return;
+    }
     [...this.actions(), ...this.menu()].find((action) => action.key === key)?.run();
   }
 
@@ -204,7 +228,12 @@ export class CasinoProgramComponent extends BaseProgramComponent {
     this.screen.set(screen);
   }
 
-  private toggle(panel: 'help' | 'scores'): void {
+  private toggle(panel: Panel): void {
     this.panel.update((open) => (open === panel ? undefined : panel));
   }
+}
+
+/** Such as "the Hustler", or nothing without one. */
+function titleName(id?: string): string {
+  return isTitle(id) ? `the ${TITLES[id].name}` : '';
 }

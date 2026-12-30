@@ -16,7 +16,12 @@ button {
   animation: perk-swell 15s calc(var(--order) * -3.7s) linear infinite;
 }
 
-:host(.one-row) {
+:host(.in-columns) {
+  // Nothing comes after the last one in a row
+  .row-end {
+    display: none;
+  }
+
   button,
   .empty {
     display: flex;

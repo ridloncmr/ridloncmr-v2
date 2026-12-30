@@ -6,13 +6,17 @@ const half = () => 0.5;
 
 describe('casino run', () => {
   const start = (changes: Partial<casino.Run> = {}): casino.Run => ({
-    ...casino.newRun('CMR', 'regular', half),
+    ...casino.newRun('CMR', undefined, half),
     hot: 'keno',
     ...changes,
   });
   /** Plays a round at 1,000 chips that wins or loses this much, and returns what was added. */
   const play = (run: casino.Run, net: number, table: TableId = 'slots') => {
-    const { run: next, extras } = casino.finishRound(run, table, 1000, 1000 + net, half);
+    const { run: next, extras } = casino.finishRound(
+      run,
+      { table, chipsBefore: 1000, chips: 1000 + net, staked: Math.abs(net) },
+      half,
+    );
     return { next, added: extras.map(({ amount }) => amount), labels: extras.map(({ label }) => label) };
   };
   const holding = (...ids: PerkId[]) => start({ perks: ids.map((id) => newPerk(id, 1000)) });
@@ -38,12 +42,13 @@ describe('casino run', () => {
     expect(later.restocks).toBe(0);
   });
 
-  it('pays extra at the hot table, double for a hustler, up to a limit', () => {
+  it('pays extra at the hot table, more for a hustler, up to a limit', () => {
     expect(play(start(), 100, 'keno').added).toEqual([20]);
     expect(play(start(), 100).added).toEqual([]);
     expect(play(start(), -100, 'keno').added).toEqual([]);
     expect(play(start(), 1000, 'keno').added).toEqual([30]);
-    expect(play(start({ role: 'hustler' }), 1000, 'keno').added).toEqual([60]);
+    expect(play(start({ role: 'hustler' }), 1000, 'keno').added).toEqual([500]); // no limit
+    expect(play(start({ role: 'regular' }), 1000, 'keno').added).toEqual([]);
   });
 
   it('uses up a perk only when it pays, unless it is on a timer', () => {
@@ -121,10 +126,12 @@ describe('casino run', () => {
   it('sells what you can afford and carry', () => {
     const stock = [{ id: 'fries' as const, isSold: false }];
     const run = start({ stock });
-    expect(casino.priceOf(run, 'fries')).toBe(95); // 120, less 20%
+    expect(casino.priceOf(run, 'fries')).toBe(120);
+    expect(casino.priceOf({ ...run, role: 'regular' }, 'fries')).toBe(60);
+    expect(casino.priceOf({ ...run, role: 'hustler' }, 'fries')).toBe(150);
     const { run: bought, got } = casino.buy(run, 0);
     expect(got).toBe('fries');
-    expect(bought).toMatchObject({ chips: 905, chipsBefore: 905, perks: [{ id: 'fries', left: 4 }] });
+    expect(bought).toMatchObject({ chips: 880, chipsBefore: 880, perks: [{ id: 'fries', left: 4 }] });
     expect(casino.whyNot(bought, 0)).toBe('Sold out.');
     expect(casino.buy(start({ stock, chips: 100 }), 0).got).toBeUndefined();
     const full = { ...holding('nachos', 'cone', 'pie'), stock };

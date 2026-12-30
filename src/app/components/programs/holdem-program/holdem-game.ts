@@ -116,6 +116,12 @@ export function deal(game: Game, deck: readonly Card[] = shuffledDeck()): Game {
   };
 }
 
+/** Takes back every bet and deals the hand again. Only before you play. */
+export function redeal(game: Game, deck?: readonly Card[]): Game {
+  const chips = game.chips + 2 * game.ante + game.trips;
+  return deal({ ...game, chips, hands: game.hands - 1 }, deck);
+}
+
 /** The Play bets on offer, as multiples of the ante. */
 export function playOptions({ phase }: Game): number[] {
   return { betting: [], preflop: [4, 3], flop: [2], river: [1], showdown: [] }[phase];

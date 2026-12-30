@@ -128,6 +128,7 @@ export abstract class VideoPokerComponent extends BaseProgramComponent {
         run: () => this.toggleHold(position),
       })),
       { key: 'd', label: 'Draw', isGuarded: true, run: () => this.draw(game) },
+      ...this.session.redealActions(() => this.session.update(videoPoker.redeal(game))),
     ];
   }
 

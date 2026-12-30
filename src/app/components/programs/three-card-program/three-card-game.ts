@@ -106,6 +106,12 @@ export function deal(game: Game, deck: readonly Card[] = shuffledDeck()): Game {
   };
 }
 
+/** Takes back every bet and deals the hand again. Only before you play. */
+export function redeal(game: Game, deck?: readonly Card[]): Game {
+  const chips = game.chips + game.ante + game.pairPlus;
+  return deal({ ...game, chips, hands: game.hands - 1 }, deck);
+}
+
 /** Matches the ante, which is your last decision. */
 export function play(game: Game): Game {
   return { ...game, phase: 'showdown', play: game.ante, chips: game.chips - game.ante };
