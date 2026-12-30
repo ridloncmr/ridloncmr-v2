@@ -17,6 +17,6 @@ export function snackChoice(run: Run, perk: Perk) {
 }
 
 export function trinketChoice(id: TrinketId) {
-  const { name, effect, isCursed } = TRINKETS[id];
-  return { id, label: name + (isCursed ? ' (cursed)' : ''), color: trinketColor(id), detail: effect };
+  const { name, icon, effect, isCursed } = TRINKETS[id];
+  return { id, icon, label: name + (isCursed ? ' (cursed)' : ''), color: trinketColor(id), detail: effect };
 }

@@ -99,12 +99,14 @@ describe('trinkets in casino.exe', () => {
   it('always shows two pockets, with what is in them', () => {
     const { element, walkIn, change } = setup();
     walkIn();
-    const pockets = () => element.querySelector('.pockets')!.textContent!.replace(/\s+/g, ' ').trim();
-    expect(pockets()).toBe('-empty-|-empty-');
+    const pockets = () =>
+      [...element.querySelectorAll('.pockets .list > *')].map((box) => box.getAttribute('aria-label') ?? box.textContent);
+    expect(pockets()).toEqual(['-empty-', '-empty-']);
     change({ trinkets: ['raccoon', 'applause'], streak: 3 });
-    expect(pockets()).toMatch(/^Coat Raccoon ?\| ?Applause Sign.x3$/);
+    expect(pockets()).toEqual(['Coat Raccoon', 'Applause Sign x3']);
+    expect(element.querySelector('.pockets .icon')!.textContent).toContain('(#o.o#)');
     change({ trinkets: ['raccoon'], loan: { id: 'pig', back: 40 } });
-    expect(pockets()).toContain('-lent-');
+    expect(pockets()).toEqual(['Coat Raccoon', '-lent-']);
   });
 
   it('makes room for one of everything with cargo shorts, and keeps it all without them', () => {
@@ -145,6 +147,14 @@ describe('trinkets in casino.exe', () => {
     press('1', 'r');
     expect(run().chips).toBe(1000);
     expect(text()).toContain('Sell for 50');
+  });
+
+  it('blends at the stand too', () => {
+    const { dialog, walkIn, press, click } = setup();
+    walkIn({ trinkets: ['blender'], perks: perks('nachos', 'espresso') });
+    press('8', '8');
+    click('app-concessions .about + button');
+    expect(dialog()).toContain('In: nothing yet');
   });
 
   it('blends two snacks of the same tier', () => {

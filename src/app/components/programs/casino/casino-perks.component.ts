@@ -40,7 +40,7 @@ const MOST_LOOSE = 7;
   template: `
     <div #list class="list" (scroll)="countHidden()">
       @for (perk of perks(); track perk.name) {
-        @if (slots() && !$first) {
+        @if (slots() && !isBoxed() && !$first) {
           <span aria-hidden="true" [class.row-end]="$index % perRow() === 0">|</span>
         }
         <button
@@ -48,6 +48,7 @@ const MOST_LOOSE = 7;
           [style.color]="perk.color"
           [style.--order]="$index"
           [class.opens]="!!perk.open"
+          [attr.aria-label]="isBoxed() ? label(perk) : null"
           [attr.aria-describedby]="open() === perk.name ? 'perk-tooltip' : null"
           (pointerenter)="hover($event, perk.name)"
           (pointerleave)="hover($event)"
@@ -55,14 +56,21 @@ const MOST_LOOSE = 7;
           (blur)="open.set(undefined)"
           (click)="click(perk)"
         >
-          <span class="name">{{ perk.name }}</span>
-          @if (tag(perk); as tag) {
-            <span class="tag">&nbsp;{{ tag }}</span>
+          @if (isBoxed()) {
+            <span class="icon">{{ perk.icon }}</span>
+            @if (tag(perk); as tag) {
+              <span class="tag">{{ tag }}</span>
+            }
+          } @else {
+            <span class="name">{{ perk.name }}</span>
+            @if (tag(perk); as tag) {
+              <span class="tag">&nbsp;{{ tag }}</span>
+            }
           }
         </button>
       }
       @for (slot of empty(); track slot) {
-        @if (slot) {
+        @if (slot && !isBoxed()) {
           <span aria-hidden="true" [class.row-end]="slot % perRow() === 0">|</span>
         }
         <span class="empty">{{ slot >= slots() - lent() ? '-lent-' : '-empty-' }}</span>
@@ -75,13 +83,11 @@ const MOST_LOOSE = 7;
       <div id="perk-tooltip" role="tooltip" [class.below]="isBelow()" [style.border-color]="perk.color">
         <!-- The name can be cut off in the row -->
         <b class="title" [style.color]="perk.color">{{ perk.name }}</b>
-        @if (perk.isCursed) {
-          <div>Cursed. It doesn’t come off.</div>
-        }
+        <div class="type">{{ perk.type }}</div>
+        <div>{{ perk.text }}</div>
         @if (perk.status) {
           <div>Waiting for: {{ perk.status }}</div>
         }
-        <div>{{ perk.text }}</div>
         @if (perk.note) {
           <div>{{ perk.note }}</div>
         }
@@ -108,10 +114,11 @@ export class CasinoPerksComponent {
   readonly slots = input(0);
   /** How many of the empty ones belong to something you'll get back. */
   readonly lent = input(0);
-  /** Draws a box around each, in its color. */
+  /** Shows each as an icon in a square box, with its tag under it. The tooltip has the name. */
   readonly isBoxed = input(false);
   protected readonly mostLoose = MOST_LOOSE;
   protected readonly tag = perkTag;
+  protected readonly label = perkLabel;
   protected readonly perRow = computed(() => slotsPerRow(this.slots()));
   /** The positions that aren't taken, if there are slots. */
   protected readonly empty = computed(() =>

@@ -35,8 +35,6 @@ const MOUSE_REACH = 8;
 const TOUCH_REACH = 22;
 /** The same, on top of a block. Any more would make the block hard to hit. */
 const TOUCH_REACH_ON_BLOCK = 10;
-/** What the box around a trinket takes, in characters. */
-const BOX_LENGTH = 3;
 /** The biggest tray without Cargo Shorts. */
 const PACK_RAT_SIZE = 4;
 /** How many steps you take before someone who talked to you has more to say. */
@@ -114,9 +112,6 @@ export class CasinoFloorComponent {
   protected readonly itemsPerRow = computed(() => slotsPerRow(this.slots()));
   /** How many characters a row of items takes, to make it fit. The columns are as wide as each other. */
   protected readonly itemsLength = computed(() => rowLength(this.casino.perks(), this.itemsPerRow()));
-  protected readonly trinketsLength = computed(
-    () => rowLength(this.casino.trinkets(), TRINKET_SLOTS) + TRINKET_SLOTS * BOX_LENGTH,
-  );
   protected readonly blocks = computed(() => {
     const run = this.casino.run()!;
     const { hot, chips, stock } = run;
@@ -165,11 +160,19 @@ export class CasinoFloorComponent {
       query?.addEventListener('change', update);
       destroyRef.onDestroy(() => query?.removeEventListener('change', update));
     }
-    afterRenderEffect(() => {
-      this.casino.log();
+    const showLatest = () => {
       const log = this.logElement().nativeElement;
       log.scrollTop = log.scrollHeight;
+    };
+    afterRenderEffect(() => {
+      this.casino.log();
+      showLatest();
     });
+    // What you're carrying can take some of its room. The tests don't have one of these.
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(showLatest);
+    afterRenderEffect(() => observer.observe(this.logElement().nativeElement));
+    destroyRef.onDestroy(() => observer.disconnect());
   }
 
   /** Walks there, then goes in. Asking twice skips the walk. */

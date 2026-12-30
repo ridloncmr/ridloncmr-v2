@@ -203,8 +203,11 @@ pre {
   border: 2px dashed var(--color-border);
   font-size: var(--text-sm);
 
+  // The trinkets go down the right side, so they don't take a row of their own
   @include stacked {
+    display: grid;
     flex: 1 0 auto;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto;
     height: auto;
     margin-top: var(--space-1);
   }
@@ -231,7 +234,8 @@ pre {
 
   // At least three lines, and whatever else is left
   @include stacked {
-    flex: 1 0 calc(3lh + 4px);
+    min-height: calc(3lh + 4px);
+    contain: size; // or it would be as tall as everything in it
     box-sizing: border-box;
     padding-block: 2px;
   }
@@ -247,8 +251,29 @@ pre {
   position: relative; // for the tooltips
   padding: 2px 1ch;
   border-top: 2px dashed var(--color-border);
+}
+
+.pockets {
+  padding-block: var(--space-1);
+
+  @include stacked {
+    --stack: column;
+    position: static; // or the tooltips would only be as wide as this
+    grid-area: 1 / 2 / 3 / 3;
+    align-content: center;
+    border-top: none;
+    border-left: 2px dashed var(--color-border);
+  }
+}
+
+.items {
   // It shrinks to fit, but not to where you can't read it.
-  font-size: clamp(10px, 100cqw / ((var(--length) + 2) * 0.605), 1em);
+  font-size: clamp(10px, (100cqw - var(--beside, 0em)) / ((var(--length) + 2) * 0.605), 1em);
+
+  // About as wide as the trinkets
+  @include stacked {
+    --beside: 7.5em;
+  }
 }
 
 // Two by two, with a line down the middle

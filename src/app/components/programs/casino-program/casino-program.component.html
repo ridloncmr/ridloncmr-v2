@@ -20,9 +20,6 @@
         }
         <!-- The floor has them under the log -->
         @if (view() !== 'floor') {
-          @if (casino.trinkets().length) {
-            <app-casino-perks [perks]="casino.trinkets()" [isBelow]="true" />
-          }
           <app-casino-perks [perks]="casino.perks()" [isBelow]="true" />
         }
       </div>

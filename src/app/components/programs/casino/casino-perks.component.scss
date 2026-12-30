@@ -75,16 +75,46 @@ button {
   }
 }
 
-// The outline is in the color of the text
+// Squares, outlined in the color of the text.
+// The parent can stack them.
 :host(.boxed) {
+  .list {
+    display: flex;
+    flex-direction: var(--stack, row);
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1) 1ch;
+  }
+
   button,
   .empty {
-    padding: 0 1ch;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 9ch;
+    aspect-ratio: 1;
     border: 2px dashed;
+    line-height: 1.1;
+    white-space: pre;
+
+    // The cards need the room more
+    @include below(sm) {
+      font-size: var(--text-xs);
+    }
   }
 
   .empty {
-    border-color: transparent;
+    border-color: var(--color-border);
+  }
+
+  .tag {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.85em;
+    text-overflow: ellipsis;
   }
 }
 
@@ -121,6 +151,11 @@ button {
 
 .title {
   display: block;
+}
+
+.type {
+  margin-bottom: var(--space-1);
+  color: var(--color-text-subtle);
 }
 
 // Trembles as it grows, holds it in, then lets go. All in the last second and a half.

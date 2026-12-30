@@ -3,7 +3,7 @@ import { newPerk, PERK_IDS, PerkId, PERKS } from './perks';
 import { TableId } from './tables';
 import { fakeable, TITLE_IDS } from './titles';
 import { describeTrinket } from './trinket-status';
-import { copies, isCursed, setTrinkets, TRINKET_IDS, TrinketId } from './trinkets';
+import { copies, isCursed, setTrinkets, TRINKET_IDS, TrinketId, TRINKETS } from './trinkets';
 
 const half = () => 0.5;
 
@@ -281,8 +281,16 @@ describe('trinkets', () => {
     });
   });
 
+  it('all have an icon of the same size', () => {
+    const icons = TRINKET_IDS.map((id) => TRINKETS[id].icon);
+    expect(new Set(icons).size).toBe(TRINKET_IDS.length);
+    for (const icon of icons) expect(icon.split('\n').map((row) => row.length)).toEqual([7, 7, 7]);
+  });
+
   it('say how they are doing', () => {
     const tag = (id: TrinketId, changes: Partial<casino.Run> = {}) => describeTrinket(having([id], changes), id).tag;
+    expect(describeTrinket(having([]), 'watch').type).toBe('Trinket');
+    expect(describeTrinket(having([]), 'pig').type).toBe('Cursed trinket');
     expect(tag('applause')).toBe('x0');
     expect(tag('applause', { trinkets: ['applause', 'photocopy'], streak: 5 })).toBe('x25');
     expect(tag('matchbook', { matches: 1 })).toBe('+40%');

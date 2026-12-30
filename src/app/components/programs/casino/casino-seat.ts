@@ -5,6 +5,10 @@ import { CasinoGame, Extra } from './casino-rules';
 /** Something from concessions, or anything else that's in effect at the table. */
 export interface ActivePerk {
   name: string;
+  /** What kind of thing it is, such as "Rare snack". */
+  type: string;
+  /** Drawn in characters. It takes the place of the name where they're in boxes. */
+  icon?: string;
   /** What it does, in a sentence. */
   text: string;
   /** A CSS color. */
@@ -17,7 +21,6 @@ export interface ActivePerk {
   tag?: string;
   /** More about that, in a sentence. */
   note?: string;
-  isCursed?: boolean;
   /** What clicking it does, for one that does more than explain itself. */
   open?: () => void;
 }

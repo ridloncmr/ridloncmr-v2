@@ -14,6 +14,8 @@ import { Action, buttonText } from '../casino/casino-rules';
 export interface Choice {
   id: string;
   label: string;
+  /** Drawn in characters, beside the rest. */
+  icon?: string;
   /** What it does. */
   detail?: string;
   /** A CSS color. */
@@ -59,10 +61,15 @@ const KEY_NAMES: Record<string, string> = { enter: 'Enter', escape: 'Esc' };
               [disabled]="choice.disabled"
               (click)="click($event, choice.run)"
             >
-              <b [style.color]="choice.color">{{ $index < 9 ? '[' + ($index + 1) + '] ' : '' }}{{ choice.label }}</b>
-              @if (choice.detail) {
-                <span>{{ choice.detail }}</span>
+              @if (choice.icon) {
+                <span class="icon" aria-hidden="true" [style.color]="choice.color">{{ choice.icon }}</span>
               }
+              <span>
+                <b [style.color]="choice.color">{{ $index < 9 ? '[' + ($index + 1) + '] ' : '' }}{{ choice.label }}</b>
+                @if (choice.detail) {
+                  <span class="detail">{{ choice.detail }}</span>
+                }
+              </span>
             </button>
           }
         </div>

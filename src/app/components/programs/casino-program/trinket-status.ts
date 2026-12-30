@@ -20,8 +20,9 @@ interface Status {
 
 /** A trinket the way it shows up in your pockets, with how it's doing right now. */
 export function describeTrinket(run: Run, id: TrinketId): ActivePerk {
-  const { name, effect, isCursed } = TRINKETS[id];
-  return { name, text: effect, color: trinketColor(id), isCursed, ...statusOf(run, id) };
+  const { name, icon, effect, isCursed } = TRINKETS[id];
+  const type = isCursed ? 'Cursed trinket' : 'Trinket';
+  return { name, type, icon, text: effect, color: trinketColor(id), ...statusOf(run, id) };
 }
 
 function statusOf(run: Run, id: TrinketId): Status {

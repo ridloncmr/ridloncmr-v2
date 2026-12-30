@@ -154,6 +154,7 @@ export class CasinoRunService extends CasinoSeat {
     const { share, limit } = casino.hotBonus(run);
     const hot: ActivePerk = {
       name: 'HOT TABLE',
+      type: 'Table bonus',
       text:
         `Wins here pay ${Math.round(share * 100)}% extra` +
         (Number.isFinite(limit) ? `, up to ${limit.toLocaleString('en-US')},` : '') +
@@ -165,11 +166,12 @@ export class CasinoRunService extends CasinoSeat {
     const sock = run.sock ? ` There’s ${run.sock.toLocaleString('en-US')} in there.` : '';
     return [
       ...(run.at && title
-        ? [{ name: title.name.toUpperCase(), text: title.effect + sock, color: casino.TITLE_COLOR }]
+        ? [{ name: title.name.toUpperCase(), type: 'Title', text: title.effect + sock, color: casino.TITLE_COLOR }]
         : []),
       ...(run.at === run.hot && share ? [hot] : []),
       ...this.held(run).map((perk) => ({
         name: PERKS[perk.id].name,
+        type: `${TIERS[PERKS[perk.id].tier].name} snack`,
         text: describePerk(perk, copies(run, 'waistband')),
         color: TIERS[PERKS[perk.id].tier].color,
         status: PERKS[perk.id].status(perk, run.streak),

@@ -65,11 +65,20 @@ button {
 }
 
 .choice {
+  display: flex;
+  align-items: center;
+  gap: 2ch;
   border: 2px dashed var(--color-border);
   color: inherit;
   text-align: left;
 
-  span {
+  .icon {
+    flex: none;
+    line-height: 1.1;
+    white-space: pre;
+  }
+
+  .detail {
     display: block;
     font-size: var(--text-sm);
   }

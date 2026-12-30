@@ -12,6 +12,8 @@ export const CURSE_COLOR = 'var(--color-curse)';
 /** Something that breaks a rule, all night. */
 interface TrinketKind {
   name: string;
+  /** Drawn in characters, 7 wide and 3 high. */
+  icon: string;
   effect: string;
   /** Can't be tossed, swapped or sold. The stand takes it off you, for a price. */
   isCursed?: boolean;
@@ -19,67 +21,127 @@ interface TrinketKind {
 
 const KINDS = {
   raccoon: {
+    icon: String.raw`
+/\___/\
+(#o.o#)
+ \_v_/ `.slice(1),
     name: 'Coat Raccoon',
     effect: 'When a snack runs out, it digs up a random new one. The stand won’t sell you anything.',
   },
   waistband: {
+    icon: String.raw`
+.-----.
+|/\/\/|
+'-----'`.slice(1),
     name: 'Elastic Waistband',
     effect: 'Snacks have no limit, but each is gone after one use.',
   },
   blender: {
+    icon: String.raw`
+ \___/ 
+ |~~~| 
+ [_o_] `.slice(1),
     name: 'Blender',
     effect: 'Blends two snacks of the same tier into a random one a tier higher, up to legendary.',
   },
   watch: {
+    icon: String.raw`
+  _n_  
+ ( L ) 
+  '-'  `.slice(1),
     name: 'Stopped Watch',
     effect: 'No time passes when you win.',
   },
   matchbook: {
+    icon: String.raw`
+ i i i 
+ | | | 
+ [___] `.slice(1),
     name: 'Matchbook',
     effect: 'The hot table has no limit, and each win there adds another 20% until it moves.',
   },
   applause: {
+    icon: String.raw`
+ \ | / 
+[CLAP!]
+ / | \ `.slice(1),
     name: 'Applause Sign',
     effect: 'Wins pay times your streak, minus 1. The 1st pays nothing, the 2nd is normal, the 5th is x4.',
   },
   lawyer: {
+    icon: String.raw`
+  _n_  
+ |_$_| 
+ |___| `.slice(1),
     name: 'Crooked Lawyer',
     effect: 'When a snack gives a loss back, it pays twice. That can turn the loss into a win.',
   },
   photocopy: {
+    icon: String.raw`
+ ,---, 
+,---,=|
+|===|-'`.slice(1),
     name: 'Photocopy',
     effect: 'Copies your other trinket, even a cursed one. Does nothing alone.',
   },
   fakeid: {
+    icon: String.raw`
+.-----.
+|:) ==|
+'-----'`.slice(1),
     name: 'Fake ID',
     effect: 'You also play as a second, random title. It changes every hour.',
   },
   shorts: {
+    icon: String.raw`
+ _____ 
+|# | #|
+|__|__|`.slice(1),
     name: 'Cargo Shorts',
     effect: 'No limit on how many snacks you carry, but the stand charges double.',
   },
   socks: {
+    icon: String.raw`
+ |=| ~ 
+ | |_ ~
+ (___) `.slice(1),
     name: 'Unwashed Socks',
     effect: 'Losses build your streak instead of ending it, but cost double.',
     isCursed: true,
   },
   tapeworm: {
+    icon: String.raw`
+(_)_   
+ (_)_  
+  (_)o>`.slice(1),
     name: 'Tapeworm',
     effect: 'Snacks go off twice, but every one loses a use every round, even if it did nothing.',
     isCursed: true,
   },
   handcuffs: {
+    icon: String.raw`
+,-. ,-.
+| |=| |
+'-' '-'`.slice(1),
     name: 'Handcuffs',
     effect:
       'Every table pays double, but you can’t leave until you’ve lost 3 real bets there. A real bet is at least 5% of your chips.',
     isCursed: true,
   },
   pig: {
+    icon: String.raw`
+ n___n 
+(x(:)x)
+ '---' `.slice(1),
     name: 'Haunted Piggy Bank',
     effect: 'Table winnings go in the pig, not your bankroll. It only opens when you go broke, and then it pays double.',
     isCursed: true,
   },
   pangs: {
+    icon: String.raw`
+ .---. 
+( >O< )
+ '---' `.slice(1),
     name: 'Hunger Pangs',
     effect: 'Wins pay half, plus another half for each empty snack spot.',
     isCursed: true,

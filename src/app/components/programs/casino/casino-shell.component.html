@@ -46,7 +46,7 @@
 
     @if (casino.seat?.trinkets()?.length) {
       <div class="status trinkets">
-        <app-casino-perks [perks]="casino.seat!.trinkets()" />
+        <app-casino-perks [isBoxed]="true" [perks]="casino.seat!.trinkets()" />
       </div>
     }
     <div class="status">

@@ -53,7 +53,7 @@
       <div [style.color]="line.color">{{ line.text }}</div>
     }
   </div>
-  <div class="pockets" [style.--length]="trinketsLength()">
+  <div class="pockets">
     <app-casino-perks [slots]="trinketSlots" [isBoxed]="true" [perks]="casino.trinkets()" [lent]="casino.lentSlots()" />
   </div>
   <div

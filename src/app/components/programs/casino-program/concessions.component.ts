@@ -34,6 +34,7 @@ export class ConcessionsComponent {
       return {
         ...describeTrinket(run, id),
         id,
+        isCursed: isCursed(id),
         problem: whyNotRemove(run, id),
         button: `${verb} for ${price.toLocaleString('en-US')}`,
       };
