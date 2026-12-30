@@ -346,6 +346,29 @@ describe('CasinoProgramComponent', () => {
     expect(text()).toContain('You win. +2,100 chips.');
   });
 
+  it('keeps chips, trinkets and snacks apart at the tables, with the empty spots', () => {
+    const { element, walkIn, sit } = setup();
+    walkIn({ perks: perks('nachos'), trinkets: ['pig'], hot: 'blackjack' });
+    sit('3');
+    const textOf = (selector: string) => element.querySelector(`.inventory ${selector}`)!.textContent;
+    expect(textOf('.status')).toContain('HOT TABLE');
+    expect(textOf('.status')).not.toContain('Nachos');
+    expect(textOf('.pockets')).toContain('-empty-');
+    expect(textOf('.snacks')).toContain('Nachos');
+    expect(textOf('.snacks')).toContain('-empty-');
+    expect(textOf('.snacks')).not.toContain('HOT TABLE');
+  });
+
+  it('outlines the table while it is hot', () => {
+    const { element, walkIn, sit, change } = setup();
+    walkIn({ hot: 'blackjack' });
+    sit('3');
+    const table = element.querySelector('app-casino-shell .table')!;
+    expect(table.classList).toContain('hot');
+    change({ hot: 'keno' });
+    expect(table.classList).not.toContain('hot');
+  });
+
   it('leaves the perks alone when keno only pays the wager back', () => {
     const { run, walkIn, sit, press, wait, find, text, element } = setup();
     walkIn({ perks: perks('espresso', 'nachos') });

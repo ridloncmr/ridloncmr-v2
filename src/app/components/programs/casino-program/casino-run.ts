@@ -16,9 +16,22 @@ import {
   pick,
   REFUNDS,
   rollPerk,
+  Tier,
   wearPerks,
   WIN_PERKS,
 } from './perks';
+import {
+  brokeTimes,
+  rankOf,
+  readSkills,
+  rescueChips,
+  Skills,
+  skillShare,
+  snackLimit,
+  spiralShare,
+  TreeId,
+  TREES,
+} from './skills';
 import { isTable, TableId, TABLES } from './tables';
 import { isTitle, TitleId, TitleRound, TitleRules, TITLES } from './titles';
 import { copies, isTrinket, rollFakes, TrinketId, trinketColor, TRINKET_SLOTS, TRINKETS } from './trinkets';
@@ -76,8 +89,10 @@ export interface Run {
   streak: number;
   /** The same, but only the wins. */
   wins: number;
-  /** The table that pays extra until the hour is up. */
+  /** The table that pays extra until the hour is up. Ask `isHotTable` instead, since it can be all of them. */
   hot: TableId;
+  /** Where that goes next. */
+  nextHot: TableId;
   /** What concessions has until then. */
   stock: { id: PerkId; isSold: boolean }[];
   /** How many times you had them restock this hour. */
@@ -114,6 +129,19 @@ export interface Run {
   raffle: Raffle;
   /** What the last drawing's winner wants for the prize. */
   deal?: Deal;
+
+  /** From the gift shop. */
+  skills: Skills;
+  /** You've been in there tonight. */
+  hasSeenShop?: boolean;
+  /** Losses in a row for Grudge, which can outlast a win. */
+  grudge: number;
+  /** How many times you've gone broke with Rock Bottom, whatever saved you. */
+  brokes: number;
+  /** How many of those times it was Rock Bottom. */
+  rescues: number;
+  /** Clean Plate is waiting for a win. */
+  hasCleanPlate: boolean;
 }
 
 /** All that fits in a sock. */
@@ -123,7 +151,7 @@ export const TITLE_COLOR = 'var(--color-accent-alt)';
 /** For what a title costs you. */
 const COST_COLOR = 'var(--color-text-subtle)';
 
-type Identity = Pick<Run, 'role'> & Partial<Pick<Run, 'fakes' | 'trinkets'>>;
+type Identity = Pick<Run, 'role'> & Partial<Pick<Run, 'fakes' | 'trinkets' | 'skills'>>;
 
 /** The title you're playing as, then the ones on your Fake ID. */
 export function titlesOf({ role, fakes = [] }: Identity): TitleId[] {
@@ -162,7 +190,8 @@ export function rulesFor(run: Identity): TitleRules {
 }
 
 export function traySize(run: Identity): number {
-  return copies(run, 'shorts') ? ALL_SNACKS : (rulesFor(run).traySize ?? TRAY_SIZE);
+  if (copies(run, 'shorts')) return ALL_SNACKS;
+  return (rulesFor(run).traySize ?? TRAY_SIZE) + rankOf(run, 'extrahand');
 }
 
 /** Why the stand won't sell you anything, if it won't. */
@@ -178,6 +207,7 @@ export function newRun(
 ): Run {
   const { chips: usual = STARTING_CHIPS, snacks = [], hasGifts } = rulesFor({ role });
   const chips = usual + brought;
+  const hot = pick(TABLES, random).id;
   const base: Omit<Run, 'raffle'> = {
     name,
     role,
@@ -188,7 +218,8 @@ export function newRun(
     played: 0,
     streak: 0,
     wins: 0,
-    hot: pick(TABLES, random).id,
+    hot,
+    nextHot: pickNextHot(hot, random),
     stock: [],
     restocks: 0,
     perks: [],
@@ -202,6 +233,11 @@ export function newRun(
     pig: 0,
     matches: 0,
     visits: [],
+    skills: {},
+    grudge: 0,
+    brokes: 0,
+    rescues: 0,
+    hasCleanPlate: false,
   };
   for (const id of hasGifts ? (['mystery'] as const) : snacks) {
     const got = id === 'mystery' ? rollSnack(base, random)! : id;
@@ -234,12 +270,37 @@ export function addChips(run: Run, amount: number): Run {
   return { ...run, chips, chipsBefore: chips, peak: Math.max(run.peak, chips) };
 }
 
-/** What wins at the hot table pay on top, and the most that can be. Nothing at all with some titles. */
-export function hotBonus(run: Run): { share: number; limit: number } {
+function pickNextHot(hot: TableId, random: Random): TableId {
+  return pick(TABLES.filter(({ id }) => id !== hot), random).id;
+}
+
+/** Whether wins there get the hot table's bonus. When you're on fire, that's wherever you sit. */
+export function isHotTable(run: Run, table: TableId): boolean {
+  return isOnFire(run) || run.hot === table;
+}
+
+export function isOnFire(run: Run): boolean {
+  return rankOf(run, 'onfire') > 0;
+}
+
+/** Where the hot table goes next, if you can tell, and if it's going anywhere. */
+export function nextHotTable(run: Run): TableId | undefined {
+  const isLastHour = run.rounds >= LAST_ROUND - ROUNDS_PER_HOUR;
+  return rankOf(run, 'smoke') && !isOnFire(run) && !isLastHour ? run.nextHot : undefined;
+}
+
+/**
+ * What wins at the hot table pay on top, and the most that can be. Nothing at all with some titles. The
+ * streak only matters when you're on fire. It includes the win, which is the next one if you leave it out.
+ */
+export function hotBonus(run: Run, streak = run.streak + 1): { share: number; limit: number } {
   const { hotTimes = 1, hasNoHotLimit } = rulesFor(run);
   const matchbooks = copies(run, 'matchbook');
-  const limit = hasNoHotLimit || matchbooks ? Infinity : fives(run.peak * 0.03 * hotTimes);
-  return { share: HOT_BONUS * (1 + matchbooks * run.matches) * hotTimes, limit };
+  const seat = rankOf(run, 'goodseat');
+  const isUnlimited = hasNoHotLimit || matchbooks > 0 || isOnFire(run);
+  const limit = isUnlimited ? Infinity : fives(run.peak * 0.03 * (1 + seat / 2) * hotTimes);
+  const base = HOT_BONUS * (1 + matchbooks * run.matches) + 0.1 * seat;
+  return { share: base * hotTimes * (isOnFire(run) ? streak : 1), limit };
 }
 
 /** What an Applause Sign multiplies a win by, with that many in a row. */
@@ -301,6 +362,10 @@ export interface FinishedRound {
   gift?: PerkId;
   /** Snacks from the Coat Raccoon. */
   finds: PerkId[];
+  /** For losing that badly. */
+  pity?: PerkId;
+  /** The hour is up, so there's new stock, and maybe a new hot table. */
+  isNewHour: boolean;
   /** What just showed up on the floor. */
   arrivals: Offer['type'][];
 }
@@ -327,6 +392,12 @@ export function finishRound(
   };
   const addTrinket = (id: TrinketId, label: string, amount: number) =>
     add({ name: TRINKETS[id].name, label, color: trinketColor(id), amount });
+  const addSkill = (tree: TreeId, name: string, label: string, amount: number) =>
+    add({ name, label, color: TREES[tree].color, amount });
+  /** Has a skill, or a tree's worth of them, pay a share on top of a win. */
+  const addShare = (tree: TreeId, name: string, share: number, label = `+${Math.round(share * 100)}%`) => {
+    if (share) addSkill(tree, name, label, skillShare(total, share));
+  };
   /** Has a trinket multiply a win. */
   const multiply = (id: TrinketId, times: number) => {
     if (copies(run, id)) addTrinket(id, `x${times}`, fives(total * times) - total);
@@ -352,8 +423,9 @@ export function finishRound(
   const lawyers = copies(run, 'lawyer');
   /** Has a snack take its turn, or a few of them. Returns whether it did anything. */
   const eat = (id: PerkId, isRefund = false) => {
-    const perk = run.perks.find((perk) => perk.id === id);
-    if (!perk) return;
+    const held = run.perks.find((perk) => perk.id === id);
+    if (!held) return;
+    const perk = { ...held, limit: snackLimit(run, held) };
     for (let i = 0; i < 2 ** tapeworms; i++) {
       const [won, lost] = [Math.max(0, total), Math.max(0, -total)];
       const pays = payPerk(perk, { table, won, lost, streak, chips: chipsBefore + total }, waistbands > 0);
@@ -380,21 +452,33 @@ export function finishRound(
     const { share, label } = refund;
     add({ name, label, color: TITLE_COLOR, amount: Math.min(-total, fives(-total * share)) });
   }
+  if (total < 0) {
+    const share = 0.03 * rankOf(run, 'thickskin');
+    addSkill('spiral', 'Thick Skin', `${Math.round(share * 100)}% back`, skillShare(-total, share));
+  }
   for (const id of REFUNDS) eat(id, true);
 
   // Now it's clear which it was. A push doesn't break a streak, either kind.
   const outcome: Outcome = total > 0 ? 'win' : isBehind ? 'loss' : 'push';
-  if (outcome === 'win') streak++;
-  else if (outcome === 'loss') streak = socks ? streak + socks : 0;
+  const isLoss = outcome === 'loss';
+  const lost = isLoss ? -total : 0;
+  /** Only rolls for a skill you have. */
+  const isLucky = (odds: number) => odds > 0 && random() < odds;
+  if (outcome === 'win') streak += isLucky(0.25 * rankOf(run, 'doubletime')) ? 2 : 1;
+  else if (isLoss && socks) streak += socks;
+  else if (isLoss && streak && !isLucky(0.15 * rankOf(run, 'coolhead'))) {
+    streak = rankOf(run, 'muscle') ? Math.floor(streak / 2) : 0;
+  }
   round.streak = streak;
+  let hasCleanPlate = run.hasCleanPlate;
 
   if (outcome === 'win') {
-    const hot = hotBonus(run);
-    if (table === run.hot && hot.share) {
+    const hot = hotBonus(run, streak);
+    if (isHotTable(run, table) && hot.share) {
       const wanted = fives(total * hot.share);
       const amount = Math.min(hot.limit, wanted);
       const label = `+${Math.round(hot.share * 100)}%${amount < wanted ? ' max' : ''}`;
-      add({ name: 'Hot table', label, color: HOT_COLOR, amount });
+      add({ name: isOnFire(run) ? 'ON FIRE' : 'Hot table', label, color: HOT_COLOR, amount });
     }
     for (const { name, rules } of titles) {
       const bonus = rules.winBonus?.(round);
@@ -404,7 +488,17 @@ export function finishRound(
     multiply('applause', applauseTimes(run, streak));
     multiply('pangs', pangsTimes(run));
     multiply('handcuffs', handcuffTimes(run));
+    // Each tree adds up to one bonus, and the big ones get their own
+    addShare('heater', TREES.heater.name, streak > 1 ? 0.05 * rankOf(run, 'warmup') : 0);
+    addShare('spiral', TREES.spiral.name, spiralShare(run, { chipsBefore, staked }));
+    addShare('spiral', 'ROCK BOTTOM', brokeTimes(run) - 1, `x${brokeTimes(run)}`);
     for (const id of WIN_PERKS) eat(id);
+    if (hasCleanPlate) {
+      const before = total;
+      addShare('buffet', 'Clean Plate', 0.5);
+      // A win that's too small for it doesn't count
+      hasCleanPlate = total === before;
+    }
   }
 
   // What it costs you
@@ -450,6 +544,7 @@ export function finishRound(
   }
 
   // Something could still save you
+  const isGoingBroke = isBroke({ chips: chipsBefore + total });
   if (pig && isBroke({ chips: chipsBefore + total })) {
     const amount = pig * pigTimes(run);
     addTrinket('pig', `x${pigTimes(run)}`, amount);
@@ -457,6 +552,15 @@ export function finishRound(
     pig = 0;
   }
   eat('doggybag');
+  let { brokes, rescues } = run;
+  if (isGoingBroke && rankOf(run, 'rockbottom')) {
+    brokes++;
+    const rescue = rescueChips(run);
+    if (rescue && isBroke({ chips: chipsBefore + total })) {
+      addSkill('spiral', 'ROCK BOTTOM', 'not broke', rescue - (chipsBefore + total));
+      rescues++;
+    }
+  }
   const most = VAULT - chipsBefore;
   if (total > most) {
     add({ name: 'Vault', label: 'empty', color: 'var(--color-tier-legendary)', amount: most - total });
@@ -468,8 +572,10 @@ export function finishRound(
     hasTimePassed: !isStopped,
     tapeworms,
     waistbands,
+    isSpared: () => isLucky(0.1 * rankOf(run, 'leftovers')),
+    isFeast: rankOf(run, 'allyoucaneat') > 0,
+    isHour,
   });
-  const isLoss = outcome === 'loss';
   const isReal = isRealBet(staked, chipsBefore);
   const final = chipsBefore + total;
   let next: Run = {
@@ -484,8 +590,13 @@ export function finishRound(
     isStopped,
     sock,
     pig,
-    matches: run.matches + (outcome === 'win' && table === run.hot && copies(run, 'matchbook') ? 1 : 0),
+    matches: run.matches + (outcome === 'win' && isHotTable(run, table) && copies(run, 'matchbook') ? 1 : 0),
     tableLosses: run.tableLosses + (isLoss && isReal ? 1 : 0),
+    grudge: isLoss ? run.grudge + 1 : outcome === 'win' ? Math.floor(run.grudge * 0.25 * rankOf(run, 'memory')) : run.grudge,
+    brokes,
+    rescues,
+    // It starts with the next round
+    hasCleanPlate: hasCleanPlate || (gone.length > 0 && rankOf(run, 'cleanplate') > 0),
     raffle: { ...run.raffle, tickets: run.raffle.tickets + (isReal ? 1 : 0) },
     night: {
       ...run.night,
@@ -506,15 +617,21 @@ export function finishRound(
     const found = find();
     if (found) finds.push(found);
   }
-  const done = { extras, outcome, won: total + saved, finds };
+  const isPitiful = rankOf(run, 'pity') > 0 && lost > 0 && lost >= chipsBefore / 4;
+  const pity = isPitiful && !isBroke(next) && !isOver(next) ? find() : undefined;
+  const isNewHour = isHour && !isOver(next);
+  const done = { extras, outcome, won: total + saved, finds, pity, isNewHour };
   if (isOver(next)) return { ...done, run: next, arrivals: [] };
 
   let gift: PerkId | undefined;
   if (isHour) {
     // From who you were until now. The next Fake ID might be somebody else.
     if (rules.hasGifts) gift = find();
-    next.hot = pick(TABLES.filter(({ id }) => id !== run.hot), random).id;
-    next.matches = 0;
+    if (!isOnFire(run)) {
+      next.hot = run.nextHot === run.hot ? pickNextHot(run.hot, random) : run.nextHot;
+      next.nextHot = pickNextHot(next.hot, random);
+      next.matches = 0;
+    }
     next.fakes = rollFakes(next, random);
     next.restocks = 0;
     next.stock = rollStock(next, random);
@@ -540,12 +657,18 @@ function doubleUp(net: number, staked: number, chipsBefore: number): number {
 /** What's in a mystery basket: anything you don't have, except another one. Nothing if you have it all. */
 function rollSnack(run: Identity & Pick<Run, 'perks'>, random: Random): PerkId | undefined {
   const owned = run.perks.map(({ id }) => id);
-  return rollPerk(['mystery', ...owned], random, rulesFor(run).legendaryTimes);
+  return rollPerk(['mystery', ...owned], random, tierTimes(run));
+}
+
+/** Times the odds of each tier, wherever snacks come from. */
+function tierTimes(run: Identity): Partial<Record<Tier, number>> {
+  const times = 1 + 0.5 * rankOf(run, 'secretmenu');
+  return { epic: times, legendary: times * (rulesFor(run).legendaryTimes ?? 1) };
 }
 
 /** Times what everything costs at the stand. */
 function pricesFor(run: Run): number {
-  return (rulesFor(run).prices ?? 1) * (copies(run, 'shorts') ? 2 : 1);
+  return (rulesFor(run).prices ?? 1) * (copies(run, 'shorts') ? 2 : 1) * (1 - 0.1 * rankOf(run, 'coupons'));
 }
 
 export function priceOf(run: Run, id: PerkId): number {
@@ -611,10 +734,10 @@ export function restock(run: Run, random: Random = Math.random): Run {
 
 /** Nothing you already have, and nothing twice. */
 function rollStock(run: Identity & Pick<Run, 'perks'>, random: Random): Run['stock'] {
-  const { closed, stockSize = STOCK_SIZE, legendaryTimes } = rulesFor(run);
+  const { closed, stockSize = STOCK_SIZE } = rulesFor(run);
   const taken = run.perks.map(({ id }) => id);
   return Array.from({ length: closed ? 0 : stockSize }).flatMap(() => {
-    const id = rollPerk(taken, random, legendaryTimes);
+    const id = rollPerk(taken, random, tierTimes(run));
     if (!id) return []; // you have one of everything
     taken.push(id);
     return [{ id, isSold: false }];
@@ -645,11 +768,11 @@ export function readRun(value: unknown, random: Random = Math.random): Run | und
     );
   if (!isValid) return undefined;
   const saved = { ...(run as Run), stats: readStats(run.stats), night: readNight(run.night, chips!) };
-  return readTrinkets(saved, random);
+  return fillIn(saved, random);
 }
 
-/** Fills in whatever a night from before there were trinkets doesn't have, or that isn't right. */
-function readTrinkets(run: Run, random: Random): Run {
+/** Fills in whatever a night from before there were trinkets or skills doesn't have, or that isn't right. */
+function fillIn(run: Run, random: Random): Run {
   const count = (value: unknown, other: number) => (isCount(value) ? value : other);
   const list = <T>(value: unknown, isValid: (item: unknown) => item is T): T[] =>
     Array.isArray(value) ? [...new Set(value)].filter(isValid) : [];
@@ -666,6 +789,13 @@ function readTrinkets(run: Run, random: Random): Run {
     visits: readVisits(run.visits) ?? rollVisits(random),
     loan: readLoan(run.loan),
     deal: readDeal(run.deal),
+    nextHot: isTable(run.nextHot) ? run.nextHot : pickNextHot(run.hot, random),
+    skills: readSkills(run.skills),
+    grudge: count(run.grudge, 0),
+    brokes: count(run.brokes, 0),
+    rescues: count(run.rescues, 0),
+    hasCleanPlate: run.hasCleanPlate === true,
+    ...(run.hasSeenShop !== undefined && { hasSeenShop: run.hasSeenShop === true }),
   };
   return { ...next, raffle: readRaffle(run.raffle) ?? newRaffle(next, random) };
 }

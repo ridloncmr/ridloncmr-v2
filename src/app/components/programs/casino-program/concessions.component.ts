@@ -4,7 +4,8 @@ import { buttonText } from '../casino/casino-rules';
 import { canRestock, closedFor, pick, priceOf, restockPrice, traySize, whyNot } from './casino-run';
 import { CasinoRunService } from './casino-run.service';
 import { POCKETS_EMPTY, STAND_GREETINGS } from './flavor';
-import { describePerk, newPerk, PERKS, TIERS, usesLeft } from './perks';
+import { describeSnack } from './item-choices';
+import { newPerk, PERKS, TIERS, usesLeft } from './perks';
 import { removePrice, sellPrice, whyNotRemove } from './trades';
 import { describeTrinket } from './trinket-status';
 import { copies, isCursed, TRINKET_SLOTS } from './trinkets';
@@ -48,7 +49,7 @@ export class ConcessionsComponent {
       id,
       isSold,
       pitch: PERKS[id].pitch,
-      effect: describePerk(newPerk(id, run.peak), this.waistbands()),
+      effect: describeSnack(run, newPerk(id, run.peak)),
       problem: whyNot(run, index),
       button: buttonText({
         key: String(index + 1),
@@ -62,7 +63,7 @@ export class ConcessionsComponent {
       ...describe(perk.id),
       id: perk.id,
       left: usesLeft(perk, this.waistbands()).left,
-      effect: describePerk(perk, this.waistbands()),
+      effect: describeSnack(this.casino.run()!, perk),
     })),
   );
   protected readonly restockPrice = computed(() => restockPrice(this.casino.run()!));

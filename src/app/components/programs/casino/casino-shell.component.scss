@@ -42,13 +42,21 @@ ol {
   align-items: center;
   gap: var(--space-2) 2ch;
   margin-top: var(--space-2);
-  padding: var(--space-2) 2ch;
-  border: 2px dashed var(--color-border);
+  --pad-y: var(--space-2);
+  --pad-x: 2ch;
+  padding: var(--pad-y) var(--pad-x);
+  border: 2px dashed var(--table-border, var(--color-border));
 
   @include below(md) {
+    --pad-y: var(--space-1);
+    --pad-x: var(--space-1);
     grid-template-columns: 1fr;
-    padding: var(--space-1);
   }
+}
+
+// In casino.exe, until the hot table moves
+.hot {
+  --table-border: var(--color-accent);
 }
 
 .closing {
@@ -69,19 +77,63 @@ ol {
   35%, 75% { translate: calc(2px + var(--power) * 12px) 0; }
 }
 
-.status {
+// What you have, along the bottom of the table. Its lines meet the ones around the table.
+.inventory {
+  --line: 2px dashed var(--table-border, var(--color-border));
   position: relative; // for the tooltips
   grid-column: 1 / -1;
-  justify-content: center;
-  padding-top: var(--space-2);
-  border-top: 2px dashed var(--color-border);
+  margin: 0 calc(-1 * var(--pad-x)) calc(-1 * var(--pad-y));
+  border-top: var(--line);
 }
 
-// Over the snacks, as part of the same thing
-.trinkets + .status {
-  margin-top: calc(-1 * var(--space-2));
-  padding-top: 0;
-  border-top: none;
+.status {
+  justify-content: center;
+  padding: var(--space-2) 1ch;
+}
+
+// In casino.exe it's like the box on the floor: trinkets on the right, then snacks along the bottom
+.seated {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  font-size: var(--text-sm);
+
+  // Phones need the room, so they leave out the empty spots
+  @include below(sm) {
+    --empty: none;
+    font-size: var(--text-xs);
+
+    .bare {
+      display: none;
+    }
+  }
+
+  .status {
+    align-content: center;
+    justify-content: flex-start;
+    padding-block: var(--space-1);
+    font-size: var(--text-md);
+
+    @include below(sm) {
+      font-size: var(--text-sm);
+    }
+
+    // Whatever's in effect goes under your chips
+    > span {
+      flex-basis: 100%;
+    }
+  }
+}
+
+.pockets {
+  padding: var(--space-1) 1ch;
+  border-left: var(--line);
+}
+
+.snacks {
+  grid-column: 1 / -1;
+  padding: 2px 1ch;
+  border-top: var(--line);
 }
 
 // Stays on screen when the table is taller than the terminal

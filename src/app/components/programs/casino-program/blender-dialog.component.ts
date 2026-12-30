@@ -3,7 +3,8 @@ import { Action } from '../casino/casino-rules';
 import { CasinoDialogComponent, Choice } from './casino-dialog.component';
 import { CasinoRunService } from './casino-run.service';
 import { BLENDER_EMPTY } from './flavor';
-import { describePerk, PerkId, PERKS, Tier, TIERS, usesLeft } from './perks';
+import { describeSnack } from './item-choices';
+import { PerkId, PERKS, Tier, TIERS, usesLeft } from './perks';
 import { blendedTier } from './trades';
 import { copies, TRINKETS } from './trinkets';
 
@@ -73,7 +74,7 @@ export class BlenderDialogComponent {
     const perk = this.casino.run()?.perks.find((perk) => perk.id === id);
     if (!perk) return undefined;
     const { name, tier } = PERKS[perk.id];
-    return { name, tier: TIERS[tier].name, color: TIERS[tier].color, effect: describePerk(perk, this.waistbands()) };
+    return { name, tier: TIERS[tier].name, color: TIERS[tier].color, effect: describeSnack(this.casino.run()!, perk) };
   });
   private readonly waistbands = computed(() => copies(this.casino.run()!, 'waistband'));
 

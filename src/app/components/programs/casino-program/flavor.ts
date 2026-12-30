@@ -10,6 +10,9 @@ export const ARRIVAL = [
   'You walk in. There are no clocks. There is one clock. It’s yours now.',
 ];
 
+/** The way you came in is a gift shop now. */
+export const LOCKED_IN = 'The door locks behind you. It smells like new T-shirts.';
+
 export const RETURN = [
   'You’re back. Nobody asked where you went.',
   'You’re back. The carpet remembers you.',
@@ -199,6 +202,8 @@ export const NEW_HOUR = [
   'Fresh snacks at concessions. “Fresh” is doing a lot of work there.',
 ];
 
+export const ON_FIRE = 'You’re on fire. The hot table is wherever you sit. Security has been told to let it happen.';
+
 export const LEGENDARY = 'The lights dim. The ice machine holds its breath. The whole room knows.';
 export const TOSSED = 'You toss it. A gull appears indoors, takes it, and leaves.';
 
@@ -208,3 +213,65 @@ export const STAND_GREETINGS = [
   '“Yes, we’re licensed. No, you can’t see it.”',
   '“You’re holding up the line.” There is no line.',
 ];
+
+// The gift shop
+
+export const SHOP_FIRST_VISIT = 'This was the entrance. You’re almost sure this was the entrance.';
+
+/** What it says on the painted door, by the hour. It's marked down, but it's still paint. */
+const PAINTED_PRICES = [40, 40, 30, 30, 20, 10, 5, 1];
+export function paintedDoor(hour: number): string {
+  const price = PAINTED_PRICES[Math.min(hour, PAINTED_PRICES.length - 1)];
+  if (price === PAINTED_PRICES[0]) return `There’s a door painted on the wall. It’s ${price} chips.`;
+  const chips = price === 1 ? '1 chip' : `${price} chips`;
+  return `The painted door is marked down to ${chips}. It’s still paint. It’s also not for sale.`;
+}
+
+/** What Dot has to say, by the hour. It gets a little later in there than it does out here. */
+export const DOT_LINES: string[][] = [
+  [
+    '“Welcome in,” says Dot. “Everything’s a souvenir if you never leave.”',
+    '“I’ve been here since before it was a gift shop,” says Dot. You ask what it was. “Before.”',
+    '“The shirts run small,” says Dot. “So do the odds.”',
+  ],
+  [
+    '“Looking for the exit?” says Dot. “We had one. It didn’t sell.”',
+    '“That one’s popular,” says Dot, about nothing you’re near.',
+    '“It used to be something else in here,” says Dot. “We painted.”',
+  ],
+  [
+    '“I can gift wrap it,” says Dot. “I can gift wrap anything. I did the last clerk’s car.”',
+    '“You’ve got a face for a mug,” says Dot, and writes that down.',
+    '“Don’t lean on the wall,” says Dot. “It leans back.”',
+  ],
+  [
+    '“Were you in here already?” says Dot. “Or is that next?”',
+    '“The snow globes are new,” says Dot. There are no snow globes. Something is snowing.',
+    '“I hear them restock at night,” says Dot. “It’s only me who works here.”',
+  ],
+  [
+    'Dot is folding the same shirt. It’s a different color every time you look.',
+    '“Midnight,” says Dot. “That’s when it used to open. Back when it was the other thing.”',
+    '“I don’t go out on the floor,” says Dot. “The floor comes in.”',
+  ],
+  [
+    '“You’ve got your mother’s receipt,” says Dot.',
+    'Dot is ringing something up. The register says a name. It isn’t yours, today.',
+    '“We don’t have a back room,” says Dot, facing the back room.',
+  ],
+  [
+    '“Can you hear the shirts?” says Dot. “Good. Neither can I.”',
+    'Dot is standing where the painted door is. Dot is here, too.',
+    '“It’s nearly the hour it was built,” says Dot. “It gets nostalgic.”',
+  ],
+  [
+    '“You’d look good in the display,” says Dot, warmly.',
+    'Dot isn’t blinking. You check. You’ve been checking for a while.',
+    '“We close when somebody leaves,” says Dot. “So we’ve never closed.”',
+  ],
+];
+export const DOT_ON_REFUNDS = 'You ask about refunds. Dot laughs. Dot is still laughing.';
+/** Back on the floor, after that. */
+export const DOT_LAUGHING = 'You can still hear Dot laughing in there.';
+export const DOT_ON_BATHROOM = '“Bathroom’s for customers only,” says Dot.';
+export const DOT_ON_CUSTOMERS = 'You hold up what you bought. “Customers only,” says Dot, looking right at it.';

@@ -9,12 +9,17 @@
   <div class="title">*** CASINO.EXE ***</div>
 
   @if (run(); as run) {
-    @if (view() === 'floor' || view() === 'concessions' || view() === 'cashier') {
+    @if (isPlaying()) {
       <div class="sheet">
-        <span><b>{{ run.name }}</b> {{ roleName() }}</span>
+        <span class="who">
+          <b>{{ run.name }}</b> {{ roleName() }}
+          @if (big(); as big) {
+            <b class="big" [style.color]="big.color">{{ big.name }}</b>
+          }
+        </span>
         <span>{{ time() }} {{ run.isStopped ? '[stopped]' : '' }} ({{ run.rounds }}/{{ lastRound }})</span>
         <span>Bankroll <b>{{ run.chips | number }}</b></span>
-        <span>Hot: <b class="hot">{{ hotTable() }}</b></span>
+        <span class="where">Hot: <b class="hot">{{ hotTable() }}</b></span>
         @if (run.sock) {
           <span>Sock <b>{{ run.sock | number }}</b></span>
         }
@@ -78,6 +83,9 @@
     }
     @case ('concessions') {
       <app-concessions />
+    }
+    @case ('shop') {
+      <app-gift-shop (left)="leaveShop()" />
     }
     @case ('cashier') {
       @if (run()?.hands) {
@@ -165,6 +173,11 @@
         don’t wait forever.
       </p>
       <p>
+        Skills last the night, too. A point costs chips, and each one costs a little more than the last. You get
+        {{ mostPoints }} at most. There are three trees of them, and the further down you go, the sillier it gets. Press K
+        to see them all. We’re not going to tell you where to get them. We’re not supposed to have that room.
+      </p>
+      <p>
         There’s a drawing at 10 PM, midnight and 2 AM. Every round with a real bet is a ticket, and a real bet is at least 5%
         of your chips. If someone else wins, go and ask what they want for it.
       </p>
@@ -182,6 +195,8 @@
       </p>
       <p>The night is saved between visits. Leaving Hold’em, 3-Card or Blackjack mid-hand forfeits your bets.</p>
     </div>
+  } @else if (panel() === 'skills' && run()) {
+    <app-casino-skills class="panel" [run]="run()!" />
   } @else if (panel() === 'titles') {
     <app-casino-titles class="panel" [career]="casino.career()" />
   } @else if (panel() === 'scores') {

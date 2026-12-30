@@ -17,13 +17,17 @@ import { DeucesProgramComponent } from '../video-poker-program/deuces-program.co
 import { JacksProgramComponent } from '../video-poker-program/jacks-program.component';
 import { CasinoDialogsComponent } from './casino-dialogs.component';
 import { CasinoFloorComponent } from './casino-floor.component';
+import { CasinoSkillsComponent } from './casino-skills.component';
 import { CasinoTitlePickerComponent } from './casino-title-picker.component';
 import { CasinoTitlesComponent } from './casino-titles.component';
-import { clock, LAST_ROUND, ROUNDS_PER_HOUR, traySize, VAULT } from './casino-run';
+import { clock, isOnFire, LAST_ROUND, nextHotTable, ROUNDS_PER_HOUR, traySize, VAULT } from './casino-run';
 import { CasinoRunService, NAME_LENGTH } from './casino-run.service';
 import { ConcessionsComponent } from './concessions.component';
 import { PlaceId } from './floor-map';
+import { GiftShopComponent } from './gift-shop.component';
 import { TIERS } from './perks';
+import { bigSkill } from './skill-status';
+import { MOST_POINTS, skillColor, SKILLS } from './skills';
 import { isTable, TableId, tableName } from './tables';
 import { isTitle, TitleId, TITLES } from './titles';
 import { TRINKET_SLOTS } from './trinkets';
@@ -61,9 +65,9 @@ const TEST_KEY = '`';
 /** Holds a drawing. It's the same key, with Shift. */
 const DRAWING_KEY = '~';
 
-type Screen = 'title' | 'create' | 'floor' | 'concessions' | 'cashier';
+type Screen = 'title' | 'create' | 'floor' | 'concessions' | 'cashier' | 'shop';
 
-type Panel = 'help' | 'titles' | 'scores';
+type Panel = 'help' | 'skills' | 'titles' | 'scores';
 
 /** Every casino game under one roof, on one bankroll, for one night. */
 @Component({
@@ -75,11 +79,13 @@ type Panel = 'help' | 'titles' | 'scores';
     CasinoLeaderboardComponent,
     CasinoNewsComponent,
     CasinoPerksComponent,
+    CasinoSkillsComponent,
     CasinoStatsComponent,
     CasinoTitlePickerComponent,
     CasinoTitlesComponent,
     ConcessionsComponent,
     DecimalPipe,
+    GiftShopComponent,
     NgComponentOutlet,
   ],
   providers: [CasinoRunService, { provide: CasinoSeat, useExisting: CasinoRunService }],
@@ -87,7 +93,7 @@ type Panel = 'help' | 'titles' | 'scores';
   styleUrl: './casino-program.component.scss',
   host: {
     '[class.roomy]': "view() === 'floor'",
-    '[class.wide]': "view() === 'create'",
+    '[class.wide]': "['create', 'concessions', 'cashier', 'shop'].includes(view())",
     '(document:keydown)': 'handleKey($event)',
   },
 })
@@ -110,7 +116,7 @@ export class CasinoProgramComponent extends BaseProgramComponent {
   });
   /** In the middle of a night, so there can be dialogs. */
   protected readonly isPlaying = computed(() =>
-    ['table', 'floor', 'concessions', 'cashier'].includes(this.view()),
+    ['table', 'floor', 'concessions', 'cashier', 'shop'].includes(this.view()),
   );
   protected readonly game = computed(() => {
     const at = this.run()?.at;
@@ -129,7 +135,19 @@ export class CasinoProgramComponent extends BaseProgramComponent {
     return ending?.type === 'vault' && ending.isEmptied;
   });
   protected readonly time = computed(() => clock(this.run()!));
-  protected readonly hotTable = computed(() => tableName(this.run()!.hot));
+  /** Where the bonus is, and where it's going if you can tell. */
+  protected readonly hotTable = computed(() => {
+    const run = this.run()!;
+    if (isOnFire(run)) return 'you';
+    const next = nextHotTable(run);
+    return tableName(run.hot) + (next ? `, then ${tableName(next)}` : '');
+  });
+  /** The skill that everyone can see on you. */
+  protected readonly big = computed(() => {
+    const id = bigSkill(this.run()!);
+    return id && { name: SKILLS[id].name, color: skillColor(id) };
+  });
+  protected readonly mostPoints = MOST_POINTS;
   protected readonly roleName = computed(() => titleName(this.run()!.role));
   protected readonly art = CASINO_ART;
   protected readonly vaultArt = VAULT_ART;
@@ -160,6 +178,8 @@ export class CasinoProgramComponent extends BaseProgramComponent {
           : [newGame];
       case 'concessions':
         return [{ key: 'b', label: 'Back to the floor', run: toFloor }];
+      case 'shop':
+        return [{ key: 'b', label: 'Back to the floor', run: () => this.leaveShop() }];
       case 'cashier':
         if (!this.run()?.hands) return [{ key: 'b', label: 'Back to the floor', run: toFloor }];
         return [
@@ -177,6 +197,7 @@ export class CasinoProgramComponent extends BaseProgramComponent {
   });
   protected readonly menu = computed((): Action[] => [
     { key: 'h', label: 'Help', run: () => this.toggle('help') },
+    ...(this.isPlaying() ? [{ key: 'k', label: 'Skills', run: () => this.toggle('skills') }] : []),
     { key: 't', label: 'Titles', run: () => this.toggle('titles') },
     { key: 's', label: 'Scores', run: () => this.toggle('scores') },
     { key: 'q', label: 'Quit', run: () => this.exitProgram() },
@@ -206,11 +227,23 @@ export class CasinoProgramComponent extends BaseProgramComponent {
     this.goTo('floor');
   }
 
-  protected enter(place: PlaceId): void {
+  protected enter(place: PlaceId | 'shop'): void {
+    if (place === 'shop') {
+      // Its doorstep is the front door, which is where you are without a last place
+      this.casino.lastPlace.set(undefined);
+      this.casino.visitShop();
+      this.goTo('shop');
+      return;
+    }
     this.casino.lastPlace.set(place);
     this.panel.set(undefined);
     if (isTable(place)) this.casino.sit(place);
     else this.goTo(place);
+  }
+
+  protected leaveShop(): void {
+    this.casino.leaveShop();
+    this.goTo('floor');
   }
 
   protected finishBoard(): void {

@@ -88,6 +88,8 @@ export class CasinoDialogComponent {
   readonly choices = input<readonly Choice[]>([]);
   /** The buttons at the bottom. The keys can be `enter` and `escape` too. */
   readonly actions = input<readonly Action[]>([]);
+  /** For buttons that are part of what goes inside. The keys can be arrows, such as `arrowleft`. */
+  readonly keys = input<readonly Action[]>([]);
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly element = computed(() => this.dialog().nativeElement);
@@ -133,7 +135,7 @@ export class CasinoDialogComponent {
     }
     if (key === 'escape') event.preventDefault();
     if (event.repeat) return;
-    if (/^[1-9]$/.test(key)) {
+    if (/^[1-9]$/.test(key) && this.choices().length) {
       const choice = this.choices()[Number(key) - 1];
       if (choice && !choice.disabled) choice.run();
     } else this.press(key);
@@ -143,11 +145,12 @@ export class CasinoDialogComponent {
     const actions = this.actions();
     // Esc is as good as OK when that's all there is
     const isOnlyWay = key === 'escape' && actions.length === 1 && actions[0].key === 'enter';
-    const action = actions.find((action) => action.key === key || isOnlyWay);
+    const action = [...actions, ...this.keys()].find((action) => action.key === key || isOnlyWay);
     if (action && !action.disabled) action.run();
   }
 
-  protected click({ detail }: MouseEvent, run: () => void): void {
+  /** For the buttons inside, too. */
+  click({ detail }: MouseEvent, run: () => void): void {
     run();
     // So Enter goes on to confirm, instead of clicking the same thing again
     if (detail) this.element().focus({ preventScroll: true });

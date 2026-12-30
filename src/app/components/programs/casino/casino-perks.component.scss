@@ -168,3 +168,14 @@ button {
   97.5% { scale: 1.12; translate: 0; rotate: 0deg; text-shadow: 0 0 0.5em currentColor; }
   99% { scale: 0.97; text-shadow: none; }
 }
+
+// The parent can hide the empty spots with `--empty: none`. What you lent still shows.
+:host .list {
+  .empty:not(.lent) {
+    display: var(--empty, flex);
+  }
+
+  .before-empty:not(.row-end) {
+    display: var(--empty, inline);
+  }
+}

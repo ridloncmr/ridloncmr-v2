@@ -1,0 +1,126 @@
+@use 'mixins' as *;
+
+// A room drawn in characters, and everything in it. The casino floor is one, and so is the gift shop.
+
+// As wide as there's room for. Each character is about 0.6 of the font size.
+$map-font-size: calc(100cqw / (var(--columns) * 0.602));
+
+.map {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto;
+  font-size: min(1rem, #{$map-font-size});
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation; // or tapping around quickly zooms in
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+pre {
+  margin: 0;
+  color: var(--color-border);
+  font: inherit;
+}
+
+// Everything on the carpet goes by character, like the carpet
+.at {
+  position: absolute;
+  top: calc(var(--y) * 1lh);
+  left: calc(var(--x) * 1ch);
+  background: var(--color-bg);
+}
+
+// Only as wide as the row, so the carpet shows in the cut-off corners
+.row {
+  display: block;
+  width: fit-content;
+  background: var(--color-bg);
+}
+
+.door {
+  color: var(--color-success);
+}
+
+.block {
+  @include focus-ring;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-subtle);
+  font: inherit;
+  text-align: left;
+  white-space: pre;
+  cursor: pointer;
+
+  // Not bold, since those letters are wider than spaces and would push the walls out of line
+  .name {
+    color: var(--color-accent-alt);
+  }
+
+  @mixin highlight {
+    color: var(--color-text);
+
+    .row {
+      background: linear-gradient(var(--color-highlight) 0 0), var(--color-bg);
+    }
+  }
+
+  &:focus-visible {
+    @include highlight;
+  }
+
+  // Touch screens leave the last one you tapped near hovered
+  @media (hover: hover) {
+    &:hover {
+      @include highlight;
+    }
+  }
+}
+
+.patron {
+  color: var(--color-text-muted);
+}
+
+.you {
+  z-index: 1;
+  // Not bold either, or its `ch` would be wider than the map's and it would drift off course
+  color: var(--color-success);
+}
+
+// A slash in the wall, which is all you get
+.wall-door {
+  @include focus-ring;
+  padding: 0;
+  border: none;
+  color: var(--color-success);
+  font: inherit;
+  cursor: pointer;
+
+  // It's a lot bigger than it looks
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -0.5lh -2ch;
+
+    // Big enough for a finger
+    @media (hover: none) {
+      inset: calc(50% - 22px);
+    }
+  }
+}
+
+// Now and then it opens and shuts, like someone just went through
+.swings::before {
+  content: '|';
+  position: absolute;
+  inset: 0;
+  background: var(--color-bg);
+  animation: swing var(--swing-time, 11s) step-end infinite;
+}
+
+@keyframes swing {
+  0% { opacity: 0; }
+  96% { opacity: 1; }
+  98.5%, to { opacity: 0; }
+}

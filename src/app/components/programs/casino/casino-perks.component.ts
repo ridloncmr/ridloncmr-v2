@@ -71,9 +71,10 @@ const MOST_LOOSE = 7;
       }
       @for (slot of empty(); track slot) {
         @if (slot && !isBoxed()) {
-          <span aria-hidden="true" [class.row-end]="slot % perRow() === 0">|</span>
+          <span class="before-empty" aria-hidden="true" [class.row-end]="slot % perRow() === 0">|</span>
         }
-        <span class="empty">{{ slot >= slots() - lent() ? '-lent-' : '-empty-' }}</span>
+        @let isLent = slot >= slots() - lent();
+        <span class="empty" [class.lent]="isLent">{{ isLent ? '-lent-' : '-empty-' }}</span>
       }
     </div>
     @if (hidden()) {

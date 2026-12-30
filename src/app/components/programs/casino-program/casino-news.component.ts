@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject } from '@angular/core';
 import { SwipeAwayDirective } from '../casino/swipe-away.directive';
+import { CasinoConfettiComponent } from './casino-confetti.component';
 import { CasinoRunService } from './casino-run.service';
 import { TITLES } from './titles';
 
@@ -11,24 +12,16 @@ const LEAVE_TIME = 200;
 /** The same, for someone who's looking for you. */
 const CALL_TIME = 5000;
 
-const GLYPHS = ['*', '+', '$', '#', '\u2660', '\u2665', '\u2666', '\u2663'];
-const COLORS = ['uncommon', 'rare', 'epic', 'legendary'].map((tier) => `var(--color-tier-${tier})`);
-const PIECES = 90;
-
 /**
  * A title you just earned, with confetti, or word from the floor while you're at a table. If there are a
  * few, they take turns.
  */
 @Component({
   selector: 'app-casino-news',
-  imports: [SwipeAwayDirective],
+  imports: [CasinoConfettiComponent, SwipeAwayDirective],
   template: `
     @for (title of news(); track title.id) {
-      <div class="confetti" aria-hidden="true">
-        @for (piece of title.confetti; track $index) {
-          <span [style]="piece.style">{{ piece.glyph }}</span>
-        }
-      </div>
+      <app-casino-confetti />
       <div class="toast" appSwipeAway (swipedAway)="dismiss()">
         <b>New title: The {{ title.name }}</b>
         <div>{{ title.effect }}</div>
@@ -53,7 +46,7 @@ export class CasinoNewsComponent {
     this.casino
       .news()
       .slice(0, 1)
-      .map((id) => ({ id, ...TITLES[id], confetti: Array.from({ length: PIECES }, throwPiece) })),
+      .map((id) => ({ id, ...TITLES[id] })),
   );
   /** You can see it for yourself on the floor. */
   protected readonly call = computed(() =>
@@ -88,22 +81,4 @@ export class CasinoNewsComponent {
   protected dismissCall(): void {
     this.leavingCall = setTimeout(() => this.casino.dismissCall(), LEAVE_TIME);
   }
-}
-
-/** One piece of confetti, on its way up and out from the toast, then down. */
-function throwPiece() {
-  const between = (low: number, high: number) => low + Math.random() * (high - low);
-  const pick = (items: string[]) => items[Math.floor(Math.random() * items.length)];
-  return {
-    glyph: pick(GLYPHS),
-    style: {
-      color: pick(COLORS),
-      'font-size': `${between(0.8, 1.8)}rem`,
-      '--out': `${between(-48, 48)}vw`,
-      '--up': `${between(-6, 6)}rem`,
-      '--down': `${between(35, 90)}vh`,
-      '--spin': `${between(-720, 720)}deg`,
-      '--time': `${between(1.2, 2)}s`,
-    },
-  };
 }
