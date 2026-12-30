@@ -147,6 +147,44 @@ pre {
   color: var(--color-text-muted);
 }
 
+// Someone who has something for you
+.offer {
+  @include focus-ring;
+  z-index: 1;
+  padding: 0;
+  border: none;
+  color: var(--color-trinket);
+  font: inherit;
+  cursor: pointer;
+}
+
+// Looks like any other door, without anything around it
+.bathroom {
+  @include focus-ring;
+  padding: 0;
+  border: none;
+  color: var(--color-success);
+  font: inherit;
+  cursor: pointer;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -0.5lh -2ch;
+
+    // Big enough for a finger
+    @media (hover: none) {
+      inset: calc(50% - 22px) -4ch calc(50% - 22px) -1ch;
+    }
+  }
+}
+
+.humming {
+  z-index: 1;
+  color: var(--color-curse);
+  pointer-events: none;
+}
+
 .you {
   z-index: 1;
   // Not bold either, or its `ch` would be wider than the map's and it would drift off course
@@ -165,8 +203,11 @@ pre {
   border: 2px dashed var(--color-border);
   font-size: var(--text-sm);
 
+  // The trinkets go down the right side, so they don't take a row of their own
   @include stacked {
+    display: grid;
     flex: 1 0 auto;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto;
     height: auto;
     margin-top: var(--space-1);
   }
@@ -193,7 +234,8 @@ pre {
 
   // At least three lines, and whatever else is left
   @include stacked {
-    flex: 1 0 calc(3lh + 4px);
+    min-height: calc(3lh + 4px);
+    contain: size; // or it would be as tall as everything in it
     box-sizing: border-box;
     padding-block: 2px;
   }
@@ -203,20 +245,47 @@ pre {
   }
 }
 
-// What you're carrying
+// What you're carrying: trinkets, then snacks
+.pockets,
 .items {
   position: relative; // for the tooltips
-  display: flex;
-  justify-content: center;
-  gap: 1ch;
   padding: 2px 1ch;
   border-top: 2px dashed var(--color-border);
+}
+
+.pockets {
+  padding-block: var(--space-1);
+
+  @include stacked {
+    --stack: column;
+    position: static; // or the tooltips would only be as wide as this
+    grid-area: 1 / 2 / 3 / 3;
+    align-content: center;
+    border-top: none;
+    border-left: 2px dashed var(--color-border);
+  }
+}
+
+.items {
   // It shrinks to fit, but not to where you can't read it.
-  font-size: clamp(10px, 100cqw / ((var(--length) + 2) * 0.605), 1em);
+  font-size: clamp(10px, (100cqw - var(--beside, 0em)) / ((var(--length) + 2) * 0.605), 1em);
+
+  // About as wide as the trinkets
+  @include stacked {
+    --beside: 7.5em;
+  }
 }
 
 // Two by two, with a line down the middle
 .two-rows {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  --columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+// For Cargo Shorts, which can take a few rows
+.three-wide {
+  --columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+
+  @media (max-height: 899px) and (max-width: 899px), (max-height: 599px) {
+    --rows: 2;
+  }
 }

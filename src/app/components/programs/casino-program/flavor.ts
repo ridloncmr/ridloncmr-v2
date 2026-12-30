@@ -1,3 +1,5 @@
+import type { EntrantId, PatronId, PrizeType } from './drawing';
+import type { Host, Offer } from './encounters';
 import { PlaceId } from './floor-map';
 
 // Everything anyone says in here
@@ -26,6 +28,7 @@ export const AMBIENCE = [
 ];
 
 export interface PatronKind {
+  id: Host;
   glyph: string;
   name: string;
   lines: string[];
@@ -33,6 +36,7 @@ export interface PatronKind {
 
 export const PATRONS: PatronKind[] = [
   {
+    id: 'earl',
     glyph: 'E',
     name: 'Earl',
     lines: [
@@ -44,17 +48,21 @@ export const PATRONS: PatronKind[] = [
     ],
   },
   {
+    id: 'barb',
     glyph: 'B',
     name: 'Barb',
     lines: [
       'I play my grandkids’ birthdays. They’re all terrible numbers. Lovely kids.',
       'I came in for the bathroom. That was a Tuesday.',
+      'Forty years, hon, and I’ve never found the bathroom. I’ve stopped asking. I’ve stopped needing to.',
+      'They say there’s a bathroom. They say a lot of things here.',
       'Get the snacks early, hon. They charge more once you start winning.',
       'My husband thinks I’m at church. He’s over there, at the slots.',
       'If something at concessions is glowing, buy it. Don’t ask it questions.',
     ],
   },
   {
+    id: 'vince',
     glyph: 'V',
     name: 'Vince',
     lines: [
@@ -66,6 +74,7 @@ export const PATRONS: PatronKind[] = [
     ],
   },
   {
+    id: 'sal',
     glyph: 'S',
     name: 'Slow-Roll Sal',
     lines: [
@@ -77,6 +86,91 @@ export const PATRONS: PatronKind[] = [
     ],
   },
 ];
+
+/** Only here now and then. */
+export const VISITORS: PatronKind[] = [
+  {
+    id: 'drunk',
+    glyph: 'D',
+    name: 'The Drunk',
+    lines: ['Shh. I’m not here. I was asked not to be here.'],
+  },
+];
+
+export const ENTRANT_NAMES: Record<EntrantId, string> = {
+  you: 'You',
+  earl: 'Earl',
+  barb: 'Barb',
+  vince: 'Vince',
+  sal: 'Sal',
+};
+
+/** For when you're at a table and someone wants you. */
+export const ARRIVALS: Partial<Record<Offer['type'], string>> = {
+  drunk: 'Someone on the floor is looking for you. He’s leaning on a plant.',
+  bathroom: 'There’s a hum coming from the bathroom. Nobody else seems to hear it. Nobody else seems to know there’s a bathroom.',
+  ask: 'Vince is on the floor, trying to catch your eye. He wants something.',
+  return: 'Vince is back on the floor. He has the face of a man with an explanation.',
+};
+
+export const DRUNK_PITCH =
+  '“You look like somebody who buys things,” says the Drunk. He opens his coat. “One. Pick one. I need the other one for court.”';
+export const BATHROOM_PITCH = 'There’s something on the floor. It’s humming. It’s between you and the sink.';
+/** When there isn't. */
+export const OCCUPIED = 'Occupied. It’s been occupied since 2007.';
+export const ASK_PITCH =
+  '“Can I borrow something? One hour,” says Vince. “I always bring things back. I don’t always bring back the same things.”';
+export const RETURN_PITCH = '“Good as new,” says Vince, holding out something you’ve never seen before.';
+export const FORGOT = '“What trinket?” says Vince. He looks you right in the eye. He’s practiced this.';
+export const KEPT = 'Vince shrugs and keeps the rest.';
+export const PIG_WARNING = 'Whatever’s in the pig goes with it.';
+export const LENT = 'Vince puts it in his pocket and pats the pocket. “One hour.”';
+
+/** What a drawing's winner says when you come to ask about the prize. */
+export const DEAL_PITCH: Record<PatronId, string> = {
+  earl: '“I don’t need it,” says Earl. “I need one more spin. Make me an offer. Here’s the offer.”',
+  barb: '“It’s a bit much for me, hon,” says Barb. “You got anything to eat?”',
+  vince: '“I’ll trade you,” says Vince. “Straight up. No money. Money’s how they track you.”',
+  sal: '“I could let it go,” says Sal. “For the right number. I had to think about the number.”',
+};
+/** Sal takes his time. */
+export const SAL_PAUSE = '“Well,” says Sal. He looks at the ceiling. He’s thinking. You can hear the ice machine. He’s still thinking.';
+
+/** What the winner says at the drawing. */
+export const WINNER_LINES: Record<PatronId, Record<PrizeType, string>> = {
+  earl: {
+    trinket: 'I never win. What is it? Does it take quarters?',
+    snack: 'I’d rather have the money. Anybody got the money?',
+    chips: 'Put it all back in the machine. It’s due.',
+  },
+  barb: {
+    trinket: 'Oh, look at it. Where does it go?',
+    snack: 'Don’t mind if I do. It’s gone. It was lovely.',
+    chips: 'That’s going to the grandkids. The grandkids are slots.',
+  },
+  vince: {
+    trinket: 'Exactly as the spreadsheet predicted.',
+    snack: 'I can’t eat this. I’m in ketosis. I’m in debt.',
+    chips: 'It’s not a windfall, it’s a correction.',
+  },
+  sal: {
+    trinket: 'Hold on. Let me check my ticket. Hold on. Hold on. It’s me.',
+    snack: 'I had the number the whole time. I just wanted to see your face.',
+    chips: 'I’ll count it now. Nobody go anywhere.',
+  },
+};
+/** For Barb, who has an opinion on the coat. */
+export const RACCOON_LINE = 'Oh, it’s got little hands.';
+
+export const YOU_WIN_LINE = 'The room claps. One person means it.';
+export const DECLINED = 'You leave it in the box. The room respects it, and doesn’t understand it.';
+
+export const BLENDER_EMPTY = 'It needs two of a kind. So do you.';
+export const BLENDED = 'The Blender screams for a while. Out comes';
+
+export const POCKETS_EMPTY = 'Lint. The good kind.';
+export const SOLD = 'The cashier holds it up to the light, and then doesn’t ask.';
+export const REMOVED = 'The cashier puts on gloves, takes it off you, and burns the gloves.';
 
 export const ENTER: Partial<Record<PlaceId, string>> = {
   holdem: 'You sit down at Hold’em. The dealer has the eyes of a man with a mortgage.',

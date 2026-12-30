@@ -1,7 +1,8 @@
 @use 'mixins' as *;
 
 // The names line up with whatever is beside them
-:host {
+:host,
+.list {
   display: contents;
 }
 
@@ -16,7 +17,35 @@ button {
   animation: perk-swell 15s calc(var(--order) * -3.7s) linear infinite;
 }
 
+.opens {
+  cursor: pointer;
+}
+
+// Two lines, then it scrolls, or it would push the table around
+:host(.crowded) .list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 2ch;
+  max-height: 2lh;
+  overflow: hidden auto;
+}
+
+.more {
+  flex-basis: 100%;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  text-align: center;
+}
+
 :host(.in-columns) {
+  .list {
+    display: flex;
+    justify-content: center;
+    gap: 0 1ch;
+  }
+
   // Nothing comes after the last one in a row
   .row-end {
     display: none;
@@ -40,6 +69,61 @@ button {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  .tag {
+    flex: none;
+  }
+}
+
+// Squares, outlined in the color of the text.
+// The parent can stack them.
+:host(.boxed) {
+  .list {
+    display: flex;
+    flex-direction: var(--stack, row);
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1) 1ch;
+  }
+
+  button,
+  .empty {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 9ch;
+    aspect-ratio: 1;
+    border: 2px dashed;
+    line-height: 1.1;
+    white-space: pre;
+
+    // The cards need the room more
+    @include below(sm) {
+      font-size: var(--text-xs);
+    }
+  }
+
+  .empty {
+    border-color: var(--color-border);
+  }
+
+  .tag {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.85em;
+    text-overflow: ellipsis;
+  }
+}
+
+// Four rows at most, or two where that would push something else off the screen
+:host(.in-rows) .list {
+  display: grid;
+  grid-template-columns: var(--columns);
+  max-height: calc(var(--rows, 4) * 1lh);
+  overflow: hidden auto;
 }
 
 [role='tooltip'] {
@@ -67,6 +151,11 @@ button {
 
 .title {
   display: block;
+}
+
+.type {
+  margin-bottom: var(--space-1);
+  color: var(--color-text-subtle);
 }
 
 // Trembles as it grows, holds it in, then lets go. All in the last second and a half.

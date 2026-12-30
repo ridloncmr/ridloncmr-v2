@@ -12,10 +12,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { CasinoPerksComponent, perkLabel, slotsPerRow } from '../casino/casino-perks.component';
-import { pick, rulesFor, traySize } from './casino-run';
+import { ActivePerk } from '../casino/casino-seat';
+import { closedFor, pick, traySize } from './casino-run';
 import { CasinoRunService } from './casino-run.service';
-import { DENIED, ENTER, PatronKind, PATRONS } from './flavor';
+import { DENIED, ENTER, OCCUPIED, PatronKind, PATRONS, VISITORS } from './flavor';
 import * as map from './floor-map';
+import { TRINKET_SLOTS } from './trinkets';
+
+type Patron = PatronKind & map.Point;
 
 /** In milliseconds, for each step when you click somewhere. */
 const STEP_TIME = 20;
@@ -31,6 +35,8 @@ const MOUSE_REACH = 8;
 const TOUCH_REACH = 22;
 /** The same, on top of a block. Any more would make the block hard to hit. */
 const TOUCH_REACH_ON_BLOCK = 10;
+/** The biggest tray without Cargo Shorts. */
+const PACK_RAT_SIZE = 4;
 /** How many steps you take before someone who talked to you has more to say. */
 const CHAT_GAP = 25;
 
@@ -55,7 +61,7 @@ export class CasinoFloorComponent {
   /** When each patron last talked, in steps. */
   private readonly chats = new Map<string, number>();
   /** Where you're on your way to, if that's a block. */
-  private walk?: { timer: ReturnType<typeof setInterval>; id?: map.PlaceId };
+  private walk?: { timer: ReturnType<typeof setInterval>; id?: map.PlaceId | 'bathroom' };
 
   /**
    * Where the last click began. Touch screens move the click itself onto the nearest button, which could
@@ -71,19 +77,41 @@ export class CasinoFloorComponent {
     const last = untracked(this.casino.lastPlace);
     return last ? floor.blockFor(last).outside : floor.entrance;
   });
-  protected readonly patrons = linkedSignal(() => {
-    const floor = this.map();
-    const you = untracked(this.position);
-    return PATRONS.map((patron) => ({ ...patron, ...randomSpot(floor, you) }));
+  /** The regulars, and anyone who's only here for a while. */
+  private readonly cast = computed(
+    () => [...PATRONS, ...VISITORS.filter(({ id }) => this.casino.offers()[id])],
+    { equal: (a, b) => a.length === b.length && a.every((patron, i) => patron === b[i]) },
+  );
+  protected readonly patrons = linkedSignal<{ floor: map.FloorMap; cast: PatronKind[] }, Patron[]>({
+    source: () => ({ floor: this.map(), cast: this.cast() }),
+    computation: ({ floor, cast }, previous) => {
+      const you = untracked(this.position);
+      // Nobody moves because someone else came in
+      const before = previous?.source.floor === floor ? previous.value : [];
+      return cast.map(
+        (kind) =>
+          before.find(({ id }) => id === kind.id) ?? {
+            ...kind,
+            ...(kind.id === 'drunk' ? spotByBathroom(floor, [you, ...before]) : randomSpot(floor, you)),
+          },
+      );
+    },
   });
-  protected readonly traySize = computed(() => traySize(this.casino.run()!));
-  protected readonly itemsPerRow = computed(() => slotsPerRow(this.traySize()));
+  protected readonly trinketSlots = TRINKET_SLOTS;
+  /**
+   * How many spots there are for snacks. With Cargo Shorts there's always an empty one in sight, for as long
+   * as there's something left to put in it.
+   */
+  protected readonly slots = computed(() => {
+    const run = this.casino.run()!;
+    const size = traySize(run);
+    const held = run.perks.length;
+    const isBig = size > PACK_RAT_SIZE || held > PACK_RAT_SIZE;
+    return Math.max(held, isBig ? Math.min(size, 3 * (Math.floor(held / 3) + 1)) : size);
+  });
+  protected readonly itemsPerRow = computed(() => slotsPerRow(this.slots()));
   /** How many characters a row of items takes, to make it fit. The columns are as wide as each other. */
-  protected readonly itemsLength = computed(() => {
-    const longest = Math.max(0, ...this.casino.perks().map((perk) => perkLabel(perk).length));
-    const size = this.itemsPerRow();
-    return size * longest + (size - 1) * ' | '.length;
-  });
+  protected readonly itemsLength = computed(() => rowLength(this.casino.perks(), this.itemsPerRow()));
   protected readonly blocks = computed(() => {
     const run = this.casino.run()!;
     const { hot, chips, stock } = run;
@@ -97,10 +125,10 @@ export class CasinoFloorComponent {
           : `${table.minimum} chips`
         : id === 'cashier'
           ? 'cash out'
-          : left
-            ? `${left} snack${left === 1 ? '' : 's'}`
-            : rulesFor(run).closed
-              ? 'closed'
+          : closedFor(run)
+            ? 'closed'
+            : left
+              ? `${left} snack${left === 1 ? '' : 's'}`
               : 'sold out';
       const fill = ({ kind, text }: map.Part) => ({
         kind,
@@ -132,11 +160,19 @@ export class CasinoFloorComponent {
       query?.addEventListener('change', update);
       destroyRef.onDestroy(() => query?.removeEventListener('change', update));
     }
-    afterRenderEffect(() => {
-      this.casino.log();
+    const showLatest = () => {
       const log = this.logElement().nativeElement;
       log.scrollTop = log.scrollHeight;
+    };
+    afterRenderEffect(() => {
+      this.casino.log();
+      showLatest();
     });
+    // What you're carrying can take some of its room. The tests don't have one of these.
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(showLatest);
+    afterRenderEffect(() => observer.observe(this.logElement().nativeElement));
+    destroyRef.onDestroy(() => observer.disconnect());
   }
 
   /** Walks there, then goes in. Asking twice skips the walk. */
@@ -153,6 +189,28 @@ export class CasinoFloorComponent {
     this.follow(path, (next) => this.position.set(next), () => this.enter(place), id);
   }
 
+  /** Walks to the bathroom, then tries the door. Asking twice skips the walk, like with the blocks. */
+  protected clickBathroom(event: MouseEvent): void {
+    event.stopPropagation();
+    this.press = undefined;
+    const isImpatient = this.walk?.id === 'bathroom';
+    this.stopWalking();
+    const { outside } = this.map().bathroom;
+    const path = this.map().findPath(this.position(), outside);
+    if (isImpatient || !path.length || prefersReducedMotion()) {
+      this.position.set(outside);
+      this.tryBathroom();
+      return;
+    }
+    this.follow(path, (next) => this.position.set(next), () => this.tryBathroom(), 'bathroom');
+  }
+
+  /** You stay on the floor either way. Nobody has ever been seen going in. */
+  private tryBathroom(): void {
+    if (this.casino.offers().bathroom) this.casino.meet('bathroom');
+    else this.casino.say(OCCUPIED);
+  }
+
   /** Goes in, unless a finger was after someone standing next to it. */
   protected clickBlock(event: MouseEvent, id: map.PlaceId): void {
     // The keyboard clicks too, but not anywhere in particular
@@ -164,18 +222,34 @@ export class CasinoFloorComponent {
     this.goTo(id);
   }
 
+  /** Walks up to someone who has something for you. */
+  protected clickPatron(event: MouseEvent, { x, y }: Patron): void {
+    event.stopPropagation();
+    this.press = undefined;
+    this.walkToPoint({ x, y }, true);
+  }
+
   /** Walks to the carpet you clicked, or up to someone for a chat. */
   protected walkTo(event: MouseEvent): void {
     const press = this.press ?? event;
     this.press = undefined;
-    this.stopWalking();
     const patron = this.closestTo(press, this.patrons());
     const isPatron = patron.distance <= (isMouse(event) ? MOUSE_REACH : TOUCH_REACH);
-    const { x, y } = isPatron ? patron.point : this.closestTo(press, this.map().openSpots).point;
+    this.walkToPoint(
+      isPatron ? patron.point : this.closestTo(press, this.map().openSpots).point,
+      isPatron,
+    );
+  }
+
+  private walkToPoint({ x, y }: map.Point, isPatron: boolean): void {
+    this.stopWalking();
     const path = this.map().findPath(this.position(), { x, y });
     if (!path.length) return;
     const last = path.at(-1)!;
-    const move = (next: map.Point) => this.moveTo(next, isPatron && map.isSame(next, last));
+    const move = (next: map.Point) => {
+      const isLast = map.isSame(next, last);
+      this.moveTo(next, isPatron && isLast, !isLast);
+    };
     if (prefersReducedMotion()) {
       this.position.set(path.at(-2) ?? this.position());
       move(last);
@@ -206,7 +280,7 @@ export class CasinoFloorComponent {
     path: map.Point[],
     move: (next: map.Point) => void,
     arrive: () => void,
-    id?: map.PlaceId,
+    id?: map.PlaceId | 'bathroom',
   ): void {
     const timer = setInterval(() => {
       const next = path.shift();
@@ -219,6 +293,7 @@ export class CasinoFloorComponent {
 
   protected handleKey(event: KeyboardEvent): void {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (this.casino.dialog()) return;
     const step = map.STEPS[event.key];
     if (step) {
       event.preventDefault(); // or the page scrolls
@@ -233,18 +308,22 @@ export class CasinoFloorComponent {
     const to = map.add(this.position(), step);
     const block = this.map().blockAt(to);
     if (block) return this.enter(block.place);
+    if (map.isSame(to, this.map().bathroom.door)) return this.tryBathroom();
     if (!this.map().isOpen(to)) return;
     this.moveTo(to);
     this.wander();
   }
 
   /** One step over the carpet. If it's to talk to someone, they always have something to say. */
-  private moveTo(to: map.Point, isVisit = false): void {
+  private moveTo(to: map.Point, isVisit = false, isPassing = false): void {
     const from = this.position();
     const patron = this.patrons().find((patron) => map.isSame(patron, to));
     this.steps++;
     this.position.set(to);
-    if (patron) this.squeezePast(patron, from, isVisit);
+    if (!patron) return;
+    const hasOffer = !isPassing && !!this.casino.offers()[patron.id];
+    this.squeezePast(patron, from, isVisit, hasOffer);
+    if (hasOffer) this.casino.meet(patron.id);
   }
 
   private enter(place: map.Place): void {
@@ -259,22 +338,24 @@ export class CasinoFloorComponent {
   }
 
   /** You trade places, so nobody can block the way. They might have something to say about it. */
-  private squeezePast({ name, lines }: PatronKind, from: map.Point, isVisit: boolean): void {
+  private squeezePast({ name, lines }: PatronKind, from: map.Point, isVisit: boolean, isQuiet: boolean): void {
     this.patrons.update((patrons) =>
       patrons.map((patron) => (patron.name === name ? { ...patron, ...from } : patron)),
     );
+    if (isQuiet) return;
     if (!isVisit && this.steps - (this.chats.get(name) ?? -Infinity) < CHAT_GAP) return;
     this.chats.set(name, this.steps);
     this.casino.say(`${name}: ${pick(lines)}`, 'var(--color-accent-alt)');
   }
 
-  /** Everyone else shuffles around as you do. */
+  /** Everyone else shuffles around as you do, except for whoever is waiting for you. */
   private wander(): void {
     this.patrons.update((patrons) =>
       patrons.reduce<typeof patrons>((moved, patron, i) => {
         const to = map.add(patron, pick(Object.values(map.STEPS)));
         const others = [...moved, ...patrons.slice(i + 1), this.position()];
         const canMove =
+          !this.casino.offers()[patron.id] &&
           Math.random() < WANDER_ODDS &&
           this.map().isOpen(to) &&
           !others.some((other) => map.isSame(other, to));
@@ -294,6 +375,12 @@ function isMouse(event: MouseEvent): boolean {
   return (event as PointerEvent).pointerType === 'mouse';
 }
 
+/** How many characters a row takes, with columns as wide as the longest one. */
+function rowLength(perks: readonly ActivePerk[], size: number): number {
+  const longest = Math.max(0, ...perks.map((perk) => perkLabel(perk).length));
+  return size * longest + (size - 1) * ' | '.length;
+}
+
 function center(text: string): string {
   const room = map.NAME_ROOM;
   const left = Math.floor((room - text.length) / 2);
@@ -303,6 +390,16 @@ function center(text: string): string {
 /** Somewhere on the carpet that isn't right on top of you. */
 function randomSpot(floor: map.FloorMap, you: map.Point): map.Point {
   return pick(floor.openSpots.filter(({ x, y }) => Math.abs(x - you.x) + Math.abs(y - you.y) > 3));
+}
+
+/** A few steps from the bathroom, without standing in front of the door or on anyone. */
+function spotByBathroom(floor: map.FloorMap, others: readonly map.Point[]): map.Point {
+  const { outside } = floor.bathroom;
+  const spots = floor.openSpots.filter((spot) => {
+    const distance = Math.abs(spot.x - outside.x) + Math.abs(spot.y - outside.y);
+    return distance > 1 && distance <= 4 && !others.some((other) => map.isSame(other, spot));
+  });
+  return pick(spots);
 }
 
 function prefersReducedMotion(): boolean {

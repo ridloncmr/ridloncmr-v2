@@ -309,7 +309,7 @@ describe('CasinoProgramComponent', () => {
     expect(text()).not.toContain('Waiting for');
     element.querySelector<HTMLElement>('app-casino-perks button')!.click();
     TestBed.tick();
-    expect(text()).toContain('Waiting for: next winYour next win pays double');
+    expect(text()).toMatch(/EspressoUncommon snackYour next win pays double.*Waiting for: next win/);
     element.querySelector<HTMLElement>('.title')!.click();
     TestBed.tick();
     expect(text()).not.toContain('Waiting for');

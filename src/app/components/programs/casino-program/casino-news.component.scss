@@ -21,6 +21,13 @@
   }
 }
 
+// The result of the hand is up there too, and it's the one you were waiting for
+.call {
+  @include toast(var(--color-trinket));
+  top: 5.5rem;
+  z-index: 4;
+}
+
 .confetti {
   position: fixed;
   inset: 0;

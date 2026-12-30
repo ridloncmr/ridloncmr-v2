@@ -16,8 +16,33 @@
         (click)="clickBlock($event, block.place.id)"
       >@for (row of block.rows; track $index) {<span class="row" [style.margin-left.ch]="row.indent">@for (part of row.parts; track $index) {<span [class]="part.kind">{{ part.text }}</span>}</span>}</button>
     }
+    @let bathroom = map().bathroom;
+    <!-- Nothing says what it is. The hit area is a lot bigger than it looks. -->
+    <button
+      type="button"
+      class="bathroom at"
+      [attr.aria-label]="casino.offers().bathroom ? 'Bathroom door, with something inside' : 'Bathroom door'"
+      [style.--x]="bathroom.door.x"
+      [style.--y]="bathroom.door.y"
+      (click)="clickBathroom($event)"
+    >/</button>
+    @if (casino.offers().bathroom) {
+      <span class="humming at" aria-hidden="true" [style.--x]="bathroom.outside.x" [style.--y]="bathroom.outside.y">!</span>
+    }
     @for (patron of patrons(); track patron.name) {
-      <span class="patron at" aria-hidden="true" [title]="patron.name" [style.--x]="patron.x" [style.--y]="patron.y">{{ patron.glyph }}</span>
+      @if (casino.offers()[patron.id]) {
+        <button
+          type="button"
+          class="patron at offer"
+          [title]="patron.name"
+          [attr.aria-label]="patron.name + ' has something for you'"
+          [style.--x]="patron.x"
+          [style.--y]="patron.y"
+          (click)="clickPatron($event, patron)"
+        >{{ patron.glyph }}!</button>
+      } @else {
+        <span class="patron at" aria-hidden="true" [title]="patron.name" [style.--x]="patron.x" [style.--y]="patron.y">{{ patron.glyph }}</span>
+      }
     }
     <span class="you at" aria-hidden="true" [style.--x]="position().x" [style.--y]="position().y">@</span>
   </div>
@@ -28,7 +53,15 @@
       <div [style.color]="line.color">{{ line.text }}</div>
     }
   </div>
-  <div class="items" [class.two-rows]="itemsPerRow() < traySize()" [style.--length]="itemsLength()">
-    <app-casino-perks [slots]="traySize()" [perks]="casino.perks()" />
+  <div class="pockets">
+    <app-casino-perks [slots]="trinketSlots" [isBoxed]="true" [perks]="casino.trinkets()" [lent]="casino.lentSlots()" />
+  </div>
+  <div
+    class="items"
+    [class.two-rows]="itemsPerRow() === 2 && slots() > 2"
+    [class.three-wide]="itemsPerRow() === 3 && slots() > 3"
+    [style.--length]="itemsLength()"
+  >
+    <app-casino-perks [slots]="slots()" [perks]="casino.perks()" />
   </div>
 </div>

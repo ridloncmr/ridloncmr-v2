@@ -20,7 +20,7 @@ import { SwipeAwayDirective } from './swipe-away.directive';
       <div class="headline">{{ headline() }}</div>
       <div class="payouts">
         <span>{{ payouts() }}</span>
-        @for (extra of extras(); track extra.name) {
+        @for (extra of extras(); track $index) {
           <span [style.color]="extra.color">{{ extra.name }} {{ extra.label }} {{ signed(extra.amount) }}</span>
         }
       </div>

@@ -19,6 +19,8 @@ export interface Perk {
   left: number;
   /** The tables where it already paid, if it only does that once at each. */
   tables?: string[];
+  /** How often it paid while you had an Elastic Waistband, which only lets it do that once. */
+  stretched?: number;
 }
 
 /** A round, as far as a perk can tell. */
@@ -39,6 +41,7 @@ interface PerkKind {
   tier: Tier;
   /** What the menu says about it. */
   pitch: string;
+  /** The limit is empty while there isn't one. */
   effect: (limit: string) => string;
   /** The most it pays at once, times its price. Legendary ones don't have a limit. */
   limit: number;
@@ -64,7 +67,7 @@ const KINDS = {
     name: 'Espresso',
     tier: 'uncommon',
     pitch: 'Tastes like a gas station apologizing.',
-    effect: (limit) => `Your next win pays double, up to ${limit} extra.`,
+    effect: (limit) => `Your next win pays double${upTo(limit, ' extra')}.`,
     limit: 1.6,
     uses: 1,
     status: () => 'next win',
@@ -75,7 +78,7 @@ const KINDS = {
     name: 'Nachos',
     tier: 'uncommon',
     pitch: 'The cheese has a half-life.',
-    effect: (limit) => `Your next 3 losses come half back, up to ${limit} each.`,
+    effect: (limit) => `Your next 3 losses come half back${upTo(limit, ' each')}.`,
     limit: 0.6,
     uses: 3,
     status: ({ left }) => `next ${count(left, 'loss', 'losses')}`,
@@ -86,7 +89,7 @@ const KINDS = {
     name: 'Free refill',
     tier: 'uncommon',
     pitch: 'The ice machine has been to therapy. It did not help.',
-    effect: (limit) => `Your next loss comes all the way back, up to ${limit}.`,
+    effect: (limit) => `Your next loss comes all the way back${upTo(limit)}.`,
     limit: 1.4,
     uses: 1,
     status: () => 'next loss',
@@ -108,7 +111,7 @@ const KINDS = {
     tier: 'rare',
     pitch: 'It has been on that roller since Tuesday. It has seen things.',
     effect: (limit) =>
-      `For 10 rounds, wins pay 25% extra, plus 25% more for each win in a row, up to ${limit}.`,
+      `For 10 rounds, wins pay 25% extra, plus 25% more for each win in a row${upTo(limit)}.`,
     limit: 0.6,
     uses: 10,
     isTimed: true,
@@ -121,7 +124,7 @@ const KINDS = {
     tier: 'rare',
     pitch: 'The machine works. We are as surprised as you are.',
     effect: (limit) =>
-      `Wins pay 50% extra, up to ${limit}. It melts 5% a round. So do we all.`,
+      `Wins pay 50% extra${upTo(limit)}. It melts 5% a round. So do we all.`,
     limit: 0.5,
     uses: 10,
     isTimed: true,
@@ -133,7 +136,7 @@ const KINDS = {
     name: 'Pub crawl pretzel',
     tier: 'rare',
     pitch: 'Shaped like your decision making.',
-    effect: (limit) => `Your first win at each of 4 tables pays double, up to ${limit} extra.`,
+    effect: (limit) => `Your first win at each of 4 tables pays double${upTo(limit, ' extra')}.`,
     limit: 0.6,
     uses: 4,
     status: ({ left }) => `first win at ${count(left, 'more table')}`,
@@ -144,7 +147,7 @@ const KINDS = {
     name: 'Loaded fries',
     tier: 'epic',
     pitch: 'Loaded with what? Great question.',
-    effect: (limit) => `Your next 4 wins pay double, up to ${limit} extra each.`,
+    effect: (limit) => `Your next 4 wins pay double${upTo(limit, ' extra each')}.`,
     limit: 0.55,
     uses: 4,
     status: ({ left }) => `next ${count(left, 'win')}`,
@@ -155,7 +158,7 @@ const KINDS = {
     name: 'Humble pie',
     tier: 'epic',
     pitch: 'You’ve had it before. This one’s on us.',
-    effect: (limit) => `Your next 4 losses come all the way back, up to ${limit} each.`,
+    effect: (limit) => `Your next 4 losses come all the way back${upTo(limit, ' each')}.`,
     limit: 0.5,
     uses: 4,
     status: ({ left }) => `next ${count(left, 'loss', 'losses')}`,
@@ -212,16 +215,31 @@ export function newPerk(id: PerkId, peak: number): Perk {
   return { id, limit: most, left: uses ?? 0 };
 }
 
-export function describePerk({ id, limit }: Pick<Perk, 'id' | 'limit'>): string {
-  return PERKS[id].effect(limit.toLocaleString('en-US'));
+/** With an Elastic Waistband, there's no limit, but it only works this many times. */
+export function describePerk({ id, limit }: Pick<Perk, 'id' | 'limit'>, waistbands = 0): string {
+  const isStretched = waistbands > 0 && !!PERKS[id].uses;
+  const text = PERKS[id].effect(isStretched && hasStretch(id) ? '' : limit.toLocaleString('en-US'));
+  return isStretched ? `${text} Gone after it pays ${waistbands > 1 ? 'twice' : 'once'}.` : text;
 }
 
-/** A random one that isn't on the list, rare ones less often. */
+/** Whether a waistband takes the limit off. The bag is only worth something because of its limit. */
+function hasStretch(id: PerkId): boolean {
+  return id !== 'doggybag';
+}
+
+/** What it looks like you have left, which is less with a waistband. */
+export function usesLeft(perk: Perk, waistbands = 0): Perk {
+  const { uses, isTimed } = PERKS[perk.id];
+  if (!waistbands || !uses || isTimed) return perk;
+  return { ...perk, left: Math.max(1, waistbands - (perk.stretched ?? 0)) };
+}
+
+/** A random one that isn't on the list, rare ones less often. Nothing if they all are. */
 export function rollPerk(
   except: readonly PerkId[],
   random: () => number,
   legendaryTimes = 1,
-): PerkId {
+): PerkId | undefined {
   const options = PERK_IDS.filter((id) => !except.includes(id));
   // A tier's odds are split between everything in it
   const weigh = (id: PerkId) => {
@@ -229,80 +247,75 @@ export function rollPerk(
     const odds = TIERS[tier].odds * (tier === 'legendary' ? legendaryTimes : 1);
     return odds / PERK_IDS.filter((other) => PERKS[other].tier === tier).length;
   };
-  let roll = random() * options.reduce((sum, id) => sum + weigh(id), 0);
-  return options.find((id) => (roll -= weigh(id)) < 0) ?? options[0];
+  return pickWeighted(options, weigh, random);
 }
 
-/**
- * Who goes first. A loss that turns into a win can get everything a win does. Refunds go from best to
- * worst, so they don't waste each other. Then the multipliers, with the biggest last.
- */
-const ORDER: PerkId[] = [
-  'sushi',
-  'pie',
-  'refill',
-  'nachos',
-  'cone',
-  'hotdog',
-  'espresso',
-  'pretzel',
-  'fries',
-  'corndog',
-  'doggybag',
-];
-
-/** Something other than a snack that pays, such as the hot table. */
-export interface HouseBonus extends Omit<Extra, 'amount'> {
-  /** The most it pays at once, in chips. */
-  limit: number;
-  amount(round: Round): number;
+/** A random item, more likely the more it weighs. */
+export function pickWeighted<T>(items: readonly T[], weigh: (item: T) => number, random: () => number): T {
+  let roll = random() * items.reduce((sum, item) => sum + weigh(item), 0);
+  return items.find((item) => (roll -= weigh(item)) < 0) ?? items[0];
 }
 
-/** Has every perk take its turn with a round. Returns what they did, and what's left of them. */
-export function usePerks(
+export function pick<T>(items: readonly T[], random: () => number = Math.random): T {
+  return items[Math.floor(random() * items.length)];
+}
+
+// Who goes first: refunds from best to worst, so they don't waste each other. A loss that turned into a
+// win can get everything a win does. Then the multipliers, with the biggest last.
+export const REFUNDS: PerkId[] = ['pie', 'refill', 'nachos'];
+export const WIN_PERKS: PerkId[] = ['cone', 'hotdog', 'espresso', 'pretzel', 'fries', 'corndog'];
+
+/** What a perk does to a round when it's its turn, or nothing if that doesn't come to anything. */
+export function payPerk(perk: Perk, round: Round, isStretched = false): Extra | undefined {
+  const { name, tier, label, bonus } = PERKS[perk.id];
+  const limit = isStretched && hasStretch(perk.id) ? Infinity : perk.limit;
+  const wanted = bonus(round, perk);
+  let amount = Number.isFinite(wanted) ? fives(wanted) : limit;
+  // Rounding up can't turn a refund into a win
+  if (REFUNDS.includes(perk.id)) amount = Math.min(amount, round.lost);
+  const paid = Math.min(limit, amount);
+  if (!(paid > 0)) return undefined;
+  return { name, label: label(round, perk) + (paid < amount ? ' max' : ''), color: TIERS[tier].color, amount: paid };
+}
+
+/** What a round does to what you're carrying. */
+interface Wear {
+  table: string;
+  /** The ones that paid. */
+  paid: ReadonlySet<PerkId>;
+  /** Whether the clock moved, which melts things. */
+  hasTimePassed: boolean;
+  /** Tapeworms, which each take a use from everything instead of what paying takes. */
+  tapeworms: number;
+  /** Elastic waistbands. A snack is gone after paying once for each. */
+  waistbands: number;
+}
+
+/** Uses up perks after a round. Returns what's left, and which ones ran out. */
+export function wearPerks(
   perks: readonly Perk[],
-  start: Round,
-  bonuses: readonly HouseBonus[] = [],
-): { extras: Extra[]; perks: Perk[] } {
-  const round = { ...start };
-  const extras: Extra[] = [];
-  const paid = new Set<PerkId>();
-
-  /** Adds up to the limit, and returns whether that came to anything. */
-  const add = (extra: Omit<Extra, 'amount'>, bonus: number, limit: number) => {
-    const wanted = Number.isFinite(bonus) ? fives(bonus) : limit;
-    const amount = Math.min(limit, wanted);
-    if (amount <= 0) return false;
-    extras.push({ ...extra, amount, label: extra.label + (amount < wanted ? ' max' : '') });
-    const net = round.won - round.lost + amount;
-    round.won = Math.max(0, net);
-    round.lost = Math.max(0, -net);
-    round.chips += amount;
-    return true;
-  };
-  const addPerk = (id: PerkId) => {
-    const perk = perks.find((perk) => perk.id === id);
-    if (!perk) return;
-    const { name, tier, label, bonus } = PERKS[id];
-    const extra = { name, label: label(round, perk), color: TIERS[tier].color };
-    if (add(extra, bonus(round, perk), perk.limit)) paid.add(id);
-  };
-
-  const [flip, ...others] = ORDER;
-  addPerk(flip);
-  for (const { limit, amount, ...extra } of bonuses) add(extra, amount(round), limit);
-  others.forEach(addPerk);
-
-  return {
-    extras,
-    perks: perks.flatMap((perk) => {
-      const { uses, isTimed } = PERKS[perk.id];
-      if (!uses || !(isTimed || paid.has(perk.id))) return [perk];
-      if (perk.left <= 1) return [];
-      const tables = perk.id === 'pretzel' ? [...(perk.tables ?? []), round.table] : perk.tables;
-      return [{ ...perk, left: perk.left - 1, ...(tables && { tables }) }];
-    }),
-  };
+  { table, paid, hasTimePassed, tapeworms, waistbands }: Wear,
+): { perks: Perk[]; gone: PerkId[] } {
+  const gone: PerkId[] = [];
+  const left = perks.flatMap((perk): Perk[] => {
+    const { uses, isTimed } = PERKS[perk.id];
+    if (!uses) return [perk];
+    const hasPaid = paid.has(perk.id);
+    const stretched = (perk.stretched ?? 0) + (hasPaid && waistbands ? 1 : 0);
+    const isUsed = tapeworms || isTimed ? hasTimePassed : hasPaid;
+    const used = isUsed ? Math.max(1, tapeworms) : 0;
+    // Stretched ones go by how often they paid, unless something else eats them
+    const isWaiting = waistbands > stretched && !isTimed && !tapeworms;
+    const left = isWaiting ? Math.max(1, perk.left - used) : perk.left - used;
+    if (left <= 0 || (hasPaid && waistbands && stretched >= waistbands)) {
+      gone.push(perk.id);
+      return [];
+    }
+    if (!used && !hasPaid) return [perk];
+    const tables = hasPaid && perk.id === 'pretzel' ? [...(perk.tables ?? []), table] : perk.tables;
+    return [{ ...perk, left, ...(tables && { tables }), ...(stretched && { stretched }) }];
+  });
+  return { perks: left, gone };
 }
 
 /** Such as "next win" for one, and "next 3 wins" for more. */
@@ -310,9 +323,14 @@ function count(left: number, one: string, many = `${one}s`): string {
   return left === 1 ? one : `${left} ${many}`;
 }
 
-/** Up to the next multiple of 5, like every other payout. */
+/** Such as ", up to 60 each", or nothing without a limit. */
+function upTo(limit: string, rest = ''): string {
+  return limit && `, up to ${limit}${rest}`;
+}
+
+/** Up to the next multiple of 5, like every other payout. Shares like 0.6 can come out a hair over. */
 export function fives(chips: number): number {
-  return Math.ceil(chips / 5) * 5;
+  return Math.ceil(chips / 5 - 1e-9) * 5;
 }
 
 /** Down to the last multiple of 5, for what you have to pay. */

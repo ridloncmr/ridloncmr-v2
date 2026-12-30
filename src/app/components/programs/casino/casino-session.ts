@@ -87,6 +87,7 @@ export class CasinoSession<Game extends CasinoGame> {
     () =>
       this.playing() &&
       !this.seat?.isOver() &&
+      !this.seat?.isOnHold() &&
       this.rules.isBetting(this.game()) &&
       !this.rules.isBroke(this.game()),
   );
@@ -139,6 +140,9 @@ export class CasinoSession<Game extends CasinoGame> {
     if (this.seat && this.rules.isBetting(game) && (this.seat.isOver() || this.rules.isBroke(game))) {
       return [{ key: 'c', label: 'Continue', run: () => this.leave() }];
     }
+    if (this.seat?.isOnHold() && this.rules.isBetting(game)) {
+      return this.rules.actions(game).map((action) => ({ ...action, disabled: true }));
+    }
     if (this.rules.isBroke(game)) {
       return [{ key: 'c', label: 'Continue', run: () => this.goBroke() }];
     }
@@ -152,12 +156,13 @@ export class CasinoSession<Game extends CasinoGame> {
     const taken = new Set(this.actions().map(({ key }) => key));
     // Only between hands, and only once there's something to show for it
     if (this.seat) {
+      const locked = this.seat.locked();
       return [
         { key: 'h', label: 'Help', run: () => this.toggle('help') },
         {
           key: 'l',
-          label: 'Leave table',
-          disabled: !this.rules.isBetting(game),
+          label: locked ? `Leave table (${locked})` : 'Leave table',
+          disabled: !!locked || !this.rules.isBetting(game),
           run: () => this.leave(),
         },
       ].map((item) => (taken.has(item.key) ? { ...item, key: '' } : item));
@@ -195,7 +200,14 @@ export class CasinoSession<Game extends CasinoGame> {
     this.settledHands = isBetting ? hands : -1;
     if (this.seat) this.started.set(true);
 
-    inject(DestroyRef).onDestroy(() => this.stopPayout());
+    this.seat?.seat({
+      isBusy: computed(() => !!this.payout() || !this.rules.isBetting(this.game())),
+      setChips: (chips) => this.game.update((game) => ({ ...game, chips })),
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.stopPayout();
+      this.seat?.seat(undefined);
+    });
     // The page closed after the last hand of a run, or in the middle of it
     if (!this.seat && rules.isBroke(this.game())) this.goBroke();
   }
