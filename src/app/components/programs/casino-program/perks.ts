@@ -21,6 +21,8 @@ export interface Perk {
   tables?: string[];
   /** How often it paid while you had an Elastic Waistband, which only lets it do that once. */
   stretched?: number;
+  /** It's on its last use, which lasts until the hour is up with All You Can Eat. */
+  isLasting?: boolean;
 }
 
 /** A round, as far as a perk can tell. */
@@ -238,13 +240,14 @@ export function usesLeft(perk: Perk, waistbands = 0): Perk {
 export function rollPerk(
   except: readonly PerkId[],
   random: () => number,
-  legendaryTimes = 1,
+  /** Times the odds of a tier. */
+  times: Partial<Record<Tier, number>> = {},
 ): PerkId | undefined {
   const options = PERK_IDS.filter((id) => !except.includes(id));
   // A tier's odds are split between everything in it
   const weigh = (id: PerkId) => {
     const { tier } = PERKS[id];
-    const odds = TIERS[tier].odds * (tier === 'legendary' ? legendaryTimes : 1);
+    const odds = TIERS[tier].odds * (times[tier] ?? 1);
     return odds / PERK_IDS.filter((other) => PERKS[other].tier === tier).length;
   };
   return pickWeighted(options, weigh, random);
@@ -289,31 +292,47 @@ interface Wear {
   tapeworms: number;
   /** Elastic waistbands. A snack is gone after paying once for each. */
   waistbands: number;
+  /** Whether a snack is spared, each time one would lose a use. */
+  isSpared: () => boolean;
+  /** Whether a last use lasts until the hour is up. */
+  isFeast: boolean;
+  /** The hour just ended. */
+  isHour: boolean;
 }
 
 /** Uses up perks after a round. Returns what's left, and which ones ran out. */
 export function wearPerks(
   perks: readonly Perk[],
-  { table, paid, hasTimePassed, tapeworms, waistbands }: Wear,
+  { table, paid, hasTimePassed, tapeworms, waistbands, isSpared, isFeast, isHour }: Wear,
 ): { perks: Perk[]; gone: PerkId[] } {
   const gone: PerkId[] = [];
   const left = perks.flatMap((perk): Perk[] => {
     const { uses, isTimed } = PERKS[perk.id];
     if (!uses) return [perk];
+    const runOut = () => {
+      gone.push(perk.id);
+      return [];
+    };
     const hasPaid = paid.has(perk.id);
-    const stretched = (perk.stretched ?? 0) + (hasPaid && waistbands ? 1 : 0);
+    const tables = hasPaid && perk.id === 'pretzel' ? [...(perk.tables ?? []), table] : perk.tables;
+    const kept: Perk = { ...perk, ...(tables && { tables }) };
+    if (perk.isLasting) return isHour ? runOut() : [kept];
+
     const isUsed = tapeworms || isTimed ? hasTimePassed : hasPaid;
+    const isStretched = hasPaid && waistbands > 0;
+    if (!isUsed && !isStretched) return [kept];
+    if (isSpared()) return [kept];
     const used = isUsed ? Math.max(1, tapeworms) : 0;
+    const stretched = (perk.stretched ?? 0) + (isStretched ? 1 : 0);
     // Stretched ones go by how often they paid, unless something else eats them
     const isWaiting = waistbands > stretched && !isTimed && !tapeworms;
     const left = isWaiting ? Math.max(1, perk.left - used) : perk.left - used;
-    if (left <= 0 || (hasPaid && waistbands && stretched >= waistbands)) {
-      gone.push(perk.id);
-      return [];
+    if (left <= 0 || (isStretched && stretched >= waistbands)) {
+      // The bag would pay every time you went broke
+      if (!isFeast || isHour || perk.id === 'doggybag') return runOut();
+      return [{ ...kept, left: left <= 0 ? 1 : perk.left, isLasting: true }];
     }
-    if (!used && !hasPaid) return [perk];
-    const tables = hasPaid && perk.id === 'pretzel' ? [...(perk.tables ?? []), table] : perk.tables;
-    return [{ ...perk, left, ...(tables && { tables }), ...(stretched && { stretched }) }];
+    return [{ ...kept, left, ...(stretched && { stretched }) }];
   });
   return { perks: left, gone };
 }

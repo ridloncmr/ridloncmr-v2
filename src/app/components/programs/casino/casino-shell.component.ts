@@ -15,6 +15,7 @@ import { CasinoLeaderboardComponent } from './casino-leaderboard.component';
 import { signed } from './casino-payout';
 import { CasinoPerksComponent } from './casino-perks.component';
 import { CasinoResultComponent } from './casino-result.component';
+import { CasinoTrayComponent } from './casino-tray.component';
 import { Action, buttonText, CasinoGame, STARTING_CHIPS } from './casino-rules';
 import { CasinoSession } from './casino-session';
 import { LowerBetDirective } from './lower-bet.directive';
@@ -42,6 +43,7 @@ interface Meaning {
     CasinoLeaderboardComponent,
     CasinoPerksComponent,
     CasinoResultComponent,
+    CasinoTrayComponent,
     DecimalPipe,
     LowerBetDirective,
     NgTemplateOutlet,

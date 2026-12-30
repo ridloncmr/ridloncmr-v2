@@ -13,7 +13,12 @@
 }
 
 :host(.wide) {
-  max-width: none;
+  max-width: none; // the menu needs it, next to the title
+}
+
+app-concessions {
+  display: block;
+  max-width: 80ch;
 }
 
 // The big map takes all the room there is
@@ -80,6 +85,16 @@ p {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) 2ch;
+}
+
+// These wrap on a phone, if there's a long title with a skill to go with it, or two long tables
+.who,
+.where {
+  white-space: normal;
+}
+
+.big {
+  white-space: nowrap;
 }
 
 // The tooltips go by its width

@@ -18,10 +18,13 @@ import {
   BIG_WIN,
   BLENDED,
   DECLINED,
+  DOT_LAUGHING,
   ENTRANT_NAMES,
   FORGOT,
   LEGENDARY,
   LENT,
+  LOCKED_IN,
+  ON_FIRE,
   NEW_HOUR,
   REMOVED,
   RETURN,
@@ -32,18 +35,23 @@ import {
   YOU_WIN_LINE,
 } from './flavor';
 import { PlaceId } from './floor-map';
+import { describeSnack } from './item-choices';
 import { HOUSE_SCORES } from './house-scores';
-import { describePerk, HOT_COLOR, Perk, PerkId, PERKS, TIERS, usesLeft } from './perks';
+import { HOT_COLOR, Perk, PerkId, PERKS, TIERS, usesLeft } from './perks';
+import { bigSkill, describeSkill, ownedSkills } from './skill-status';
+import { buySkill, canBuyAny, isBig, rankOf, SkillId, skillColor, SKILLS, TreeId } from './skills';
 import { TableId, tableName } from './tables';
 import * as trades from './trades';
 import { describeTrinket } from './trinket-status';
-import { copies, CURSE_COLOR, isCursed, TRINKET_COLOR, TrinketId, trinketColor, TRINKETS } from './trinkets';
+import { copies, CURSE_COLOR, isCursed, TRINKET_COLOR, TRINKET_SLOTS, TrinketId, trinketColor, TRINKETS } from './trinkets';
 import { Career, isTitle, Moment, newTitles, readCareer, TITLE_IDS, TitleId, TITLES } from './titles';
 
 const STORAGE_KEY = 'casino';
 const LOG_LIMIT = 60;
 /** How many rounds go by for each bit of ambience, more or less. */
 const AMBIENCE_ODDS = 1 / 6;
+/** The biggest tray without Cargo Shorts: a Pack Rat with an Extra Hand. */
+const BIGGEST_TRAY = 5;
 export const NAME_LENGTH = 10;
 const DEFAULT_NAME = 'STRANGER';
 
@@ -68,6 +76,7 @@ export type Ending =
 export type Dialog =
   | { type: 'drawing' }
   | { type: 'blender' }
+  | { type: 'skills'; tree: TreeId }
   | { type: 'offer'; host: Host }
   | { type: 'notice'; heading: string; lines: string[]; items?: TrinketId[] };
 
@@ -148,36 +157,57 @@ export class CasinoRunService extends CasinoSeat {
     const run = this.run();
     return !!run && !!casino.rulesFor(run).hasRedeal && !run.hasRedealt;
   });
-  readonly perks = computed((): ActivePerk[] => {
+  readonly isHot = computed(() => {
     const run = this.run();
-    if (!run) return [];
+    return !!run?.at && casino.isHotTable(run, run.at) && casino.hotBonus(run).share > 0;
+  });
+  readonly effects = computed((): ActivePerk[] => {
+    const run = this.run();
+    if (!run?.at) return [];
     const { share, limit } = casino.hotBonus(run);
     const hot: ActivePerk = {
       name: 'HOT TABLE',
       type: 'Table bonus',
-      text:
-        `Wins here pay ${Math.round(share * 100)}% extra` +
-        (Number.isFinite(limit) ? `, up to ${limit.toLocaleString('en-US')},` : '') +
-        ' until the hour is up.',
+      text: casino.isOnFire(run)
+        ? `It’s you. The next win pays ${percent(share)} extra, and more with every win in a row.`
+        : `Wins here pay ${percent(share)} extra` +
+          (Number.isFinite(limit) ? `, up to ${limit.toLocaleString('en-US')},` : '') +
+          ' until the hour is up.',
       color: HOT_COLOR,
       status: 'any win here',
     };
     const title = run.role && TITLES[run.role];
+    const big = bigSkill(run);
     const sock = run.sock ? ` There’s ${run.sock.toLocaleString('en-US')} in there.` : '';
     return [
-      ...(run.at && title
+      ...(title
         ? [{ name: title.name.toUpperCase(), type: 'Title', text: title.effect + sock, color: casino.TITLE_COLOR }]
         : []),
-      ...(run.at === run.hot && share ? [hot] : []),
-      ...this.held(run).map((perk) => ({
-        name: PERKS[perk.id].name,
-        type: `${TIERS[PERKS[perk.id].tier].name} snack`,
-        text: describePerk(perk, copies(run, 'waistband')),
-        color: TIERS[PERKS[perk.id].tier].color,
-        status: PERKS[perk.id].status(perk, run.streak),
-        left: perk.left,
-      })),
+      ...(big ? [describeSkill(run, big)] : []),
+      ...(this.isHot() ? [hot] : []),
     ];
+  });
+  readonly perks = computed((): ActivePerk[] => {
+    const run = this.run();
+    if (!run) return [];
+    return this.held(run).map((perk) => ({
+      name: PERKS[perk.id].name,
+      type: `${TIERS[PERKS[perk.id].tier].name} snack`,
+      text: describeSnack(run, perk),
+      color: TIERS[PERKS[perk.id].tier].color,
+      // It would say how many rounds are left, but that's up to the clock now
+      status: perk.isLasting ? undefined : PERKS[perk.id].status(perk, run.streak),
+      left: perk.left,
+    }));
+  });
+  /** With Cargo Shorts there's always an empty one in sight, for as long as there's something left to put in it. */
+  readonly snackSlots = computed(() => {
+    const run = this.run();
+    if (!run) return 0;
+    const size = casino.traySize(run);
+    const held = run.perks.length;
+    const isBig = size > BIGGEST_TRAY || held > BIGGEST_TRAY;
+    return Math.max(held, isBig ? Math.min(size, 3 * (Math.floor(held / 3) + 1)) : size);
   });
 
   override readonly trinkets = computed((): ActivePerk[] => {
@@ -188,7 +218,20 @@ export class CasinoRunService extends CasinoSeat {
       ...(id === 'blender' && { open: () => this.openBlender() }),
     }));
   });
-  /** How many empty pockets are waiting for Vince to come back. */
+  /** The big one is in the status line already. */
+  override readonly skills = computed((): ActivePerk[] => {
+    const run = this.run();
+    if (!run) return [];
+    return ownedSkills(run)
+      .filter((id) => !isBig(id))
+      .map((id) => describeSkill(run, id));
+  });
+  readonly canBuySkill = computed(() => {
+    const run = this.run();
+    return !!run && canBuyAny(run);
+  });
+  readonly trinketSlots = TRINKET_SLOTS;
+  /** The ones waiting for Vince to come back. */
   readonly lentSlots = computed(() => (this.run()?.loan ? 1 : 0));
 
   /** What you're carrying, with how often each still works. */
@@ -218,6 +261,7 @@ export class CasinoRunService extends CasinoSeat {
     this.lastPlace.set(undefined);
     this.log.set([]);
     this.say(casino.pick(ARRIVAL));
+    this.say(LOCKED_IN);
     this.update(run);
     if (brought) {
       const chips = brought.toLocaleString('en-US');
@@ -300,6 +344,41 @@ export class CasinoRunService extends CasinoSeat {
   restock(): void {
     const run = this.run();
     if (run) this.update(casino.restock(run));
+  }
+
+  // The gift shop
+
+  /** It's your first time in there tonight. */
+  isNewToShop = false;
+  /** You asked about refunds. */
+  isDotLaughing = false;
+
+  visitShop(): void {
+    const run = this.run();
+    this.isNewToShop = !!run && !run.hasSeenShop;
+    if (run && this.isNewToShop) this.update({ ...run, hasSeenShop: true });
+  }
+
+  leaveShop(): void {
+    if (this.isDotLaughing) this.say(DOT_LAUGHING);
+    this.isDotLaughing = false;
+  }
+
+  openTree(tree: TreeId): void {
+    if (!this.dialog()) this.opened.set({ type: 'skills', tree });
+  }
+
+  /** Buys a point in a skill, which only works away from the tables. Returns whether you got it. */
+  buySkill(id: SkillId): boolean {
+    const run = this.run();
+    if (!run || run.at) return false;
+    const next = buySkill(run, id);
+    if (next === run) return false;
+    const { name, ranks } = SKILLS[id];
+    this.change(next);
+    this.say(`You bought: ${name}${ranks > 1 ? ` ${rankOf(next, id)}/${ranks}` : ''}.`, skillColor(id));
+    if (id === 'onfire') this.sayHot(next);
+    return true;
   }
 
   // Trinkets
@@ -453,7 +532,7 @@ export class CasinoRunService extends CasinoSeat {
     const before = this.run()!;
     const table = id as TableId;
     const { chipsBefore, chips, staked } = hand;
-    const { run, extras, gift, finds, outcome, won, arrivals } = casino.finishRound(before, { table, ...hand });
+    const { run, extras, gift, finds, pity, outcome, won, arrivals, isNewHour } = casino.finishRound(before, { table, ...hand });
     const total = extras.reduce((sum, { amount }) => sum + amount, chips - chipsBefore);
     // The table saves it along with the chips
     this.run.set({ ...run, stats: run.stats && addRound(run.stats, staked, won) });
@@ -465,9 +544,10 @@ export class CasinoRunService extends CasinoSeat {
     );
     if (won >= chipsBefore / 2) this.say(casino.pick(BIG_WIN));
     for (const id of finds) this.sayPerk('The Coat Raccoon digs up', id);
-    if (run.hot !== before.hot) {
+    if (pity) this.sayPerk('Somebody feels sorry for you, and hands you', pity);
+    if (isNewHour) {
       if (!casino.closedFor(run)) this.say(casino.pick(NEW_HOUR));
-      this.sayHot(run);
+      if (!casino.isOnFire(run)) this.sayHot(run);
       if (run.fakes.length) {
         const names = run.fakes.map((id) => `the ${TITLES[id].name}`).join(' and ');
         this.say(`Your Fake ID says you’re ${names} now.`, TRINKET_COLOR);
@@ -477,7 +557,7 @@ export class CasinoRunService extends CasinoSeat {
       this.sayPerk('Something appears in your hand', gift);
       this.tried(gift);
     }
-    finds.forEach((id) => this.tried(id));
+    for (const id of [...finds, ...(pity ? [pity] : [])]) this.tried(id);
     for (const type of arrivals) {
       this.say(ARRIVALS[type]!, type === 'bathroom' ? CURSE_COLOR : TRINKET_COLOR);
     }
@@ -488,7 +568,7 @@ export class CasinoRunService extends CasinoSeat {
     this.career.update((career) => ({
       ...career,
       rounds: career.rounds + 1,
-      hotWins: career.hotWins + (isWin && table === before.hot ? 1 : 0),
+      hotWins: career.hotWins + (isWin && casino.isHotTable(before, table) ? 1 : 0),
       blackjackStreak:
         table !== 'blackjack' || (!isWin && !isLoss)
           ? career.blackjackStreak
@@ -564,8 +644,15 @@ export class CasinoRunService extends CasinoSeat {
   }
 
   private sayHot(run: casino.Run): void {
-    const note = casino.hotBonus(run).share ? 'Wins there pay extra.' : 'Not for you, though.';
-    this.say(`${tableName(run.hot)} is running hot. ${note}`, 'var(--color-accent)');
+    const pays = casino.hotBonus(run).share > 0;
+    if (casino.isOnFire(run)) {
+      this.say(pays ? ON_FIRE : 'You’re on fire. It doesn’t pay you anything. It just hurts.', HOT_COLOR);
+      return;
+    }
+    const next = casino.nextHotTable(run);
+    const note = pays ? 'Wins there pay extra.' : 'Not for you, though.';
+    const smoke = next ? ` The smoke is drifting toward ${tableName(next)}.` : '';
+    this.say(`${tableName(run.hot)} is running hot. ${note}${smoke}`, HOT_COLOR);
   }
 
   private sayPerk(intro: string, id: PerkId): void {
@@ -600,6 +687,10 @@ export class CasinoRunService extends CasinoSeat {
       // Storage can be blocked. The game still works until the page closes.
     }
   }
+}
+
+function percent(share: number): string {
+  return `${Math.round(share * 100).toLocaleString('en-US')}%`;
 }
 
 export function prizeName(prize: Prize): string {

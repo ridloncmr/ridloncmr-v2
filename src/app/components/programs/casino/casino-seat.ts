@@ -58,9 +58,21 @@ export interface SeatedHand {
  * for one when they start. Without it they're on their own, with their own chips and scores.
  */
 export abstract class CasinoSeat {
+  /** Your snacks. */
   abstract readonly perks: Signal<ActivePerk[]>;
+  /** How many spots there are for them. */
+  abstract readonly snackSlots: Signal<number>;
+  /** Whatever else is in effect here, such as your title. */
+  abstract readonly effects: Signal<ActivePerk[]>;
   /** The ones that last all night. */
   abstract readonly trinkets: Signal<ActivePerk[]>;
+  abstract readonly trinketSlots: number;
+  /** How many empty pockets are waiting for something to come back. */
+  abstract readonly lentSlots: Signal<number>;
+  /** What you've learned for the night, for the help. */
+  abstract readonly skills: Signal<ActivePerk[]>;
+  /** Wins here pay extra for now. */
+  abstract readonly isHot: Signal<boolean>;
   /** The casino is out of money, so there won't be another hand. */
   abstract readonly isOver: Signal<boolean>;
   /** Something is about to interrupt, so there can't be a new hand until it has. */

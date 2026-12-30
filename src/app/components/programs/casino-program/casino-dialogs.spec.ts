@@ -185,7 +185,7 @@ describe('trinkets in casino.exe', () => {
     click('.pockets button');
     expect(dialog()).toContain('It needs two of a kind. So do you.');
     press('Escape', '1', '1', 'd');
-    click('.trinkets button');
+    click('.pockets button');
     expect(dialog()).toBeUndefined();
   });
 
@@ -279,6 +279,7 @@ describe('trinkets in casino.exe', () => {
       const door = element.querySelector('.bathroom')!;
       expect(door.textContent).toBe('/');
       expect(door.getAttribute('aria-label')).toBe('Bathroom door');
+      expect(door.classList).toContain('occupied');
       expect(element.querySelector('.humming')).toBeNull();
       click('.bathroom');
       expect(dialog()).toBeUndefined();
@@ -289,6 +290,7 @@ describe('trinkets in casino.exe', () => {
       expect(floor.position()).toEqual({ x: 1, y: 17 });
       change({ visits: here('bathroom', ['socks']) });
       expect(element.querySelector('.humming')!.textContent).toBe('!');
+      expect(door.classList).not.toContain('occupied');
       press('ArrowLeft');
       expect(dialog()).toContain('between you and the sink');
       press('Enter');

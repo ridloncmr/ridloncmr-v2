@@ -2,6 +2,8 @@
   <!-- For touch screens, mostly. The arrow keys do the same. -->
   <div #floor class="map" (pointerdown)="press = $event" (click)="walkTo($event)">
     <pre aria-hidden="true">{{ map().carpet }}</pre>
+    <app-door-light [light]="map().shop.light" [class.bright]="casino.canBuySkill()" />
+    <app-door-light [light]="map().bathroom.light" [class.cursed]="!!casino.offers().bathroom" />
     @for (block of blocks(); track block.place.id) {
       <!-- No line breaks in the rows, since they'd show -->
       <button
@@ -17,19 +19,31 @@
       >@for (row of block.rows; track $index) {<span class="row" [style.margin-left.ch]="row.indent">@for (part of row.parts; track $index) {<span [class]="part.kind">{{ part.text }}</span>}</span>}</button>
     }
     @let bathroom = map().bathroom;
-    <!-- Nothing says what it is. The hit area is a lot bigger than it looks. -->
+    @let shop = map().shop;
+    <!-- Nothing says what these are. The hit areas are a lot bigger than they look. -->
     <button
       type="button"
-      class="bathroom at"
+      class="shop wall-door at"
+      [class.swings]="swings"
+      aria-label="Front door"
+      [style.--x]="shop.door.x"
+      [style.--y]="shop.door.y"
+      (click)="clickDoor($event, 'shop')"
+    >/</button>
+    <button
+      type="button"
+      class="bathroom wall-door at"
+      [class.swings]="swings"
+      [class.occupied]="!casino.offers().bathroom"
       [attr.aria-label]="casino.offers().bathroom ? 'Bathroom door, with something inside' : 'Bathroom door'"
       [style.--x]="bathroom.door.x"
       [style.--y]="bathroom.door.y"
-      (click)="clickBathroom($event)"
+      (click)="clickDoor($event, 'bathroom')"
     >/</button>
     @if (casino.offers().bathroom) {
       <span class="humming at" aria-hidden="true" [style.--x]="bathroom.outside.x" [style.--y]="bathroom.outside.y">!</span>
     }
-    @for (patron of patrons(); track patron.name) {
+    @for (patron of inSight(); track patron.name) {
       @if (casino.offers()[patron.id]) {
         <button
           type="button"
@@ -47,21 +61,16 @@
     <span class="you at" aria-hidden="true" [style.--x]="position().x" [style.--y]="position().y">@</span>
   </div>
 </div>
-<div class="log-box">
+<div #logBox class="log-box" [class.roomy]="isRoomy()">
   <div #log class="log" role="log" tabindex="0" aria-label="What's happening">
     @for (line of casino.log(); track line.id) {
       <div [style.color]="line.color">{{ line.text }}</div>
     }
   </div>
   <div class="pockets">
-    <app-casino-perks [slots]="trinketSlots" [isBoxed]="true" [perks]="casino.trinkets()" [lent]="casino.lentSlots()" />
+    <div #trinkets>
+      <app-casino-perks [slots]="casino.trinketSlots" [isBoxed]="true" [perks]="casino.trinkets()" [lent]="casino.lentSlots()" />
+    </div>
   </div>
-  <div
-    class="items"
-    [class.two-rows]="itemsPerRow() === 2 && slots() > 2"
-    [class.three-wide]="itemsPerRow() === 3 && slots() > 3"
-    [style.--length]="itemsLength()"
-  >
-    <app-casino-perks [slots]="slots()" [perks]="casino.perks()" />
-  </div>
+  <app-casino-tray #items class="items" [slots]="casino.snackSlots()" [perks]="casino.perks()" />
 </div>

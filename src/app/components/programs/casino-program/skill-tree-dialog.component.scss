@@ -1,0 +1,129 @@
+@use 'mixins' as *;
+
+.turns {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--space-1);
+}
+
+.turn {
+  @include focus-ring;
+  @include link;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 2ch;
+}
+
+.tree {
+  display: grid;
+  margin: var(--space-2) 0;
+}
+
+.shelf {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-1) 1ch;
+
+  // The way down
+  &:not(:last-child)::after {
+    content: '|';
+    grid-column: 1 / -1;
+    color: var(--color-text-subtle);
+    line-height: 1;
+    text-align: center;
+  }
+}
+
+// It's locked up, but you can see in
+.glass {
+  grid-template-columns: 1fr;
+  padding: var(--space-1) 1ch;
+  border: 4px double var(--tree);
+
+  &.shut {
+    border: 2px solid var(--color-border);
+    background: linear-gradient(120deg, transparent 40%, var(--color-highlight) 45% 50%, transparent 55%);
+  }
+
+  .name {
+    font-weight: var(--weight-bold);
+  }
+}
+
+.lock {
+  grid-column: 1 / -1;
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.skill {
+  @include focus-ring;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1) 0.5ch;
+  border: 2px solid var(--color-border);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  line-height: 1.3;
+  cursor: pointer;
+
+  .name {
+    color: var(--tree);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-highlight);
+    }
+  }
+}
+
+// How far along it is shows in the border as well as in the numbers
+.locked {
+  border-style: dashed;
+
+  .name {
+    color: inherit;
+  }
+}
+
+.started {
+  border-color: var(--tree);
+}
+
+.maxed {
+  border: 4px double var(--tree);
+  padding: calc(var(--space-1) - 2px) 0.5ch;
+}
+
+.picked {
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+}
+
+// The buttons under it stay where they are, whatever it says
+.about {
+  min-height: 6.5lh;
+
+  @include below(sm) {
+    min-height: 5.5lh;
+  }
+}
+
+.pitch {
+  color: var(--color-text-subtle);
+}

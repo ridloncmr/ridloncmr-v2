@@ -159,9 +159,13 @@ Add an object to `COMMANDS` in `src/app/core/command-data.ts`. It shows up in `h
 
 A casino game gives its rules to a `CasinoSession` and puts its table in an `app-casino-shell`. On its own it keeps its own chips and scores.
 
-`casino.exe` (`src/app/components/programs/casino-program/`) runs the same components on one shared bankroll. It provides a `CasinoSeat`, and any session that finds one uses it for its chips, power-ups and way out. To add a game to the floor, add it to `TABLES` in `tables.ts` and `GAMES` in `casino-program.component.ts`, and give it a spot on both maps in `floor-map.ts`. Power-ups are in `perks.ts`. Titles are in `titles.ts`, each with how to earn it and how it changes a night, and `casino-run.ts` applies those rules. Everything anyone says is in `flavor.ts`.
+`casino.exe` (`src/app/components/programs/casino-program/`) runs the same components on one shared bankroll. It provides a `CasinoSeat`, and any session that finds one uses it for its chips, power-ups and way out. To add a game to the floor, add it to `TABLES` in `tables.ts` and `GAMES` in `casino-program.component.ts`, and give it a spot on all three maps in `floor-map.ts`. Power-ups are in `perks.ts`. Titles are in `titles.ts`, each with how to earn it and how it changes a night, and `casino-run.ts` applies those rules. Everything anyone says is in `flavor.ts`.
 
 Trinkets last all night and break a rule each. They're listed in `trinkets.ts`, and `finishRound` in `casino-run.ts` applies them, in an order that matters. Ask `copies(run, id)` whether one is in effect: it returns 2 next to a Photocopy, so nothing else has to know about that one. `encounters.ts` decides who has something for you on the floor, or in the bathroom (the unmarked door in the left wall), `drawing.ts` holds the drawings at 10 PM, midnight and 2 AM, and `trades.ts` has everything you can do between rounds. Popups all go in an `app-casino-dialog`, which takes over the keyboard while it's open.
+
+Skills last all night too, and cost chips. The three trees are in `skills.ts`, with the prices, what opens each row, and how to buy a point. `finishRound` applies them: ask `rankOf(run, id)` how many points someone has in one. Each tree adds up to one bonus on a win, and the big skills at the bottom get their own. Ask `isHotTable(run, table)` rather than looking at `run.hot`, since ON FIRE makes every table hot.
+
+They're sold in the gift shop (`gift-shop.component.ts`), behind the unmarked door in the bottom wall. Nothing in the game says what that door or the bathroom's is, and the help shouldn't either. The light, the gap and the swinging do that. The shop is a `RoomMap` like the floor, and they share `_room.scss` and `room-walk.ts`.
 
 With `npm start`, you can play as any title. The backtick key shows the news for a title, and Shift with it (`~`) holds a drawing, with the next combination of prize and winner every time.
 

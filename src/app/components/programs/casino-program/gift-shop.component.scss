@@ -1,0 +1,50 @@
+@use 'mixins' as *;
+@use 'room' as *;
+
+:host {
+  display: block;
+}
+
+.frame {
+  container-type: inline-size;
+}
+
+// It's a small room, so it can be bigger than the floor where there's space
+.map {
+  font-size: min(1.25rem, #{$map-font-size});
+
+  @include below(sm) {
+    line-height: 1.5;
+  }
+}
+
+.block .name {
+  color: var(--tree);
+}
+
+.sign {
+  color: var(--color-text-subtle);
+  white-space: pre;
+}
+
+.dot {
+  @include focus-ring;
+  padding: 0;
+  border: none;
+  color: var(--color-accent-alt);
+  font: inherit;
+  cursor: pointer;
+}
+
+// Two lines, so the buttons don't move when it takes that many
+p {
+  min-height: 2lh;
+  max-width: 60ch;
+  margin: var(--space-3) auto;
+  color: var(--color-accent-alt);
+  text-align: center;
+
+  @include below(sm) {
+    min-height: 3lh;
+  }
+}

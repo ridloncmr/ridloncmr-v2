@@ -6,11 +6,18 @@ import { CasinoRunService } from './casino-run.service';
 import { DrawingDialogComponent } from './drawing-dialog.component';
 import { OfferDialogComponent } from './offer-dialog.component';
 import { trinketChoice } from './item-choices';
+import { SkillTreeDialogComponent } from './skill-tree-dialog.component';
 
 /** Whichever dialog is open, if there is one. */
 @Component({
   selector: 'app-casino-dialogs',
-  imports: [BlenderDialogComponent, CasinoDialogComponent, DrawingDialogComponent, OfferDialogComponent],
+  imports: [
+    BlenderDialogComponent,
+    CasinoDialogComponent,
+    DrawingDialogComponent,
+    OfferDialogComponent,
+    SkillTreeDialogComponent,
+  ],
   template: `
     @if (casino.dialog(); as dialog) {
       @switch (dialog.type) {
@@ -19,6 +26,9 @@ import { trinketChoice } from './item-choices';
         }
         @case ('blender') {
           <app-blender-dialog />
+        }
+        @case ('skills') {
+          <app-skill-tree-dialog [opened]="dialog.tree" />
         }
         @case ('offer') {
           <app-offer-dialog [host]="dialog.host" />
