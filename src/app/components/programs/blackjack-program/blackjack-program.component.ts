@@ -145,6 +145,12 @@ export class BlackjackProgramComponent extends BaseProgramComponent {
   }
 
   private actions(game: blackjack.Game): Action[] {
+    const redeal = () => {
+      this.isInsuring.set(false);
+      this.dealtAt = performance.now();
+      this.play(blackjack.redeal(game));
+    };
+    const redeals = blackjack.canRedeal(game) ? this.session.redealActions(redeal) : [];
     if (game.phase === 'betting') {
       const isOne = game.handCount === 1;
       const max = blackjack.maxWager(game);
@@ -174,6 +180,7 @@ export class BlackjackProgramComponent extends BaseProgramComponent {
           run: () => this.insure(game),
         },
         { key: 'n', label: 'No thanks', run: () => this.play(blackjack.declineInsurance(game)) },
+        ...redeals,
       ];
     }
 
@@ -206,6 +213,7 @@ export class BlackjackProgramComponent extends BaseProgramComponent {
         disabled: !blackjack.canSplit(game),
         run: () => this.play(blackjack.split(game)),
       },
+      ...redeals,
     ];
   }
 

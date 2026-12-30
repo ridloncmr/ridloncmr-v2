@@ -9,8 +9,8 @@ export interface ActivePerk {
   text: string;
   /** A CSS color. */
   color: string;
-  /** What it's waiting for, such as "next win". */
-  status: string;
+  /** What it's waiting for, such as "next win", unless it's always on. */
+  status?: string;
   /** How many more times it works, if that's limited. */
   left?: number;
 }
@@ -26,6 +26,15 @@ export interface SeatedGame {
   chipsBefore?: number;
 }
 
+/** A hand that just ended. */
+export interface SeatedHand {
+  chipsBefore: number;
+  chips: number;
+  /** Everything that was bet on it. */
+  staked: number;
+  isJackpot: boolean;
+}
+
 /**
  * A seat at one of the tables in casino.exe, where every game plays with the same chips. Games look
  * for one when they start. Without it they're on their own, with their own chips and scores.
@@ -37,11 +46,11 @@ export abstract class CasinoSeat {
   /** Tables go by their game's storage key. */
   abstract open(table: string): SeatedGame;
   abstract save(table: string, game: CasinoGame, chipsBefore: number, extra?: unknown): void;
-  /**
-   * Counts a hand that just ended, with everything that was bet on it. Returns what the casino pays on
-   * top of it, in order.
-   */
-  abstract finishRound(table: string, chipsBefore: number, chips: number, staked: number): Extra[];
+  /** Counts a hand that just ended. Returns what the casino pays on top of it, in order. */
+  abstract finishRound(table: string, hand: SeatedHand): Extra[];
+  /** Whether you can still have this hand dealt again, in games with cards. */
+  abstract readonly canRedeal: Signal<boolean>;
+  abstract useRedeal(): void;
   /** With what finished you off, in case you're broke. */
   abstract leave(lastHand?: string): void;
 }

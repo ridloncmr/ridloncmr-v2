@@ -217,12 +217,17 @@ export function describePerk({ id, limit }: Pick<Perk, 'id' | 'limit'>): string 
 }
 
 /** A random one that isn't on the list, rare ones less often. */
-export function rollPerk(except: readonly PerkId[], random: () => number): PerkId {
+export function rollPerk(
+  except: readonly PerkId[],
+  random: () => number,
+  legendaryTimes = 1,
+): PerkId {
   const options = PERK_IDS.filter((id) => !except.includes(id));
   // A tier's odds are split between everything in it
   const weigh = (id: PerkId) => {
     const { tier } = PERKS[id];
-    return TIERS[tier].odds / PERK_IDS.filter((other) => PERKS[other].tier === tier).length;
+    const odds = TIERS[tier].odds * (tier === 'legendary' ? legendaryTimes : 1);
+    return odds / PERK_IDS.filter((other) => PERKS[other].tier === tier).length;
   };
   let roll = random() * options.reduce((sum, id) => sum + weigh(id), 0);
   return options.find((id) => (roll -= weigh(id)) < 0) ?? options[0];
@@ -246,17 +251,18 @@ const ORDER: PerkId[] = [
   'doggybag',
 ];
 
-export interface HotTable {
-  /** What it adds to a win. */
-  share: number;
+/** Something other than a snack that pays, such as the hot table. */
+export interface HouseBonus extends Omit<Extra, 'amount'> {
+  /** The most it pays at once, in chips. */
   limit: number;
+  amount(round: Round): number;
 }
 
 /** Has every perk take its turn with a round. Returns what they did, and what's left of them. */
 export function usePerks(
   perks: readonly Perk[],
   start: Round,
-  hot?: HotTable,
+  bonuses: readonly HouseBonus[] = [],
 ): { extras: Extra[]; perks: Perk[] } {
   const round = { ...start };
   const extras: Extra[] = [];
@@ -274,11 +280,6 @@ export function usePerks(
     round.chips += amount;
     return true;
   };
-  const addHot = () => {
-    if (!hot) return;
-    const label = `+${Math.round(hot.share * 100)}%`;
-    add({ name: 'Hot table', label, color: HOT_COLOR }, round.won * hot.share, hot.limit);
-  };
   const addPerk = (id: PerkId) => {
     const perk = perks.find((perk) => perk.id === id);
     if (!perk) return;
@@ -289,7 +290,7 @@ export function usePerks(
 
   const [flip, ...others] = ORDER;
   addPerk(flip);
-  addHot();
+  for (const { limit, amount, ...extra } of bonuses) add(extra, amount(round), limit);
   others.forEach(addPerk);
 
   return {
@@ -312,6 +313,11 @@ function count(left: number, one: string, many = `${one}s`): string {
 /** Up to the next multiple of 5, like every other payout. */
 export function fives(chips: number): number {
   return Math.ceil(chips / 5) * 5;
+}
+
+/** Down to the last multiple of 5, for what you have to pay. */
+export function fivesDown(chips: number): number {
+  return Math.floor(chips / 5) * 5;
 }
 
 function tens(chips: number): number {

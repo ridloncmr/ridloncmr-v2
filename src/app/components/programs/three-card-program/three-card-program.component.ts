@@ -166,6 +166,7 @@ export class ThreeCardProgramComponent extends BaseProgramComponent {
         startsRow: true,
         run: () => this.session.finishHand(threeCard.fold(game), ante),
       },
+      ...this.session.redealActions(() => this.session.update(threeCard.redeal(game))),
     ];
   }
 }

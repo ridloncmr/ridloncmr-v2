@@ -44,6 +44,8 @@ export interface Round {
   /** Chips won so far on each part. They're paid out when the round is over. */
   won: Partial<Record<'reels' | 'free' | Bonus, number>>;
   queue: readonly Bonus[];
+  /** It hit a jackpot, rather than one of the smaller prizes hidden with it. */
+  hasJackpot?: boolean;
   board?: Board;
   free?: {
     left: number;
@@ -67,7 +69,7 @@ export interface Game extends CasinoGame {
   jackpots: Readonly<Record<number, Jackpots>>;
   round?: Round;
   /** What the last round won, until the next one. */
-  result?: { won: Round['won']; wager: number; total: number };
+  result?: { won: Round['won']; wager: number; total: number; hasJackpot: boolean };
 }
 
 /** What a game keeps between visits, besides its chips. */
@@ -222,7 +224,11 @@ export function chooseTile(game: Game, index: number): Game {
       jackpots: isHit
         ? { ...game.jackpots, [wager]: { ...current, [jackpot]: start } }
         : game.jackpots,
-      round: { ...addWin(round, jackpot, prize), board: { ...board, picked: index, prize } },
+      round: {
+        ...addWin(round, jackpot, prize),
+        hasJackpot: round.hasJackpot || isHit,
+        board: { ...board, picked: index, prize },
+      },
     };
   }
 
@@ -266,7 +272,7 @@ function next(game: Game): Game {
     // Keep the same wager if there's enough left
     wager: largestBet(wager, (size) => size <= chips),
     round: undefined,
-    result: { won: round.won, wager, total: won - wager },
+    result: { won: round.won, wager, total: won - wager, hasJackpot: !!round.hasJackpot },
   };
 }
 

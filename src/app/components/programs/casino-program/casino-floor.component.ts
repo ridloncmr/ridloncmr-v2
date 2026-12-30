@@ -11,8 +11,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { CasinoPerksComponent, perkLabel } from '../casino/casino-perks.component';
-import { pick, TRAY_SIZE } from './casino-run';
+import { CasinoPerksComponent, perkLabel, slotsPerRow } from '../casino/casino-perks.component';
+import { pick, rulesFor, traySize } from './casino-run';
 import { CasinoRunService } from './casino-run.service';
 import { DENIED, ENTER, PatronKind, PATRONS } from './flavor';
 import * as map from './floor-map';
@@ -76,14 +76,17 @@ export class CasinoFloorComponent {
     const you = untracked(this.position);
     return PATRONS.map((patron) => ({ ...patron, ...randomSpot(floor, you) }));
   });
-  protected readonly traySize = TRAY_SIZE;
-  /** How many characters the row of items takes, to make it fit. The columns are as wide as each other. */
+  protected readonly traySize = computed(() => traySize(this.casino.run()!));
+  protected readonly itemsPerRow = computed(() => slotsPerRow(this.traySize()));
+  /** How many characters a row of items takes, to make it fit. The columns are as wide as each other. */
   protected readonly itemsLength = computed(() => {
     const longest = Math.max(0, ...this.casino.perks().map((perk) => perkLabel(perk).length));
-    return TRAY_SIZE * longest + (TRAY_SIZE - 1) * ' | '.length;
+    const size = this.itemsPerRow();
+    return size * longest + (size - 1) * ' | '.length;
   });
   protected readonly blocks = computed(() => {
-    const { hot, chips, stock } = this.casino.run()!;
+    const run = this.casino.run()!;
+    const { hot, chips, stock } = run;
     return this.map().blocks.map((block) => {
       const { id, name, table } = block.place;
       const isHot = id === hot;
@@ -96,7 +99,9 @@ export class CasinoFloorComponent {
           ? 'cash out'
           : left
             ? `${left} snack${left === 1 ? '' : 's'}`
-            : 'sold out';
+            : rulesFor(run).closed
+              ? 'closed'
+              : 'sold out';
       const fill = ({ kind, text }: map.Part) => ({
         kind,
         text: kind === 'name' ? center(name.toUpperCase()) : kind === 'note' ? center(note) : text,

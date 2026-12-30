@@ -114,7 +114,7 @@ export class CasinoSession<Game extends CasinoGame> {
       total: result.total + sum(extras),
       // Worth announcing, even if the hand wasn't
       isQuiet: false,
-      outcome: result.isQuiet ? 'Concessions came through' : result.outcome,
+      outcome: result.isQuiet ? describeExtras(extras) : result.outcome,
     };
   });
 
@@ -200,6 +200,16 @@ export class CasinoSession<Game extends CasinoGame> {
     if (!this.seat && rules.isBroke(this.game())) this.goBroke();
   }
 
+  /** The button for a new hand with the same bets, if there's still one to be had at this table. */
+  redealActions(redeal: () => void): Action[] {
+    if (!this.seat?.canRedeal()) return [];
+    const run = () => {
+      this.seat!.useRedeal();
+      redeal();
+    };
+    return [{ key: 'x', label: 'Redeal', isGuarded: true, run }];
+  }
+
   /** Moves the game along. Anything you do next cuts the payout short. */
   update(game: Game): void {
     const { chips } = this.game();
@@ -224,7 +234,12 @@ export class CasinoSession<Game extends CasinoGame> {
       const result = this.rules.result(game);
       const staked = result?.staked ?? this.chipsBefore - before.chips;
       extras =
-        this.seat?.finishRound(this.rules.storageKey, this.chipsBefore, game.chips, staked) ?? [];
+        this.seat?.finishRound(this.rules.storageKey, {
+          chipsBefore: this.chipsBefore,
+          chips: game.chips,
+          staked,
+          isJackpot: !!result?.isJackpot,
+        }) ?? [];
       // Without a result it's a new run, not the end of a hand
       if (result && this.stats) {
         this.stats = addRound(this.stats, staked, game.chips - this.chipsBefore);
@@ -389,6 +404,12 @@ export class CasinoSession<Game extends CasinoGame> {
     this.stats = NO_STATS;
     return this.rules.nextRun?.(this.game()) ?? this.rules.newGame(STARTING_CHIPS);
   }
+}
+
+/** For a hand the game had nothing to say about. */
+function describeExtras(extras: Extra[]): string {
+  const added = sum(extras.filter(({ name }) => name !== WAGER.name));
+  return added > 0 ? 'The casino chips in' : added < 0 ? 'The casino takes its share' : 'No win';
 }
 
 function sum(bets: { amount: number }[]): number {

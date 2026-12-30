@@ -159,7 +159,7 @@ Add an object to `COMMANDS` in `src/app/core/command-data.ts`. It shows up in `h
 
 A casino game gives its rules to a `CasinoSession` and puts its table in an `app-casino-shell`. On its own it keeps its own chips and scores.
 
-`casino.exe` (`src/app/components/programs/casino-program/`) runs the same components on one shared bankroll. It provides a `CasinoSeat`, and any session that finds one uses it for its chips, power-ups and way out. To add a game to the floor, add it to `TABLES` in `tables.ts` and `GAMES` in `casino-program.component.ts`, and give it a spot on both maps in `floor-map.ts`. Power-ups are in `perks.ts`, and everything anyone says is in `flavor.ts`.
+`casino.exe` (`src/app/components/programs/casino-program/`) runs the same components on one shared bankroll. It provides a `CasinoSeat`, and any session that finds one uses it for its chips, power-ups and way out. To add a game to the floor, add it to `TABLES` in `tables.ts` and `GAMES` in `casino-program.component.ts`, and give it a spot on both maps in `floor-map.ts`. Power-ups are in `perks.ts`. Titles are in `titles.ts`, each with how to earn it and how it changes a night, and `casino-run.ts` applies those rules. Everything anyone says is in `flavor.ts`.
 
 ## Credits
 

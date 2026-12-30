@@ -124,6 +124,12 @@ export function deal(game: Game, deck: readonly Card[] = shuffledDeck()): Game {
   };
 }
 
+/** Takes back the wager and deals five new cards. Only before the draw. */
+export function redeal(game: Game, deck?: readonly Card[]): Game {
+  const chips = game.chips + game.wager * HAND_COUNT;
+  return deal({ ...game, chips, hands: game.hands - HAND_COUNT }, deck);
+}
+
 /** Keeps a card, or changes your mind about it. */
 export function toggleHold(game: Game, position: number): Game {
   const { phase, held } = game;

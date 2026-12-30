@@ -213,7 +213,11 @@ export class HoldemProgramComponent extends BaseProgramComponent {
       phase === 'river'
         ? { key: 'f', label: 'Fold', run: () => this.session.finishHand(holdem.fold(game), ante) }
         : { key: 'c', label: 'Check', run: () => this.moveOn(holdem.check(game)) };
-    return [...bets, { ...last, startsRow: true }];
+    const redeal = () => {
+      this.turned.set(0);
+      this.session.update(holdem.redeal(game));
+    };
+    return [...bets, { ...last, startsRow: true }, ...this.session.redealActions(redeal)];
   }
 }
 

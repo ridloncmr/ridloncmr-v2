@@ -1,0 +1,49 @@
+@use '../casino/toast' as *;
+
+// Over the result of the hand that earned it, which is still there after
+.confetti,
+.toast {
+  z-index: 5;
+}
+
+.toast {
+  @include toast(var(--color-accent-alt));
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+
+  b {
+    color: var(--color-accent-alt);
+    font-size: var(--text-md);
+  }
+
+  button {
+    @include toast-close;
+  }
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+
+  span {
+    position: absolute;
+    top: 4rem;
+    left: 50%;
+    line-height: 1;
+    animation: confetti var(--time) linear both;
+  }
+}
+
+// Bursts out, then falls faster and faster
+@keyframes confetti {
+  from { translate: -50% 0; rotate: 0deg; animation-timing-function: cubic-bezier(0, 0.6, 0.4, 1); }
+  25% { translate: calc(var(--out) * 0.7) var(--up); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  80% { opacity: 1; }
+  to { translate: var(--out) var(--down); rotate: var(--spin); opacity: 0; }
+}

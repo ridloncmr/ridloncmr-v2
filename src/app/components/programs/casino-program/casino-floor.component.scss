@@ -211,6 +211,12 @@ pre {
   gap: 1ch;
   padding: 2px 1ch;
   border-top: 2px dashed var(--color-border);
-  // Always one row. It shrinks to fit, but not to where you can't read it.
+  // It shrinks to fit, but not to where you can't read it.
   font-size: clamp(10px, 100cqw / ((var(--length) + 2) * 0.605), 1em);
+}
+
+// Two by two, with a line down the middle
+.two-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 }

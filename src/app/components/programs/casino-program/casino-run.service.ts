@@ -1,10 +1,10 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, InjectionToken, isDevMode, Signal, signal } from '@angular/core';
 import { Card, isCard } from '../casino/cards';
 import { EndedRun } from '../casino/casino-busted.component';
 import { BankedRun } from '../casino/casino-leaderboard.component';
 import { signed } from '../casino/casino-payout';
 import { CasinoGame, Extra } from '../casino/casino-rules';
-import { ActivePerk, CasinoSeat, SeatedGame } from '../casino/casino-seat';
+import { ActivePerk, CasinoSeat, SeatedGame, SeatedHand } from '../casino/casino-seat';
 import { brokeMessage } from '../casino/casino-session';
 import { addRound } from '../casino/casino-stats';
 import { addScore, leaderboard, Score } from '../casino/casino-storage';
@@ -14,6 +14,7 @@ import { PlaceId } from './floor-map';
 import { HOUSE_SCORES } from './house-scores';
 import { describePerk, HOT_COLOR, PerkId, PERKS, TIERS } from './perks';
 import { TableId, tableName } from './tables';
+import { Career, isTitle, Moment, newTitles, readCareer, TITLE_IDS, TitleId, TITLES } from './titles';
 
 const STORAGE_KEY = 'casino';
 const LOG_LIMIT = 60;
@@ -21,6 +22,9 @@ const LOG_LIMIT = 60;
 const AMBIENCE_ODDS = 1 / 6;
 export const NAME_LENGTH = 10;
 const DEFAULT_NAME = 'STRANGER';
+
+/** With `npm start`, you can play as anyone and test the news. Neither counts as earning a title. */
+export const CASINO_DEV = new InjectionToken('CASINO_DEV', { factory: isDevMode });
 
 export interface LogLine {
   id: number;
@@ -50,6 +54,18 @@ export class CasinoRunService extends CasinoSeat {
   readonly run = signal(this.saved.run);
   private readonly scores = signal(this.saved.scores);
   private tables = this.saved.tables;
+  /** What you've done over every night, and the titles that got you. */
+  readonly career = signal(this.saved.career);
+  readonly isDev = inject(CASINO_DEV);
+  private tests = 0;
+  /** Who you can play as. */
+  readonly unlocked: Signal<readonly TitleId[]> = this.isDev
+    ? signal(TITLE_IDS)
+    : computed(() => this.career().titles);
+  /** Chips from the last night's sock, for the next one. */
+  readonly sock = signal(this.saved.sock);
+  /** Titles you just earned and haven't been told about, first come first. */
+  readonly news = signal<readonly TitleId[]>([]);
   /** What you last called yourself. */
   readonly name = signal(this.saved.name);
 
@@ -70,18 +86,30 @@ export class CasinoRunService extends CasinoSeat {
     const run = this.run();
     return !!run && casino.isOver(run);
   });
+  readonly canRedeal = computed(() => {
+    const run = this.run();
+    return !!run && !!casino.rulesFor(run).hasRedeal && !run.hasRedealt;
+  });
   readonly perks = computed((): ActivePerk[] => {
     const run = this.run();
     if (!run) return [];
     const { share, limit } = casino.hotBonus(run);
     const hot: ActivePerk = {
       name: 'HOT TABLE',
-      text: `Wins here pay ${share * 100}% extra, up to ${limit.toLocaleString('en-US')}, until the hour is up.`,
+      text:
+        `Wins here pay ${Math.round(share * 100)}% extra` +
+        (Number.isFinite(limit) ? `, up to ${limit.toLocaleString('en-US')},` : '') +
+        ' until the hour is up.',
       color: HOT_COLOR,
       status: 'any win here',
     };
+    const title = run.role && TITLES[run.role];
+    const sock = run.sock ? ` There’s ${run.sock.toLocaleString('en-US')} in there.` : '';
     return [
-      ...(run.at === run.hot ? [hot] : []),
+      ...(run.at && title
+        ? [{ name: title.name.toUpperCase(), text: title.effect + sock, color: casino.TITLE_COLOR }]
+        : []),
+      ...(run.at === run.hot && share ? [hot] : []),
       ...run.perks.map((perk) => ({
         name: PERKS[perk.id].name,
         text: describePerk(perk),
@@ -94,7 +122,9 @@ export class CasinoRunService extends CasinoSeat {
 
   // The night
 
-  start(name: string, role: casino.RoleId): void {
+  /** Without a title, or with one you haven't earned, it's a night like any other. */
+  start(name: string, title?: TitleId): void {
+    const role = title && this.unlocked().includes(title) ? title : undefined;
     this.name.set(cleanName(name) || DEFAULT_NAME);
     // The jackpots and your numbers stay. Without the wager, games drop the rest, even a hand in progress.
     this.tables = Object.fromEntries(
@@ -103,14 +133,25 @@ export class CasinoRunService extends CasinoSeat {
         { extra: { ...(extra as object | undefined), wager: undefined } },
       ]),
     );
-    const run = casino.newRun(this.name(), role);
+    // You get it back from a night you didn't play
+    const last = this.run();
+    const brought = this.sock() + (last && !last.rounds ? (last.brought ?? 0) : 0);
+    this.sock.set(0);
+    const run = casino.newRun(this.name(), role, Math.random, brought);
     this.ending.set(undefined);
     this.lastPlace.set(undefined);
     this.log.set([]);
     this.say(casino.pick(ARRIVAL));
     this.update(run);
+    if (brought) {
+      const chips = brought.toLocaleString('en-US');
+      this.say(`You empty your sock on the counter: ${chips} chips.`, casino.TITLE_COLOR);
+    }
     this.sayHot(run);
-    for (const { id } of run.perks) this.sayPerk('New night, new snack. Tourists get one free', id);
+    for (const { id } of run.perks) {
+      this.sayPerk('On the house', id);
+      this.tried(id);
+    }
   }
 
   /** Picks up where the last visit left off. */
@@ -121,7 +162,7 @@ export class CasinoRunService extends CasinoSeat {
   }
 
   cashOut(): void {
-    const banked = this.bank();
+    const banked = this.bank('cashed');
     if (banked) this.ending.set({ type: 'banked', banked });
   }
 
@@ -134,10 +175,13 @@ export class CasinoRunService extends CasinoSeat {
     this.ending.set(undefined);
   }
 
-  private bank(): BankedRun | undefined {
+  private bank(type: 'cashed' | 'vault'): BankedRun | undefined {
     const run = this.run();
     if (!run) return undefined;
-    const score: Score = { name: run.name, chips: run.chips, hands: run.hands };
+    const { chips, sock = 0 } = run;
+    this.sock.set(sock);
+    const score: Score = { name: run.name, chips, hands: run.hands, title: run.role };
+    this.earn({ run, end: { type, chips } });
     const board = leaderboard(HOUSE_SCORES, this.scores());
     const { scores, place } = addScore(HOUSE_SCORES, this.scores(), score);
     this.scores.set(scores);
@@ -153,7 +197,9 @@ export class CasinoRunService extends CasinoSeat {
     const isMystery = run.stock[index]?.id === 'mystery';
     const { run: next, got } = casino.buy(run, index);
     if (!got) return;
+    this.career.update((career) => ({ ...career, bought: career.bought + 1 }));
     this.update(next);
+    this.tried(got);
     this.sayPerk(isMystery ? 'You open the basket. It’s' : 'You bought', got);
   }
 
@@ -173,7 +219,7 @@ export class CasinoRunService extends CasinoSeat {
 
   sit(at: TableId): void {
     const run = this.run();
-    if (run) this.update({ ...run, at });
+    if (run) this.update({ ...run, at, hasRedealt: false });
   }
 
   override open(table: string): SeatedGame {
@@ -189,23 +235,54 @@ export class CasinoRunService extends CasinoSeat {
     this.update({ ...run, chips, peak, hands, chipsBefore });
   }
 
-  override finishRound(table: string, chipsBefore: number, chips: number, staked: number): Extra[] {
+  /** The table saves it along with the hand. */
+  override useRedeal(): void {
+    this.run.update((run) => run && { ...run, hasRedealt: true });
+  }
+
+  override finishRound(id: string, { isJackpot, ...hand }: SeatedHand): Extra[] {
     const before = this.run()!;
-    const { run, extras } = casino.finishRound(before, table as TableId, chipsBefore, chips);
+    const table = id as TableId;
+    const { chipsBefore, chips, staked } = hand;
+    const { run, extras, gift } = casino.finishRound(before, { table, ...hand });
     const total = extras.reduce((sum, { amount }) => sum + amount, chips - chipsBefore);
     // The table saves it along with the chips
     this.run.set({ ...run, stats: run.stats && addRound(run.stats, staked, total) });
 
     this.say(
-      `${casino.clock(run)} ${tableName(table as TableId)}: ${total ? signed(total) : 'even'}.` +
-        extras.map(({ name, label, amount }) => ` ${name} ${label}, ${signed(amount)}.`).join(''),
+      `${casino.clock(run)} ${tableName(table)}: ${total ? signed(total) : 'even'}.` +
+        extras.map(({ name, label, amount }) => ` ${label ? `${name} ${label}` : name}, ${signed(amount)}.`).join(''),
       total > 0 ? 'var(--color-success)' : undefined,
     );
     if (total >= chipsBefore / 2) this.say(casino.pick(BIG_WIN));
     if (run.hot !== before.hot) {
-      this.say(casino.pick(NEW_HOUR));
+      if (!casino.rulesFor(run).closed) this.say(casino.pick(NEW_HOUR));
       this.sayHot(run);
     } else if (Math.random() < AMBIENCE_ODDS) this.say(casino.pick(AMBIENCE));
+    if (gift) {
+      this.sayPerk('Something appears in your hand', gift);
+      this.tried(gift);
+    }
+
+    // Only a win or a loss counts, before any bonuses
+    const isWin = run.streak > before.streak;
+    const isLoss = run.night.losses > before.night.losses;
+    this.career.update((career) => ({
+      ...career,
+      rounds: career.rounds + 1,
+      hotWins: career.hotWins + (isWin && table === before.hot ? 1 : 0),
+      blackjackStreak:
+        table !== 'blackjack' || (!isWin && !isLoss)
+          ? career.blackjackStreak
+          : isWin
+            ? career.blackjackStreak + 1
+            : 0,
+    }));
+    // With the chips from after the round, which the table hasn't saved yet
+    this.earn({
+      run: { ...run, chips: chipsBefore + total },
+      round: { total, staked, chipsBefore, isJackpot },
+    });
     return extras;
   }
 
@@ -214,15 +291,52 @@ export class CasinoRunService extends CasinoSeat {
     if (!run?.at) return;
     this.lastPlace.set(run.at);
     if (casino.isBroke(run)) {
-      const { peak, hands, stats } = run;
+      this.career.update((career) => ({ ...career, busts: career.busts + 1 }));
+      this.earn({ run, end: { type: 'busted', chips: run.chips } });
+      const { peak, hands, stats, sock = 0 } = run;
+      this.sock.set(sock);
       this.update(undefined);
-      const ended = { peak, hands, handName: 'hand', message: brokeMessage(), lastHand, stats };
+      const saved = sock
+        ? `They didn’t check your sock. That’s ${sock.toLocaleString('en-US')} chips for next time.`
+        : brokeMessage();
+      const ended = { peak, hands, handName: 'hand', message: saved, lastHand, stats };
       this.ending.set({ type: 'busted', run: ended });
     } else if (casino.isOver(run)) {
-      this.ending.set({ type: 'vault', banked: this.bank()! });
+      this.ending.set({ type: 'vault', banked: this.bank('vault')! });
     } else {
       this.update({ ...run, at: undefined });
     }
+  }
+
+  // Titles
+
+  /** The next thing that saves the night saves these too. */
+  private earn(moment: Omit<Moment, 'career'>): void {
+    const earned = newTitles({ ...moment, career: this.career() });
+    if (!earned.length) return;
+    this.career.update((career) => ({ ...career, titles: [...career.titles, ...earned] }));
+    this.news.update((news) => [...news, ...earned]);
+    for (const id of earned) {
+      this.say(`You’ve earned a title: The ${TITLES[id].name}. ${TITLES[id].bio}`, casino.TITLE_COLOR);
+    }
+  }
+
+  /** Remembers a snack you've had. */
+  private tried(id: PerkId): void {
+    this.career.update((career) =>
+      career.tried.includes(id) ? career : { ...career, tried: [...career.tried, id] },
+    );
+    this.earn({ run: this.run()! });
+    this.update(this.run());
+  }
+
+  dismissNews(): void {
+    this.news.update(([, ...rest]) => rest);
+  }
+
+  /** Pretends you earned one, a different one every time. */
+  testNews(): void {
+    this.news.set([TITLE_IDS[this.tests++ % TITLE_IDS.length]]);
   }
 
   // The log
@@ -231,8 +345,9 @@ export class CasinoRunService extends CasinoSeat {
     this.log.update((lines) => [...lines, { id: this.lines++, text, color }].slice(-LOG_LIMIT));
   }
 
-  private sayHot({ hot }: casino.Run): void {
-    this.say(`${tableName(hot)} is running hot. Wins there pay extra.`, 'var(--color-accent)');
+  private sayHot(run: casino.Run): void {
+    const note = casino.hotBonus(run).share ? 'Wins there pay extra.' : 'Not for you, though.';
+    this.say(`${tableName(run.hot)} is running hot. ${note}`, 'var(--color-accent)');
   }
 
   private sayPerk(intro: string, id: PerkId): void {
@@ -244,7 +359,8 @@ export class CasinoRunService extends CasinoSeat {
   private update(run: casino.Run | undefined): void {
     this.run.set(run);
     try {
-      const saved = { run, tables: this.tables, scores: this.scores(), name: this.name() };
+      const [career, scores, name] = [this.career(), this.scores(), this.name()];
+      const saved = { run, tables: this.tables, scores, name, career, sock: this.sock() };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
     } catch {
       // Storage can be blocked. The game still works until the page closes.
@@ -263,8 +379,17 @@ export function cleanName(name: string): string {
     .trim();
 }
 
-function load(): { run?: casino.Run; tables: Record<string, SavedTable>; scores: Score[]; name: string } {
-  let saved: Partial<Record<'run' | 'tables' | 'scores' | 'name', unknown>> | null = null;
+interface SavedCasino {
+  run?: casino.Run;
+  tables: Record<string, SavedTable>;
+  scores: Score[];
+  name: string;
+  career: Career;
+  sock: number;
+}
+
+function load(): SavedCasino {
+  let saved: Partial<Record<keyof SavedCasino, unknown>> | null = null;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
   } catch {
@@ -282,10 +407,12 @@ function load(): { run?: casino.Run; tables: Record<string, SavedTable>; scores:
       }),
     ),
     scores: scores.flatMap((score) => {
-      const { name, chips, hands } = score ?? {};
+      const { name, chips, hands, title } = score ?? {};
       if (!Number.isSafeInteger(chips) || !Number.isSafeInteger(hands)) return [];
-      return [{ name: cleanName(String(name ?? '')) || DEFAULT_NAME, chips: chips!, hands: hands! }];
+      return [{ name: cleanName(String(name ?? '')) || DEFAULT_NAME, chips: chips!, hands: hands!, ...(isTitle(title) && { title }) }];
     }),
     name: cleanName(String(saved?.name ?? '')),
+    sock: casino.isCount(saved?.sock) ? Math.min(saved.sock, casino.SOCK_SIZE) : 0,
+    career: readCareer(saved?.career, casino.isPerkId),
   };
 }

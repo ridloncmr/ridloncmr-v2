@@ -1,0 +1,53 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+fieldset {
+  margin: var(--space-3) 0 var(--space-2);
+  padding: 0;
+  border: none;
+}
+
+.options {
+  display: grid;
+  // Three across the whole terminal, then two, then one on phones
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 34ch), 1fr));
+  gap: var(--space-1) 1ch;
+  margin-top: var(--space-1);
+}
+
+.role {
+  display: flex;
+  align-items: start;
+  gap: 1ch;
+  padding: var(--space-1) 1ch;
+  border: 2px dashed var(--color-border);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  cursor: pointer;
+  scroll-margin-bottom: 8rem; // clear of the button that's stuck to the bottom
+
+  input {
+    @include focus-ring;
+    margin: 0.2em 0 0;
+    accent-color: var(--color-success);
+  }
+}
+
+.effect {
+  display: block;
+}
+
+.chosen {
+  border: 2px solid var(--color-success);
+
+  b {
+    color: var(--color-success);
+  }
+}
+
+p {
+  margin: var(--space-2) 0;
+}

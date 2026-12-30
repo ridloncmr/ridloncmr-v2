@@ -9,6 +9,8 @@ export interface Score {
   chips: number;
   /** How many hands it took. */
   hands: number;
+  /** Which title it was played as, by its id. Only casino.exe has them. */
+  title?: string;
 }
 
 /** What outlasts a run. */
